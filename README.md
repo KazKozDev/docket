@@ -1,25 +1,64 @@
-# docket — Python library for invoice and receipt OCR with LLMs
+# docket — Invoice and receipt OCR for Python with Ollama
 
-Extract data from invoices, receipts and contracts with a source line for every field, check it with plain code, and flag what a person must review.
+Turn PDF invoices and receipt photos into JSON, then check each amount against the line it came from. Export invoices that pass the checks as XRechnung, UBL or Peppol BIS Billing XML.
 
+```bash
+python -m pip install docket-idp
+```
 
 ![Docket Desktop showing a scanned receipt beside extracted fields](https://raw.githubusercontent.com/KazKozDev/docket/master/docs/assets/docket-desktop-promo.png)
 
-Docket Desktop
+[Review a receipt in Docket Desktop](https://github.com/KazKozDev/docket/blob/master/docs/DESKTOP.md) · Python 3.10+ · Open source (Apache 2.0)
 
+---
 
 ## Quick start
 
-You need Python 3.10+, Tesseract for scans, and a text model you run or reach: Ollama, or any OpenAI-compatible server (vLLM, llama.cpp, LM Studio, a hosted API). Docket ships no default model; [Language models](https://github.com/KazKozDev/docket/blob/master/docs/LLM.md) has local recipes.
+Try the checks on a receipt you already parsed. This example runs without a model, API key or OCR engine. The printed total is €18.08. The first pass swaps the last two digits. The second uses the printed amount.
 
 ```bash
-pip install docket-idp
-export DOCKET_TEXT_MODEL=<model>         # e.g. a model you have pulled in Ollama
-export DOCKET_VISION_MODEL=<vision-model>  # or DOCKET_OCR_FALLBACKS= to go without
+python -m pip install docket-idp
+python - <<'PYTHON'
+from docket import verify
+
+page = "Corner Cafe\n2026-01-15\nTotal 18.08 EUR"
+for total in (18.80, 18.08):
+    receipt = {
+        "merchant_name": "Corner Cafe",
+        "transaction_date": "2026-01-15",
+        "currency": "EUR",
+        "total_amount": total,
+        "field_locations": {
+            "merchant_name": {"page": 1, "quote": "Corner Cafe"},
+            "transaction_date": {"page": 1, "quote": "2026-01-15"},
+            "total_amount": {"page": 1, "quote": "Total 18.08 EUR"},
+        },
+    }
+    result = verify(receipt, page, document_type="receipt")
+    print(f"{total:.2f}", result.status.value)
+PYTHON
+```
+
+```text
+18.80 needs_review
+18.08 succeeded
+```
+
+Read `result.review_reasons` to see which check failed. If you already have an invoice parser or receipt parser, pass its output and the original page text to `verify()` in the same way.
+
+## Extract invoice data with Ollama
+
+For local invoice OCR, start Ollama and replace `YOUR_MODEL` with the name of a local text model you have pulled. Put a PDF named `invoice.pdf` in the current directory. Install Tesseract for scans. This example disables the vision fallback.
+
+The model receives document text and, when vision is enabled and used, page images. Hosted endpoints and Ollama `:cloud` models can send that content off your machine.
+
+```bash
+export DOCKET_TEXT_MODEL="YOUR_MODEL"
+export DOCKET_OCR_FALLBACKS=""
 docket process invoice.pdf
 ```
 
-The command prints a JSON result. Its exit code is 0 for `succeeded`, 1 for `needs_review`, 2 for `failed`, or 3 for a configuration error; `docket config show` lists the active settings. An excerpt of a real result, for a published ZUGFeRD sample invoice whose seller VAT number is invented:
+The CLI prints JSON. In this [sample invoice result](https://github.com/KazKozDev/docket/blob/master/eval/results/zugferd_pdf_results/zf_zugferd_2p0_BASIC_Taxifahrt.pdf.result.json), the total matches the line on page 2. The seller's VAT number fails its checksum, so the invoice still needs review.
 
 ```json
 {
@@ -40,11 +79,11 @@ The command prints a JSON result. Its exit code is 0 for `succeeded`, 1 for `nee
 }
 ```
 
-On the project's small test sets, the checks sent 97 of 97 planted mistakes to review, field accuracy was 0.95–1.00 on 21 labeled documents and 28 European sample invoices, and up to 3 documents per run still passed with a wrong field. [Benchmarks](https://github.com/KazKozDev/docket/blob/master/docs/BENCHMARKS.md) has the details.
+For `docket process`, exit codes are `0` for success, `1` for review, `2` for failure and `3` for a configuration error.
 
-## Extract invoice, receipt and contract data in Python
+### Extract invoice data in Python
 
-Use the typed result in your own application. Keep results needing review out of automatic downstream updates.
+With the same model settings, check the status before passing a typed document to your accounting code.
 
 ```python
 from docket import DocumentStatus, ProcessOptions, process_document
@@ -57,21 +96,19 @@ else:
     print(result.status.value, result.review_reasons)
 ```
 
-`result.document` is a Pydantic schema; each available field source includes its page, quote and location. Seven built-in document types are listed by `docket schemas list`. You can register another schema or OCR backend; see the [examples](https://github.com/KazKozDev/docket/tree/master/examples).
+Run `docket schemas list` to see the seven built-in schemas for invoices, receipts, contracts, credit notes, purchase orders, bank statements and waybills. The [examples](https://github.com/KazKozDev/docket/tree/master/examples) show how to add a schema or OCR backend.
 
-## Process invoices and receipts in a folder into CSV
-
-Batch processing writes a summary CSV, a line-item CSV and a checkpoint file. Repeating the command resumes completed documents; one failure does not stop the rest.
+## Convert a folder of invoices and receipts to CSV
 
 ```bash
 docket batch scans/ --recursive --workers 4 --format csv --output results.csv
 ```
 
-Use `--format jsonl` for one complete result per line or `--ocr-backend paddle` after installing the optional PaddleOCR backend.
+Open `results.csv` for document summaries and `results.line_items.csv` for individual purchases. Rerun the command after an interruption to reuse completed results from `results.checkpoint.jsonl`. A failed document does not stop the batch. Use `--format jsonl` for full results.
 
-## Validate and export European e-invoices from PDFs
+## Export and validate XRechnung, UBL and Peppol invoices
 
-Install the validator and fetch official rule files that cannot be shipped in the package. Export is refused when the extracted result needs review or the invoice cannot be represented faithfully.
+To turn a supplier PDF into XRechnung XML for your records, install the validator and download the official rules.
 
 ```bash
 pip install "docket-idp[einvoice]"
@@ -79,23 +116,20 @@ docket einvoice fetch
 docket process invoice.pdf --document-type invoice --export xrechnung-ubl --validate-export -o invoice.xml
 ```
 
-Other built-in formats include UBL, Peppol, XRechnung CII, Factur-X and Facturae (`docket formats`). Converting a supplier PDF gives you data for your books; it does not issue a legal e-invoice on the supplier's behalf.
+Run `docket formats` for all targets, including XRechnung CII, Factur-X XML and Facturae. Docket refuses export when a result needs review or the target format cannot represent the invoice faithfully. Conversion does not issue a legal e-invoice on the supplier's behalf.
 
 ## How it works
 
-```text
-document → read text → classify → extract + cite → check → JSON, or review
-```
+1. **Read the page.** Docket uses the PDF text layer when available. For scans, it defaults to Tesseract. PaddleOCR and Docling are optional.
+2. **Identify the document.** Keyword rules and a TF-IDF classifier run first. A text model handles uncertain cases.
+3. **Extract fields.** The LLM fills the document schema and cites the source lines for extracted values. A matching vendor template can handle invoice extraction without a model call.
+4. **Check the result.** Docket compares values with quoted lines and checks arithmetic, dates, IBANs and VAT numbers. With vision enabled, it can retry poor OCR or failed checks using the page image.
 
-1. **Read the text.** A PDF with a usable text layer is read directly, with no OCR and no model. A scan or photo goes through OCR (Tesseract by default, or PaddleOCR or Docling). If OCR confidence is too low, or the text model judges the OCR text to be garbage, the vision model reads the page image instead.
-2. **Classify.** Keyword rules decide first, then a TF-IDF model. The text model is asked only when neither is confident.
-3. **Extract.** The text model fills the document's schema, such as number, dates, parties, amounts and line items. For every field it cites the line it read the value from. An invoice from a registered vendor template is read by that template, with no model call.
-4. **Check.** Plain code, with no model involved, compares each value with the line it cites. It also checks the arithmetic, dates, and IBAN and VAT check digits. If the checks fail, the page is read again by the vision model and the better result is kept. Anything still wrong or uncertain is marked `needs_review` instead of `succeeded`.
-5. **Output.** Every result comes out as JSON (`docket process`) or as CSV and JSONL rows (`docket batch`), with its status and review reasons. An e-invoice export (UBL, Peppol, XRechnung, Factur-X, Facturae) is refused unless the result passed its checks.
-
-The [architecture](https://github.com/KazKozDev/docket/blob/master/docs/ARCHITECTURE.md) describes the stages and extension points.
+For human-in-the-loop review, [Docket Desktop](https://github.com/KazKozDev/docket/blob/master/docs/DESKTOP.md) shows invoices and receipts beside their extracted fields. Correct and approve each document before exporting to XLSX, CSV or JSON.
 
 ## Configuration
+
+Run `docket config show` to inspect settings. The CLI reads `./docket.toml` by default. Environment variables override the file, and CLI flags take precedence. See the [example configuration](https://github.com/KazKozDev/docket/blob/master/docket.example.toml) and [model setup guide](https://github.com/KazKozDev/docket/blob/master/docs/LLM.md) for Ollama, vLLM, llama.cpp and LM Studio.
 
 | Environment variable | Default | Purpose |
 |---|---|---|
@@ -108,22 +142,19 @@ The [architecture](https://github.com/KazKozDev/docket/blob/master/docs/ARCHITEC
 | `DOCKET_OCR_BACKEND` / `DOCKET_OCR_FALLBACKS` | `auto` / `vlm` | Primary OCR / fallback chain |
 | `DOCKET_OCR_LANGUAGES` | `en` | Comma-separated language codes, e.g. `en,de` |
 | `DOCKET_MIN_SOURCE_CONFIDENCE` | `0.8` | Minimum OCR confidence for cited key fields |
-| `DOCKET_CONFIG` | unset | TOML file; environment and explicit options override it; CLI also reads `./docket.toml` |
+| `DOCKET_CONFIG` | unset | Path to a TOML file |
 
 ## Requirements
 
-- Python 3.10 or newer on macOS or Linux; CI tests Python 3.10–3.12 on Ubuntu.
-- Tesseract on `PATH` for scanned pages, or install the optional PaddleOCR or Docling backend. Usable PDF text layers need no OCR engine.
-- A reachable Ollama server or OpenAI-compatible API, with a text model configured. The `vlm` fallback also needs a vision model.
-- The `[einvoice]` extra and `docket einvoice fetch` for official e-invoice validation.
-- The desktop app is a separate source package in [`apps/desktop`](https://github.com/KazKozDev/docket/tree/master/apps/desktop); its native build targets macOS.
+- Python 3.10+ on macOS or Linux. CI runs Python 3.10–3.12 on Ubuntu.
+- For extraction, configure a text model. Set `DOCKET_VISION_MODEL` for the default vision fallback or disable it as shown above.
+- For scans and photos, put Tesseract on `PATH` or install an optional OCR backend. For example, install `docket-idp[paddle]` and pass `--ocr-backend paddle`.
 
 ## Limitations
 
-- Wrong fields can still pass as `succeeded`. Review critical values before use.
-- The vision model can change digits to reconcile totals.
-- Windows is untested. The local macOS app build is unsigned and unnotarized.
-- The desktop workflow handles invoices and receipts; contracts and e-invoice tools remain in the library and CLI.
+- Check critical fields even when the status is `succeeded`. In the [benchmarks](https://github.com/KazKozDev/docket/blob/master/docs/BENCHMARKS.md), the checks caught all 97 planted mistakes after tuning. On 28 European sample PDFs, 3 of the 9 invoices that passed without review still had a wrong field.
+- A vision model can change digits to make totals agree.
+- Windows is untested. The macOS desktop build is unsigned and unnotarized. Use the CLI or Python library for contracts and e-invoice tools.
 
 <details>
 <summary>Desktop app, extras, HTTP API and development</summary>
@@ -134,16 +165,22 @@ From a checkout, install the separate package with `python -m pip install -e . -
 
 ### Extras
 
-`docket-idp[api]` adds the HTTP service; `[photo]` adds photo cropping; `[paddle]` and `[docling]` add OCR backends; `[review]` adds the persistent review queue. See [`pyproject.toml`](https://github.com/KazKozDev/docket/blob/master/pyproject.toml) for the full list.
+`docket-idp[api]` adds the HTTP service. Use `[photo]` for photo cropping and `[paddle]` or `[docling]` for additional OCR backends. The `[review]` extra adds the persistent review queue. See [`pyproject.toml`](https://github.com/KazKozDev/docket/blob/master/pyproject.toml) for the full list.
 
 ### HTTP API and Docker
 
+From a checkout, use the Ollama settings above. On Linux, add `--add-host=host.docker.internal:host-gateway` after `docker run`.
+
 ```bash
-docker run -p 8000:8000 -e DOCKET_API_KEY=secret -e DOCKET_TEXT_MODEL=<model> -e DOCKET_OCR_FALLBACKS= ghcr.io/kazkozdev/docket
-curl -H "Authorization: Bearer secret" -F file=@invoice.pdf localhost:8000/process
+export DOCKET_API_KEY="$(openssl rand -hex 32)"
+docker build -t docket .
+docker run -d -p 127.0.0.1:8000:8000 -e DOCKET_API_KEY -e DOCKET_TEXT_MODEL -e DOCKET_OCR_FALLBACKS= docket
+
+# Once the API is ready, submit a PDF.
+curl -H "Authorization: Bearer $DOCKET_API_KEY" -F file=@invoice.pdf localhost:8000/process
 ```
 
-The image looks for Ollama at `host.docker.internal:11434`; on Linux add `--add-host=host.docker.internal:host-gateway`. See the [OpenAPI specification](https://github.com/KazKozDev/docket/blob/master/docs/openapi.json) for endpoints and responses.
+The image looks for Ollama at `host.docker.internal:11434`. See the [OpenAPI specification](https://github.com/KazKozDev/docket/blob/master/docs/openapi.json) for endpoints and responses.
 
 ### Development
 
@@ -161,6 +198,6 @@ pip install -e ".[dev]" && pytest
 
 [![Tests](https://github.com/KazKozDev/docket/actions/workflows/ci.yml/badge.svg)](https://github.com/KazKozDev/docket/actions) [![Python](https://img.shields.io/badge/Python-3.10%2B-333?style=flat-square)](https://github.com/KazKozDev/docket/blob/master/pyproject.toml) [![PyPI](https://img.shields.io/pypi/v/docket-idp?style=flat-square)](https://pypi.org/project/docket-idp/) [![License](https://img.shields.io/badge/License-Apache--2.0-blue?style=flat-square)](https://github.com/KazKozDev/docket/blob/master/LICENSE)
 
-[Issues](https://github.com/KazKozDev/docket/issues) · [Contributing](https://github.com/KazKozDev/docket/blob/master/CONTRIBUTING.md) · [Security](https://github.com/KazKozDev/docket/blob/master/docs/SECURITY.md) · [License](https://github.com/KazKozDev/docket/blob/master/LICENSE) · [Architecture](https://github.com/KazKozDev/docket/blob/master/docs/ARCHITECTURE.md) · [Benchmarks](https://github.com/KazKozDev/docket/blob/master/docs/BENCHMARKS.md) · [Changelog](https://github.com/KazKozDev/docket/blob/master/CHANGELOG.md)
+[Issues](https://github.com/KazKozDev/docket/issues) · [CONTRIBUTING](https://github.com/KazKozDev/docket/blob/master/CONTRIBUTING.md) · [SECURITY](https://github.com/KazKozDev/docket/blob/master/docs/SECURITY.md) · [LICENSE](https://github.com/KazKozDev/docket/blob/master/LICENSE) · [ARCHITECTURE](https://github.com/KazKozDev/docket/blob/master/docs/ARCHITECTURE.md) · [CHANGELOG](https://github.com/KazKozDev/docket/blob/master/CHANGELOG.md) · [LinkedIn](https://www.linkedin.com/in/kazkozdev/)
 
 </div>
