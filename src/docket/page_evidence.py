@@ -7,6 +7,7 @@ repaired: a value the page does not support is reported.
 """
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Iterator
 
@@ -60,25 +61,39 @@ _MARK_AT_AMOUNT_RE = re.compile(
 )
 
 
-def _identifiers(value: object, path: str = "") -> Iterator[tuple[str, str]]:
-    """(path, value) of every bank or tax identifier in the document."""
+def _values(value: object, path: str = "", kind: str | None = None) -> Iterator[tuple[str, object, str | None]]:
+    """(path, value, `pii` mark) of every single value in the document."""
     if isinstance(value, list):
         for index, item in enumerate(value):
-            yield from _identifiers(item, f"{path}[{index}]")
-        return
-    if not isinstance(value, BaseModel):
-        return
-    for name, field in type(value).model_fields.items():
-        if name == "field_locations":
-            continue
-        child = getattr(value, name, None)
-        child_path = f"{path}.{name}" if path else name
-        extra = field.json_schema_extra
-        if isinstance(child, str) and isinstance(extra, dict) and extra.get("pii") in _IDENTIFIER_KINDS:
+            yield from _values(item, f"{path}[{index}]", kind)
+    elif isinstance(value, BaseModel):
+        for name, field in type(value).model_fields.items():
+            if name == "field_locations":
+                continue
+            extra = field.json_schema_extra
+            mark = extra.get("pii") if isinstance(extra, dict) else None
+            yield from _values(getattr(value, name, None), f"{path}.{name}" if path else name,
+                               mark if isinstance(mark, str) else None)
+    else:
+        yield path, value, kind
+
+
+def _identifiers(document: BaseModel) -> Iterator[tuple[str, str]]:
+    """(path, value) of every bank or tax identifier in the document."""
+    for path, value, kind in _values(document):
+        if isinstance(value, str) and kind in _IDENTIFIER_KINDS:
             # A tax number is addressed by its list entry, as in the checksum checks.
-            yield child_path.removesuffix(".value"), child
-        else:
-            yield from _identifiers(child, child_path)
+            yield path.removesuffix(".value"), value
+
+
+def check_finite_numbers(document: BaseModel) -> list[ValidationIssue]:
+    """NaN and infinity are accepted as JSON numbers and compare as neither
+    equal nor different, so a sum holding one proves nothing."""
+    return [
+        ValidationIssue(field=path, message=f"{value} is not a number a document can state")
+        for path, value, _ in _values(document)
+        if isinstance(value, float) and not math.isfinite(value)
+    ]
 
 
 def _printed(identifier: str, text: str) -> bool:
@@ -150,4 +165,4 @@ def check_currency(document: BaseModel, raw_text: str | None) -> list[Validation
     return []
 
 
-__all__ = ["ISO_4217", "check_currency", "check_identifiers_on_page"]
+__all__ = ["ISO_4217", "check_currency", "check_finite_numbers", "check_identifiers_on_page"]

@@ -33,6 +33,13 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
   description.
 - Company names and quotes in Chinese, Japanese, Arabic and other scripts are
   compared; they were treated as empty, so a wrong name passed.
+- A due date that is not printed and does not follow from the payment terms
+  sends the invoice to review; one worked out from the terms gets a warning.
+- NaN and infinity in any number are reported; a receipt with a NaN tax passed.
+- Long documents are split between lines, not in the middle of an amount, and
+  the merge request no longer repeats the whole text.
+- Review queue: processing a document again no longer erases its approval or
+  corrections, and no longer takes the task from the person working on it.
 - A long run of letters no longer stalls the date check (40,000 letters took
   over 15 seconds).
 - PDFs read from several threads no longer fail at random ("Data format

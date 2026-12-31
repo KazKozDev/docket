@@ -55,7 +55,7 @@ def _invoice(**overrides):
 
 
 PRIMARY = (
-    "[PAGE 1]\nInvoice no. 001\nJul 13 2021\nSaldo Apps\nShepard corp.\n"
+    "[PAGE 1]\nInvoice no. 001\nJul 13 2021\nDue: Aug 13 2021\nSaldo Apps\nShepard corp.\n"
     "Prototype | 2 | 4000.00 | 8000.00\n"
     "Subtotal: USD 8000.00\nSales Tax: USD 450.00\nTotal: USD 8,450.00"
 )

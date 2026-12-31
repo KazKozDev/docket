@@ -147,6 +147,56 @@ def test_a_stray_dollar_sign_from_ocr_does_not_contradict_the_currency():
     assert "currency" not in _error_fields(result)
 
 
+# ---- due date and numbers -----------------------------------------------------
+
+
+def test_due_date_that_nothing_on_the_page_supports_needs_review():
+    assert _error_fields(_check(_page(), due_date="2026-04-17")) == {"due_date"}
+
+
+def test_due_date_citing_a_line_that_holds_no_date_needs_review():
+    result = _check(_page(), due_date="2026-04-17", cite={"due_date": "Invoice no: INV-7"})
+
+    assert _error_fields(result) == {"due_date"}
+
+
+@pytest.mark.parametrize(
+    "line", ["Due 2026-04-17", "Due 17.04.2026", "Zahlbar bis 17. April 2026", "Due 17-Apr-26", "Due April 17, 2026",
+             "Termin: 17 kwietnia 2026", "支払期限 2026年4月17日", "Due 20260417"],
+)
+def test_due_date_printed_in_any_form_passes_without_a_citation(line):
+    result = _check(_page(line), due_date="2026-04-17")
+
+    assert not result.needs_review, result.review_reasons
+
+
+def test_due_date_printed_as_another_month_is_not_a_match():
+    assert _error_fields(_check(_page("Shipped 17 May 2026"), due_date="2026-04-17")) == {"due_date"}
+
+
+@pytest.mark.parametrize(("terms", "due"), [("Net 30", "2026-04-01"), ("30 days end of month", "2026-04-30")])
+def test_due_date_worked_out_from_the_payment_terms_is_only_a_warning(terms, due):
+    result = _check(_page(terms), due_date=due)
+
+    assert not result.needs_review, result.review_reasons
+    assert [i.field for i in result.validation_issues if i.severity == "warning"] == ["due_date"]
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf")])
+def test_a_number_that_is_not_finite_needs_review_wherever_it_is(value):
+    top = _check(_page(), discount_amount=value)
+    row = {"description": "Widget", "quantity": 2, "unit_price": 50.0, "total": 100.0, "tax_rate_percent": None}
+    receipt = verify(
+        {"merchant_name": "Cafe", "transaction_date": "2026-01-15", "total_amount": 5.0, "currency": "EUR",
+         "tax_amount": value, "items": [{"description": "Tea", "price": 5.0, "unit_price": value}]},
+        "Cafe\n2026-01-15\nTea 5.00\nTotal 5.00 EUR", document_type="receipt",
+    )
+
+    assert "discount_amount" in _error_fields(top)
+    assert {"tax_amount", "items[0].unit_price"} <= _error_fields(receipt)
+    assert not _check(_page(), line_items=[row]).needs_review
+
+
 # ---- names in other scripts ---------------------------------------------------
 
 

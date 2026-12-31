@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from datetime import date, datetime
+from calendar import monthrange
+from datetime import date, datetime, timedelta
 from difflib import SequenceMatcher
 
 from . import amounts, checksums
@@ -24,7 +25,11 @@ from .catalog.models import (
     Waybill,
 )
 from .catalog.registry import SchemaSpec, ValidationContext
-from .page_evidence import check_currency, check_identifiers_on_page
+from .page_evidence import (
+    check_currency,
+    check_finite_numbers,
+    check_identifiers_on_page,
+)
 from .schemas import ValidationIssue
 
 _TAX_ID_RE = re.compile(r"^[A-Z0-9][A-Z0-9\-\.]{4,20}$", re.IGNORECASE)
@@ -564,6 +569,76 @@ def _named_month_dates(text: str) -> set[date]:
     return dates
 
 
+def _dates_in(text: str, order: str | None) -> set[date] | None:
+    """Every date the text prints, under each reading it allows; None when
+    it prints nothing shaped like a date."""
+    printed = _NUMERIC_DATE_RE.findall(text) + _ISO_DATE_RE.findall(text) + _CJK_DATE_RE.findall(text)
+    readings = _named_month_dates(text)
+    if not printed and not readings:
+        return None
+    for first, second, third in printed:
+        if len(first) == 4:  # yyyy-mm-dd
+            try:
+                readings.add(date(int(first), int(second), int(third)))
+            except ValueError:
+                pass
+        else:
+            readings |= _numeric_date_readings(first, second, third, order=order)
+    return readings
+
+
+def _loosely_printed(day: date, raw_text: str) -> bool:
+    """Whether the page may print the day in a form `_dates_in` does not
+    read: "17-Apr-26", "20260417", or a month name in another language. A
+    month name that is known and different is not a match."""
+    if day.strftime("%Y%m%d") in raw_text or day.strftime("%d%m%Y") in raw_text:
+        return True
+    pattern = rf"(?<!\d)0?{day.day}[\s.\-/]+([^\W\d_]+)[\s.\-/]+(?:de\s+)?(?:{day.year}|{day.year % 100:02d})(?!\d)"
+    words = re.findall(pattern, raw_text.lower())
+    return any(_MONTHS.get(word, day.month) == day.month for word in words)
+
+
+# Payment terms on an invoice; a longer one is some other number on the page.
+_LONGEST_TERM_DAYS = 365
+
+
+def _follows_from_terms(due: date, issued: date, raw_text: str) -> bool:
+    """Whether a number of days printed on the page leads from the issue date
+    to the due date, counted to the day or to the end of that month."""
+    terms = {int(n) for n in re.findall(r"(?<![\d.,])\d{1,3}(?![\d.,]*\d)", raw_text)}
+    for days in (n for n in terms if 0 < n <= _LONGEST_TERM_DAYS):
+        end = issued + timedelta(days=days)
+        if due in (end, end.replace(day=monthrange(end.year, end.month)[1])):
+            return True
+    return False
+
+
+def _check_due_date_on_page(inv, raw_text: str) -> list[ValidationIssue]:
+    """A due date must be printed, or follow from the printed payment terms.
+
+    It is optional and in no sum, so an invented one passed every check. One
+    citing a line with another date is reported by `_check_cited_dates`.
+    """
+    due = inv.due_date
+    if due is None:
+        return []
+    order = _convention_from_dates(raw_text)
+    location = inv.field_locations.get("due_date")
+    if location is not None and _dates_in(location.quote, order) is not None:
+        return []
+    if due in (_dates_in(raw_text, order) or set()) or _loosely_printed(due, raw_text):
+        return []
+    if _follows_from_terms(due, inv.issue_date, raw_text):
+        return [ValidationIssue(
+            field="due_date", severity="warning",
+            message=f"{due.isoformat()} is not printed — it was worked out from the payment terms",
+        )]
+    return [ValidationIssue(
+        field="due_date",
+        message=f"{due.isoformat()} is not printed in the document and does not follow from its payment terms",
+    )]
+
+
 def _check_cited_dates(document, raw_text: str) -> list[ValidationIssue]:
     """A date must be read from the line it cites.
 
@@ -595,20 +670,8 @@ def _check_cited_dates(document, raw_text: str) -> list[ValidationIssue]:
                 message=f"{value.isoformat()} cites {short!r}, which holds no date — the value was not read there",
             ))
             continue
-        printed = _NUMERIC_DATE_RE.findall(quote) + _ISO_DATE_RE.findall(quote)
-        readings = set()
-        for groups in printed:
-            if len(groups[0]) == 4:  # yyyy-mm-dd
-                try:
-                    readings.add(date(int(groups[0]), int(groups[1]), int(groups[2])))
-                except ValueError:
-                    pass
-            else:
-                first, second, year = groups
-                readings |= _numeric_date_readings(first, second, year, order=order)
-        named = _named_month_dates(quote)
-        readings |= named
-        if (printed or named) and value not in readings:
+        readings = _dates_in(quote, order)
+        if readings is not None and value not in readings:
             issues.append(ValidationIssue(
                 field=field,
                 message=f"{value.isoformat()} cites {short!r}, whose printed date cannot be read as that day",
@@ -833,6 +896,8 @@ def validate_billing(inv, ctx: ValidationContext) -> list[ValidationIssue]:
     # get more room.
     issues.extend(_check_date_range("issue_date", inv.issue_date, max_years_ahead=1))
     issues.extend(_check_date_range("due_date", inv.due_date, max_years_ahead=10))
+    if ctx.raw_text:
+        issues.extend(_check_due_date_on_page(inv, ctx.raw_text))
 
     issues.extend(_check_party_ids(inv.seller, "seller"))
     issues.extend(_check_party_ids(inv.buyer, "buyer"))
@@ -1313,6 +1378,7 @@ def _appears_in(value: str, normalized_text: str) -> bool:
 # ambiguous, but next to a "26/02/2019" the document has declared day-first.
 _NUMERIC_DATE_RE = re.compile(r"(?<!\d)(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{2,4})(?!\d)")
 _ISO_DATE_RE = re.compile(r"(?<!\d)(\d{4})[/.\-](\d{1,2})[/.\-](\d{1,2})(?!\d)")
+_CJK_DATE_RE = re.compile(r"(?<!\d)(\d{4})\s?[年년]\s?(\d{1,2})\s?[月월]\s?(\d{1,2})\s?[日일]")
 
 
 # "404,00" / "1.278,00": a decimal comma. "1,800.00" / "12.50": a decimal point.
@@ -2010,6 +2076,7 @@ def validate(
         issues.extend(_check_cited_dates(document, raw_text))
         issues.extend(_check_cited_identifiers(document, raw_text))
         issues.extend(_check_cited_names(document, raw_text))
+    issues.extend(check_finite_numbers(document))
     issues.extend(check_currency(document, raw_text))
     issues.extend(_check_name_legibility(document))
     for validator in spec.validators:
