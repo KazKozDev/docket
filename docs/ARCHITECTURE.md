@@ -436,6 +436,7 @@ Validation never calls a model. It executes deterministic arithmetic and mathema
 Documents that fail any error-level validation rule, fail extraction, or carry low classification confidence are routed to the Review Queue (`sqlite:///data/review.db` by default, PostgreSQL in multi-worker deployments):
 
 - `review_tasks` stores current state; append-only `review_revisions` preserves every claim, correction, validation and decision.
+- A write takes the row lock on PostgreSQL and the write lock of the file on SQLite before it reads the task, so processes that share the database take turns.
 - Claim uses expiring leases and opaque lock tokens. Updates also carry the expected version, preventing concurrent reviewers from overwriting each other.
 - Corrections are merged over the original extraction and rerun through its Pydantic schema and deterministic business validators. Approval is refused while error-level issues remain.
 - Processing the same file again does not undo a person's work: a task someone has open, an approval and corrections stay as they are, and the history notes `reprocessed`. A rejected document returns to the queue only when the new reading differs, and any task returns when the document type changes. To reopen an approved one, claim it.

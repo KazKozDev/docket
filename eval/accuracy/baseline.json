@@ -1,0 +1,367 @@
+{
+ "checks": {
+  "golden": {
+   "documents": 14,
+   "wrong_but_passed": {
+    "receipt_market_scan.jpg": [
+     "card_last_four"
+    ],
+    "waybill_scan.jpg": [
+     "carrier_name"
+    ]
+   },
+   "right_but_reviewed": [
+    "purchase_order_scan.jpg"
+   ],
+   "planted_mistakes": {
+    "last row lost": {
+     "planted": 11,
+     "missed": []
+    },
+    "all rows lost": {
+     "planted": 11,
+     "missed": [
+      "bank_statement_2p_scan.pdf",
+      "receipt_scan.png",
+      "waybill_scan.jpg"
+     ]
+    },
+    "parties swapped": {
+     "planted": 10,
+     "missed": [
+      "waybill_scan.jpg"
+     ]
+    },
+    "order number invented": {
+     "planted": 9,
+     "missed": []
+    },
+    "payment reference invented": {
+     "planted": 8,
+     "missed": []
+    },
+    "total changed": {
+     "planted": 12,
+     "missed": []
+    },
+    "digit of a number misread, second reading on": {
+     "planted": 9,
+     "missed": []
+    },
+    "digit of the total misread, second reading on": {
+     "planted": 7,
+     "missed": []
+    }
+   }
+  },
+  "zugferd_pdf": {
+   "documents": 28,
+   "wrong_but_passed": {
+    "zf_Facture_UE_BASICWL.pdf": [
+     "due_date"
+    ],
+    "zf_MustangGnuaccountingBeispielRE-20190610_507.pdf": [
+     "buyer.name"
+    ],
+    "zf_MustangGnuaccountingBeispielRE-20201121_508.pdf": [
+     "buyer.name"
+    ]
+   },
+   "right_but_reviewed": [
+    "zf_EN16931_1_Teilrechnung.pdf",
+    "zf_EN16931_2_Teilrechnung.pdf",
+    "zf_EN16931_AbweichenderZahlungsempf.pdf",
+    "zf_EN16931_Haftpflichtversicherung_Versicherungssteuer.pdf",
+    "zf_EN16931_Innergemeinschaftliche_Lieferungen.pdf",
+    "zf_EN16931_OEPNV.pdf",
+    "zf_EN16931_Rabatte.pdf",
+    "zf_EN16931_Reisekostenabrechnung.pdf",
+    "zf_zugferd_2p0_BASIC_Einfach.pdf",
+    "zf_zugferd_2p0_BASIC_Taxifahrt.pdf",
+    "zf_zugferd_2p0_EN16931_Haftpflichtversicherung_Versicherungssteuer.pdf",
+    "zf_zugferd_2p0_EXTENDED_Kostenrechnung.pdf",
+    "zf_zugferd_2p0_EXTENDED_Warenrechnung.pdf"
+   ],
+   "planted_mistakes": {
+    "last row lost": {
+     "planted": 9,
+     "missed": []
+    },
+    "all rows lost": {
+     "planted": 9,
+     "missed": [
+      "zf_EN16931_Elektron.pdf",
+      "zf_EN16931_ElektronischeAdresse.pdf",
+      "zf_EN16931_Physiotherapeut.pdf"
+     ]
+    },
+    "parties swapped": {
+     "planted": 9,
+     "missed": [
+      "zf_MustangGnuaccountingBeispielRE-20190610_507.pdf",
+      "zf_MustangGnuaccountingBeispielRE-20201121_508.pdf"
+     ]
+    },
+    "tax numbers swapped": {
+     "planted": 4,
+     "missed": []
+    },
+    "order number invented": {
+     "planted": 9,
+     "missed": []
+    },
+    "payment reference invented": {
+     "planted": 9,
+     "missed": []
+    },
+    "total changed": {
+     "planted": 9,
+     "missed": []
+    },
+    "digit of a number misread, second reading on": {
+     "planted": 9,
+     "missed": []
+    },
+    "digit of the total misread, second reading on": {
+     "planted": 8,
+     "missed": []
+    }
+   }
+  },
+  "zugferd_scan": {
+   "documents": 28,
+   "wrong_but_passed": {
+    "zf_MustangGnuaccountingBeispielRE-20190610_507.pdf": [
+     "buyer.name"
+    ],
+    "zf_MustangGnuaccountingBeispielRE-20201121_508.pdf": [
+     "buyer.name"
+    ]
+   },
+   "right_but_reviewed": [
+    "zf_EN16931_1_Teilrechnung.pdf",
+    "zf_EN16931_2_Teilrechnung.pdf",
+    "zf_EN16931_AbweichenderZahlungsempf.pdf",
+    "zf_EN16931_Haftpflichtversicherung_Versicherungssteuer.pdf",
+    "zf_EN16931_Innergemeinschaftliche_Lieferungen.pdf",
+    "zf_EN16931_OEPNV.pdf",
+    "zf_EN16931_Rabatte.pdf",
+    "zf_EN16931_Reisekostenabrechnung.pdf",
+    "zf_Facture_FR_BASICWL.pdf",
+    "zf_Facture_UE_BASICWL.pdf",
+    "zf_zugferd_2p0_BASIC_Einfach.pdf",
+    "zf_zugferd_2p0_BASIC_Taxifahrt.pdf",
+    "zf_zugferd_2p0_EN16931_Haftpflichtversicherung_Versicherungssteuer.pdf",
+    "zf_zugferd_2p0_EXTENDED_Fremdwaehrung.pdf",
+    "zf_zugferd_2p0_EXTENDED_Kostenrechnung.pdf",
+    "zf_zugferd_2p0_EXTENDED_Warenrechnung.pdf"
+   ],
+   "planted_mistakes": {
+    "last row lost": {
+     "planted": 8,
+     "missed": []
+    },
+    "all rows lost": {
+     "planted": 8,
+     "missed": [
+      "zf_Avoir_FR_type381_BASIC.pdf",
+      "zf_EN16931_Elektron.pdf",
+      "zf_EN16931_ElektronischeAdresse.pdf",
+      "zf_MustangGnuaccountingBeispielRE-20190610_507.pdf",
+      "zf_MustangGnuaccountingBeispielRE-20201121_508.pdf"
+     ]
+    },
+    "parties swapped": {
+     "planted": 9,
+     "missed": [
+      "zf_MustangGnuaccountingBeispielRE-20190610_507.pdf",
+      "zf_MustangGnuaccountingBeispielRE-20201121_508.pdf"
+     ]
+    },
+    "tax numbers swapped": {
+     "planted": 3,
+     "missed": []
+    },
+    "order number invented": {
+     "planted": 9,
+     "missed": []
+    },
+    "payment reference invented": {
+     "planted": 9,
+     "missed": []
+    },
+    "total changed": {
+     "planted": 9,
+     "missed": []
+    },
+    "digit of a number misread, second reading on": {
+     "planted": 9,
+     "missed": []
+    },
+    "digit of the total misread, second reading on": {
+     "planted": 8,
+     "missed": []
+    }
+   }
+  },
+  "pt_receipts_after": {
+   "documents": 50,
+   "wrong_but_passed": {
+    "pt_20210213_135622.jpg": [
+     "merchant_name",
+     "merchant_tax_id"
+    ],
+    "pt_20210215_172948.jpg": [
+     "merchant_name",
+     "receipt_number"
+    ],
+    "pt_20210318_114507.jpg": [
+     "receipt_number"
+    ],
+    "pt_20210323_182632.jpg": [
+     "merchant_name"
+    ],
+    "pt_20210427_162556.jpg": [
+     "merchant_name",
+     "merchant_tax_id",
+     "receipt_number"
+    ],
+    "pt_20210428_183255.jpg": [
+     "merchant_name"
+    ],
+    "pt_20210429_201537.jpg": [
+     "tax_amount"
+    ],
+    "pt_20210429_210844.jpg": [
+     "merchant_name"
+    ],
+    "pt_20210507_170316.jpg": [
+     "merchant_name",
+     "receipt_number"
+    ],
+    "pt_20210507_215847.jpg": [
+     "merchant_name"
+    ],
+    "pt_20210508_175407.jpg": [
+     "merchant_tax_id"
+    ]
+   },
+   "right_but_reviewed": [
+    "pt_20210215_172440.jpg",
+    "pt_20210321_120551.jpg",
+    "pt_20210322_164701.jpg",
+    "pt_20210428_195539.jpg",
+    "pt_20210507_174713.jpg",
+    "pt_20210508_205716.jpg"
+   ],
+   "planted_mistakes": {
+    "last row lost": {
+     "planted": 9,
+     "missed": []
+    },
+    "all rows lost": {
+     "planted": 9,
+     "missed": [
+      "pt_20210213_135622.jpg",
+      "pt_20210507_170316.jpg",
+      "pt_20210507_215847.jpg"
+     ]
+    },
+    "total changed": {
+     "planted": 19,
+     "missed": []
+    },
+    "digit of a number misread, second reading on": {
+     "planted": 18,
+     "missed": []
+    },
+    "digit of the total misread, second reading on": {
+     "planted": 19,
+     "missed": []
+    }
+   }
+  },
+  "pt_receipts_test": {
+   "documents": 33,
+   "wrong_but_passed": {
+    "pt_20210215_162040.jpg": [
+     "merchant_name"
+    ],
+    "pt_20210318_124044.jpg": [
+     "merchant_tax_id"
+    ],
+    "pt_20210318_202626.jpg": [
+     "receipt_number"
+    ],
+    "pt_20210320_172214.jpg": [
+     "merchant_name",
+     "receipt_number"
+    ],
+    "pt_20210322_140548.jpg": [
+     "merchant_name",
+     "merchant_tax_id",
+     "tax_amount"
+    ],
+    "pt_20210323_175940.jpg": [
+     "receipt_number"
+    ],
+    "pt_20210428_151425.jpg": [
+     "merchant_name"
+    ],
+    "pt_20210428_182220.jpg": [
+     "merchant_tax_id",
+     "receipt_number"
+    ],
+    "pt_20210428_193609.jpg": [
+     "receipt_number"
+    ],
+    "pt_20210428_235141.jpg": [
+     "receipt_number"
+    ],
+    "pt_20210429_192628.jpg": [
+     "merchant_tax_id"
+    ],
+    "pt_20210429_205531.jpg": [
+     "merchant_name"
+    ]
+   },
+   "right_but_reviewed": [
+    "pt_20210215_165839.jpg"
+   ],
+   "planted_mistakes": {
+    "last row lost": {
+     "planted": 12,
+     "missed": []
+    },
+    "all rows lost": {
+     "planted": 12,
+     "missed": [
+      "pt_20210215_172725.jpg",
+      "pt_20210323_175940.jpg",
+      "pt_20210323_183923.jpg",
+      "pt_20210324_202134.jpg",
+      "pt_20210428_182220.jpg",
+      "pt_20210429_205531.jpg",
+      "pt_20210429_220039.jpg"
+     ]
+    },
+    "total changed": {
+     "planted": 21,
+     "missed": []
+    },
+    "digit of a number misread, second reading on": {
+     "planted": 20,
+     "missed": []
+    },
+    "digit of the total misread, second reading on": {
+     "planted": 21,
+     "missed": []
+    }
+   }
+  }
+ },
+ "ocr": {
+  "scans": 12,
+  "word_f1": 0.912
+ }
+}

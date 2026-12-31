@@ -37,7 +37,7 @@ def test_eval_script_imports_cleanly(script):
                 f"import importlib.util,sys; sys.path.insert(0, {str(ROOT / 'src')!r}); "
                 f"sys.path.insert(0, {str(ROOT / 'eval')!r}); "
                 f"spec=importlib.util.spec_from_file_location('m', {str(script)!r}); "
-                f"m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)"
+                f"m=importlib.util.module_from_spec(spec); sys.modules['m']=m; spec.loader.exec_module(m)"
             ),
         ],
         capture_output=True,

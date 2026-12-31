@@ -1,0 +1,1081 @@
+{
+"pt_20210213_135622": {
+"doc_type": "receipt",
+"merchant_name": "maria da glória cab.",
+"merchant_tax_id": "503513709",
+"receipt_number": "FS A / 42402",
+"tax_amount": 2.28,
+"total_amount": 12.2,
+"transaction_date": "2020-11-04"
+},
+"pt_20210215_162040": {
+"doc_type": "receipt",
+"merchant_name": "restaurante manuel julio",
+"merchant_tax_id": "502657022",
+"receipt_number": "FTS / 75363",
+"tax_amount": 5.29,
+"total_amount": 46.0,
+"transaction_date": "2021-02-14"
+},
+"pt_20210215_163346": {
+"doc_type": "receipt",
+"merchant_name": "novas piscinas - s.a.",
+"merchant_tax_id": "509094570",
+"receipt_number": "FS 05/47077",
+"tax_amount": 0.37,
+"total_amount": 67.3,
+"transaction_date": "2020-10-08"
+},
+"pt_20210215_163941": {
+"doc_type": "receipt",
+"merchant_name": "daily mercearia",
+"merchant_tax_id": "515465763",
+"receipt_number": "FT 122001/21428",
+"tax_amount": 0.84,
+"total_amount": 6.73,
+"transaction_date": "2020-11-21"
+},
+"pt_20210215_164850": {
+"doc_type": "receipt",
+"merchant_name": "oysho",
+"merchant_tax_id": "505317060",
+"receipt_number": "FS 002332012020/010122",
+"tax_amount": 6.73,
+"total_amount": 35.99,
+"transaction_date": "2020-11-05"
+},
+"pt_20210215_165839": {
+"doc_type": "receipt",
+"merchant_name": "livraria almedina arco",
+"merchant_tax_id": "500 979 197",
+"receipt_number": "081F / 5A642",
+"tax_amount": 1.1,
+"total_amount": 19.52,
+"transaction_date": "2020-12-17"
+},
+"pt_20210215_172440": {
+"doc_type": "receipt",
+"merchant_name": "leroy merlin - coimbra",
+"merchant_tax_id": "506848558",
+"receipt_number": "FS 202000905/047865",
+"tax_amount": 4.55,
+"total_amount": 24.37,
+"transaction_date": "2020-10-14"
+},
+"pt_20210215_172725": {
+"doc_type": "receipt",
+"merchant_name": "livraria bertrand",
+"merchant_tax_id": "501526870",
+"receipt_number": "48 / 05 / 2020 / 9474",
+"tax_amount": 6.88,
+"total_amount": 121.57,
+"transaction_date": "2020-12-14"
+},
+"pt_20210215_172948": {
+"doc_type": "receipt",
+"merchant_name": "casa",
+"merchant_tax_id": "507 074 084",
+"receipt_number": "FS 1028001207012957",
+"tax_amount": 0.56,
+"total_amount": 3.0,
+"transaction_date": "2020-11-05"
+},
+"pt_20210316_210935": {
+"doc_type": "receipt",
+"merchant_name": "leroy merlin - coimbra",
+"merchant_tax_id": "506848558",
+"receipt_number": "FS 202000903/069105",
+"tax_amount": 1.73,
+"total_amount": 9.28,
+"transaction_date": "2020-12-12"
+},
+"pt_20210316_213616": {
+"doc_type": "receipt",
+"merchant_name": "5àfil",
+"merchant_tax_id": "503 115 827",
+"receipt_number": "S 10162020A / 04507",
+"tax_amount": 2.84,
+"total_amount": 15.2,
+"transaction_date": "2020-10-07"
+},
+"pt_20210316_223932": {
+"doc_type": "receipt",
+"merchant_name": "brisa - concessão rodoviária s.a.",
+"merchant_tax_id": "502790024",
+"receipt_number": "FS 05021061902/0018579",
+"total_amount": 1.35,
+"transaction_date": "2019-01-23"
+},
+"pt_20210318_114507": {
+"doc_type": "receipt",
+"merchant_name": "edimel-materiais edificacao lda",
+"receipt_number": "00484560",
+"total_amount": 7.5
+},
+"pt_20210318_124044": {
+"doc_type": "receipt",
+"merchant_tax_id": "503208426",
+"receipt_number": "K2190102412",
+"total_amount": 5.4,
+"transaction_date": "2019-01-30"
+},
+"pt_20210318_172727": {
+"doc_type": "receipt",
+"merchant_name": "bcm - bricolage s.a.",
+"receipt_number": "00513628",
+"total_amount": 119.22,
+"transaction_date": "2019-01-18"
+},
+"pt_20210318_202626": {
+"doc_type": "receipt",
+"merchant_name": "paula e ricardo lda",
+"receipt_number": "A0000000032010",
+"total_amount": 9.46,
+"transaction_date": "2019-01-02"
+},
+"pt_20210320_164226": {
+"doc_type": "receipt",
+"merchant_name": "galp",
+"merchant_tax_id": "PT503043745",
+"receipt_number": "012010004335FAAA00000141902019/000005525",
+"tax_amount": 14.72,
+"total_amount": 78.7,
+"transaction_date": "2019-07-14"
+},
+"pt_20210320_172214": {
+"doc_type": "receipt",
+"merchant_name": "loulé mar shopping",
+"merchant_tax_id": "500829993",
+"receipt_number": "06470071901010617/000174",
+"tax_amount": 3.06,
+"total_amount": 16.34,
+"transaction_date": "2019-03-30"
+},
+"pt_20210321_120551": {
+"doc_type": "receipt",
+"merchant_name": "bp duarte pacheco",
+"merchant_tax_id": "500052999",
+"receipt_number": "FS 27406_004/363327",
+"tax_amount": 14.37,
+"total_amount": 76.85,
+"transaction_date": "2019-07-25"
+},
+"pt_20210322_140548": {
+"doc_type": "receipt",
+"merchant_name": "flor de val eguas",
+"merchant_tax_id": "514407395",
+"receipt_number": "FR B19/43",
+"tax_amount": 0.24,
+"total_amount": 8.5,
+"transaction_date": "2019-06-03"
+},
+"pt_20210322_164701": {
+"doc_type": "receipt",
+"merchant_name": "galp",
+"merchant_tax_id": "PT503043745",
+"receipt_number": "012010004335FAAA00000114422019/000001545",
+"tax_amount": 3.74,
+"total_amount": 20.0,
+"transaction_date": "2019-06-04"
+},
+"pt_20210323_161714": {
+"doc_type": "receipt",
+"merchant_name": "galp",
+"merchant_tax_id": "PT508668999",
+"receipt_number": "012010002337FAAA00000191072019/000013670",
+"tax_amount": 11.22,
+"total_amount": 60.0,
+"transaction_date": "2019-06-19"
+},
+"pt_20210323_170326": {
+"doc_type": "receipt",
+"merchant_name": "casa das chaves",
+"merchant_tax_id": "175 067 120",
+"receipt_number": "19FT 001/652",
+"tax_amount": 9.52,
+"total_amount": 50.9,
+"transaction_date": "2019-06-05"
+},
+"pt_20210323_172306": {
+"doc_type": "receipt",
+"merchant_name": "carlos eduardo pires pereira",
+"merchant_tax_id": "165 661 178",
+"receipt_number": "109 2019/3582",
+"tax_amount": 1.3,
+"total_amount": 6.95,
+"transaction_date": "2019-07-19"
+},
+"pt_20210323_173858": {
+"doc_type": "receipt",
+"merchant_name": "propel",
+"merchant_tax_id": "500223840",
+"receipt_number": "FT 63539100012019/00002321",
+"tax_amount": 7.48,
+"total_amount": 40.0,
+"transaction_date": "2019-05-11"
+},
+"pt_20210323_175940": {
+"doc_type": "receipt",
+"merchant_name": "aldi",
+"merchant_tax_id": "506498980",
+"receipt_number": "20190075004/00004992",
+"tax_amount": 1.12,
+"total_amount": 5.97,
+"transaction_date": "2019-05-22"
+},
+"pt_20210323_182632": {
+"doc_type": "receipt",
+"merchant_name": "farmacia silveira algarve",
+"merchant_tax_id": "507760964",
+"receipt_number": "F U203/8698",
+"tax_amount": 3.84,
+"total_amount": 20.51,
+"transaction_date": "2019-03-17"
+},
+"pt_20210323_183923": {
+"doc_type": "receipt",
+"merchant_name": "pingo doce",
+"merchant_tax_id": "500829993",
+"receipt_number": "FS 03650551901010620/016314",
+"tax_amount": 0.31,
+"total_amount": 3.88,
+"transaction_date": "2019-03-09"
+},
+"pt_20210323_185919": {
+"doc_type": "receipt",
+"merchant_name": "drogaria semino",
+"merchant_tax_id": "502607300",
+"receipt_number": "FS 2/36035",
+"tax_amount": 5.53,
+"total_amount": 29.55,
+"transaction_date": "2019-02-25"
+},
+"pt_20210323_194644": {
+"doc_type": "receipt",
+"merchant_name": "marinagel , similares de hotelaria, sa",
+"merchant_tax_id": "503673838",
+"receipt_number": "35,00",
+"tax_amount": 3.74,
+"total_amount": 35.0,
+"transaction_date": "2019-02-19"
+},
+"pt_20210324_190659": {
+"doc_type": "receipt",
+"merchant_name": "brisa - concessão rodoviária s.a.",
+"merchant_tax_id": "502 790 024",
+"receipt_number": "FS 05021061902/0044774",
+"total_amount": 1.35,
+"transaction_date": "2019-02-21"
+},
+"pt_20210324_202134": {
+"doc_type": "receipt",
+"merchant_name": "pingo doce",
+"merchant_tax_id": "500829993",
+"receipt_number": "FT 04510051901010617/000417",
+"tax_amount": 0.43,
+"total_amount": 3.84,
+"transaction_date": "2019-02-10"
+},
+"pt_20210427_162556": {
+"doc_type": "receipt",
+"merchant_name": "esil parques de estacionamento s.a.",
+"merchant_tax_id": "513311685",
+"receipt_number": "081168",
+"total_amount": 4.3,
+"transaction_date": "2019-03-11"
+},
+"pt_20210428_140916": {
+"doc_type": "receipt",
+"merchant_name": "ikea",
+"merchant_tax_id": "505416654",
+"receipt_number": "FAC 36701120190214/078",
+"tax_amount": 7.48,
+"total_amount": 39.99,
+"transaction_date": "2019-02-14"
+},
+"pt_20210428_142429": {
+"doc_type": "receipt",
+"merchant_name": "worten",
+"merchant_tax_id": "PT503630330",
+"receipt_number": "FS HRX003/036250",
+"tax_amount": 5.61,
+"total_amount": 29.99,
+"transaction_date": "2019-12-13"
+},
+"pt_20210428_144030": {
+"doc_type": "receipt",
+"merchant_name": "rogerio pais, lda",
+"merchant_tax_id": "500544000",
+"receipt_number": "FS 1A1901/1568",
+"tax_amount": 2.43,
+"total_amount": 13.0
+},
+"pt_20210428_150208": {
+"doc_type": "receipt",
+"merchant_name": "autovidreira, lda",
+"merchant_tax_id": "500483310",
+"receipt_number": "FS N.121",
+"tax_amount": 3.55,
+"total_amount": 19.0,
+"transaction_date": "2019-03-18"
+},
+"pt_20210428_151425": {
+"doc_type": "receipt",
+"merchant_name": "parque chão do loureiro",
+"merchant_tax_id": "503311332",
+"receipt_number": "19/703/000777",
+"tax_amount": 0.27,
+"total_amount": 1.45,
+"transaction_date": "2019-02-21"
+},
+"pt_20210428_153535": {
+"doc_type": "receipt",
+"merchant_name": "chaves do areeiro",
+"merchant_tax_id": "500601534",
+"receipt_number": "FR 20151145/1965",
+"tax_amount": 4.44,
+"total_amount": 23.76,
+"transaction_date": "2019-03-11"
+},
+"pt_20210428_170238": {
+"doc_type": "receipt",
+"merchant_name": "worten",
+"merchant_tax_id": "503636330",
+"receipt_number": "FS HRX003/087417",
+"tax_amount": 3.74,
+"total_amount": 19.99,
+"transaction_date": "2019-03-12"
+},
+"pt_20210428_180758": {
+"doc_type": "receipt",
+"merchant_name": "pingo doce",
+"merchant_tax_id": "500829993",
+"receipt_number": "FS 04510031901020617/050697",
+"tax_amount": 0.02,
+"total_amount": 10.82,
+"transaction_date": "2019-03-11"
+},
+"pt_20210428_182220": {
+"doc_type": "receipt",
+"merchant_name": "rogerio pais, lda",
+"merchant_tax_id": "500544000",
+"receipt_number": "FS 141901/2750",
+"tax_amount": 2.94,
+"total_amount": 15.7,
+"transaction_date": "2019-04-04"
+},
+"pt_20210428_183255": {
+"doc_type": "receipt",
+"merchant_name": "lelimel",
+"merchant_tax_id": "501328670",
+"receipt_number": "FR 14/8263",
+"tax_amount": 1.94,
+"total_amount": 10.4,
+"transaction_date": "2019-01-03"
+},
+"pt_20210428_184436": {
+"doc_type": "receipt",
+"merchant_name": "intermarche",
+"merchant_tax_id": "514163623",
+"receipt_number": "FT6173P1T00A9C9007EA965/3598",
+"tax_amount": 3.74,
+"total_amount": 20.0,
+"transaction_date": "2019-03-05"
+},
+"pt_20210428_191552": {
+"doc_type": "receipt",
+"merchant_name": "galp",
+"merchant_tax_id": "503043745",
+"receipt_number": "FR 1117175201911FBX/224",
+"tax_amount": 2.84,
+"total_amount": 15.21
+},
+"pt_20210428_193609": {
+"doc_type": "receipt",
+"merchant_name": "haagen dazs c. c. amoreiras",
+"merchant_tax_id": "500052905",
+"receipt_number": "FS 102/272749",
+"tax_amount": 0.74,
+"total_amount": 6.4,
+"transaction_date": "2019-04-25"
+},
+"pt_20210428_195539": {
+"doc_type": "receipt",
+"merchant_name": "repsol",
+"merchant_tax_id": "507193920",
+"receipt_number": "193684",
+"tax_amount": 12.64,
+"total_amount": 76.19,
+"transaction_date": "2019-01-12"
+},
+"pt_20210428_200329": {
+"doc_type": "receipt",
+"merchant_name": "galp",
+"merchant_tax_id": "PT500119406",
+"receipt_number": "012010004110FAAA00000112722019/000005413",
+"tax_amount": 7.48,
+"total_amount": 40.0,
+"transaction_date": "2019-05-24"
+},
+"pt_20210428_201521": {
+"doc_type": "receipt",
+"merchant_name": "galp",
+"merchant_tax_id": "PT500119406",
+"receipt_number": "012010004110FAAA00000112722019/000004538",
+"tax_amount": 1.22,
+"total_amount": 6.5,
+"transaction_date": "2019-05-02"
+},
+"pt_20210428_203757": {
+"doc_type": "receipt",
+"merchant_name": "rogerio pais, lda",
+"merchant_tax_id": "500544000",
+"receipt_number": "FS 1A1901/3615",
+"tax_amount": 8.09,
+"total_amount": 43.28,
+"transaction_date": "2019-05-08"
+},
+"pt_20210428_204723": {
+"doc_type": "receipt",
+"merchant_name": "jmtd - ferragens do combro lda",
+"merchant_tax_id": "513 350 535",
+"receipt_number": "A/31332",
+"tax_amount": 1.31,
+"total_amount": 7.0,
+"transaction_date": "2019-05-22"
+},
+"pt_20210428_223510": {
+"doc_type": "receipt",
+"merchant_name": "lelimel",
+"merchant_tax_id": "501328670",
+"receipt_number": "FR 14/9692",
+"tax_amount": 3.12,
+"total_amount": 16.7,
+"transaction_date": "2019-05-23"
+},
+"pt_20210428_225451": {
+"doc_type": "receipt",
+"merchant_name": "bp",
+"merchant_tax_id": "508359333",
+"receipt_number": "FR 270651001/037864",
+"tax_amount": 2.43,
+"total_amount": 13.0,
+"transaction_date": "2019-05-22"
+},
+"pt_20210428_235141": {
+"doc_type": "receipt",
+"merchant_name": "ikea",
+"merchant_tax_id": "505416654",
+"receipt_number": "FAC 36705620190085/289",
+"tax_amount": 28.98,
+"total_amount": 155.0,
+"transaction_date": "2019-09-02"
+},
+"pt_20210429_182800": {
+"doc_type": "receipt",
+"merchant_tax_id": "510994911",
+"receipt_number": "FT 1/23538",
+"tax_amount": 0.5,
+"total_amount": 75.1,
+"transaction_date": "2019-08-16"
+},
+"pt_20210429_184757": {
+"doc_type": "receipt",
+"merchant_name": "cooking 4 you",
+"merchant_tax_id": "500607167",
+"receipt_number": "FT 002/8333",
+"tax_amount": 8.67,
+"total_amount": 65.45,
+"transaction_date": "2019-09-23"
+},
+"pt_20210429_190827": {
+"doc_type": "receipt",
+"merchant_name": "dia portugal",
+"merchant_tax_id": "503003808",
+"receipt_number": "FT 021140220190102/00007907",
+"tax_amount": 0.12,
+"total_amount": 2.1,
+"transaction_date": "2019-09-04"
+},
+"pt_20210429_192628": {
+"doc_type": "receipt",
+"merchant_name": "bragaparques, s.a.",
+"merchant_tax_id": "503208426",
+"receipt_number": "K2190105707",
+"total_amount": 2.9,
+"transaction_date": "2019-09-24"
+},
+"pt_20210429_194756": {
+"doc_type": "receipt",
+"merchant_name": "ferragens g lemos lda",
+"merchant_tax_id": "501378723",
+"receipt_number": "FT POS19V12/1917629",
+"tax_amount": 0.8,
+"total_amount": 4.3,
+"transaction_date": "2019-10-01"
+},
+"pt_20210429_200454": {
+"doc_type": "receipt",
+"merchant_name": "pingo doce",
+"merchant_tax_id": "500829993",
+"receipt_number": "FT 0440002161010517/003865",
+"tax_amount": 0.62,
+"total_amount": 8.61,
+"transaction_date": "2019-07-15"
+},
+"pt_20210429_201537": {
+"doc_type": "receipt",
+"merchant_name": "pingo doce",
+"merchant_tax_id": "500829993",
+"receipt_number": "FS 04400061901010621/071607",
+"tax_amount": 0.02,
+"total_amount": 11.6,
+"transaction_date": "2019-08-16"
+},
+"pt_20210429_203820": {
+"doc_type": "receipt",
+"merchant_name": "pingo doce",
+"merchant_tax_id": "500829993",
+"receipt_number": "FT 04400021901010617/004467",
+"tax_amount": 1.02,
+"total_amount": 8.36,
+"transaction_date": "2019-08-18"
+},
+"pt_20210429_204904": {
+"doc_type": "receipt",
+"merchant_name": "galp",
+"merchant_tax_id": "PT505341549",
+"receipt_number": "012010012812FAAA00000111742019/000019341",
+"tax_amount": 7.48,
+"total_amount": 40.0,
+"transaction_date": "2019-11-19"
+},
+"pt_20210429_205531": {
+"doc_type": "receipt",
+"merchant_name": "h3",
+"merchant_tax_id": "506784363",
+"receipt_number": "FS 120/241322",
+"tax_amount": 0.95,
+"total_amount": 7.5,
+"transaction_date": "2019-10-17"
+},
+"pt_20210429_210844": {
+"doc_type": "receipt",
+"merchant_name": "dia portugal",
+"merchant_tax_id": "PT503003808",
+"receipt_number": "FT 021140220190102/00007067",
+"tax_amount": 0.11,
+"total_amount": 1.88,
+"transaction_date": "2019-08-08"
+},
+"pt_20210429_220039": {
+"doc_type": "receipt",
+"merchant_name": "a vida portuguesa",
+"merchant_tax_id": "508072000",
+"receipt_number": "NFS 2019A12/1930227",
+"tax_amount": 4.05,
+"total_amount": 21.6,
+"transaction_date": "2019-08-16"
+},
+"pt_20210429_221438": {
+"doc_type": "receipt",
+"merchant_name": "auchan",
+"merchant_tax_id": "502607920",
+"receipt_number": "1240722019110000/128465",
+"tax_amount": 2.79,
+"total_amount": 14.9,
+"transaction_date": "2019-11-30"
+},
+"pt_20210507_170316": {
+"doc_type": "receipt",
+"merchant_name": "botaminuto",
+"merchant_tax_id": "506175502",
+"receipt_number": "FTR 6/19328",
+"tax_amount": 11.5,
+"total_amount": 61.5,
+"transaction_date": "2019-11-26"
+},
+"pt_20210507_174713": {
+"doc_type": "receipt",
+"merchant_name": "zhang huanzhen",
+"merchant_tax_id": "229460720",
+"receipt_number": "FAC 202/00021334",
+"total_amount": 18.5,
+"transaction_date": "2019-09-23"
+},
+"pt_20210507_184346": {
+"doc_type": "receipt",
+"merchant_tax_id": "513 450 866",
+"receipt_number": "FT FT1285P1700A9C8007B67AE/25940",
+"tax_amount": 9.35,
+"total_amount": 50.0,
+"transaction_date": "2019-12-14"
+},
+"pt_20210507_202651": {
+"doc_type": "receipt",
+"merchant_name": "worten",
+"merchant_tax_id": "503630230",
+"receipt_number": "FT AWX501/022783",
+"tax_amount": 5.61,
+"total_amount": 29.99,
+"transaction_date": "2017-10-04"
+},
+"pt_20210507_213627": {
+"doc_type": "receipt",
+"merchant_name": "franco & barbosa lda",
+"merchant_tax_id": "500120544",
+"receipt_number": "FT 002/51",
+"tax_amount": 1.68,
+"total_amount": 9.0,
+"transaction_date": "2017-11-24"
+},
+"pt_20210507_215847": {
+"doc_type": "receipt",
+"merchant_name": "restauracao",
+"merchant_tax_id": "513631496",
+"receipt_number": "FT 101/13",
+"tax_amount": 0.92,
+"total_amount": 11.2,
+"transaction_date": "2017-11-11"
+},
+"pt_20210508_151852": {
+"doc_type": "receipt",
+"merchant_name": "farmacia central de telheiras",
+"merchant_tax_id": "514170689",
+"receipt_number": "F U009/14995",
+"tax_amount": 0.16,
+"total_amount": 2.79,
+"transaction_date": "2018-09-10"
+},
+"pt_20210508_170507": {
+"doc_type": "receipt",
+"merchant_name": "worten",
+"merchant_tax_id": "503630330",
+"receipt_number": "FT HRX006/001090",
+"tax_amount": 7.48,
+"total_amount": 39.99,
+"transaction_date": "2018-11-20"
+},
+"pt_20210508_175407": {
+"doc_type": "receipt",
+"merchant_name": "concessão rodoviária",
+"merchant_tax_id": "502 790 024",
+"receipt_number": "FS 05011031802/0108782",
+"total_amount": 0.35,
+"transaction_date": "2018-06-06"
+},
+"pt_20210508_202607": {
+"doc_type": "receipt",
+"merchant_name": "worten",
+"merchant_tax_id": "503630330",
+"receipt_number": "HRX003/007884",
+"tax_amount": 26.92,
+"total_amount": 143.94,
+"transaction_date": "2018-08-07"
+},
+"pt_20210508_204509": {
+"doc_type": "receipt",
+"merchant_name": "intermarche",
+"merchant_tax_id": "504537512",
+"receipt_number": "7P1100A85C008A5EFA/4742",
+"tax_amount": 15.89,
+"total_amount": 85.0,
+"transaction_date": "2018-07-15"
+},
+"pt_20210508_205716": {
+"doc_type": "receipt",
+"merchant_name": "cp comboios de portugal, e. p. e.",
+"merchant_tax_id": "500498601",
+"receipt_number": "FS 1663/309894",
+"total_amount": 74.15,
+"transaction_date": "2018-07-18"
+},
+"pt_20210508_211600": {
+"doc_type": "receipt",
+"merchant_name": "intermarche",
+"merchant_tax_id": "507 776 283",
+"receipt_number": "1P1T00A85C007CC6E0/21453",
+"tax_amount": 3.74,
+"total_amount": 20.0
+},
+"pt_20210509_000204": {
+"doc_type": "receipt",
+"merchant_name": "moinho velho padaria",
+"merchant_tax_id": "506 668 720",
+"receipt_number": "92 A / 2019358876",
+"tax_amount": 8.08,
+"total_amount": 43.2,
+"transaction_date": "2020-12-24"
+},
+"pt_20210509_000657": {
+"doc_type": "receipt",
+"merchant_name": "nova gama gourmet sa",
+"merchant_tax_id": "501419926",
+"receipt_number": "FS 305/232388",
+"tax_amount": 0.17,
+"total_amount": 3.7,
+"transaction_date": "2021-04-10"
+},
+"pt_20210509_002053": {
+"doc_type": "receipt",
+"merchant_name": "pingo doce",
+"merchant_tax_id": "500829993",
+"receipt_number": "FS 03960652101021006/026436",
+"tax_amount": 0.93,
+"total_amount": 26.55,
+"transaction_date": "2021-04-10"
+},
+"zf_Avoir_FR_type381_BASIC": {
+"buyer.name": "Ma jolie boutique",
+"credit_note_number": "AV-2017-0005",
+"currency": "EUR",
+"doc_type": "credit_note",
+"due_date": "2017-11-16",
+"issue_date": "2017-11-16",
+"seller.name": "Au bon moulin",
+"seller.tax_ids[0].value": "FR11999999998",
+"subtotal": 218.48,
+"tax_amount": 14.99,
+"total_amount": 233.47
+},
+"zf_EN16931_1_Teilrechnung": {
+"buyer.name": "Kunden AG Mitte",
+"currency": "EUR",
+"doc_type": "invoice",
+"invoice_number": "471102",
+"issue_date": "2018-06-05",
+"seller.name": "Lieferant GmbH",
+"subtotal": 180.76,
+"tax_amount": 20.16,
+"total_amount": 197.65
+},
+"zf_EN16931_2_Teilrechnung": {
+"buyer.name": "Kunden AG Mitte",
+"currency": "EUR",
+"doc_type": "invoice",
+"invoice_number": "471113",
+"issue_date": "2018-06-13",
+"seller.name": "Lieferant GmbH",
+"subtotal": 22.0,
+"tax_amount": 1.54,
+"total_amount": 23.54
+},
+"zf_EN16931_AbweichenderZahlungsempf": {
+"buyer.name": "Kunden AG Mitte",
+"currency": "EUR",
+"doc_type": "invoice",
+"invoice_number": "471102",
+"issue_date": "2018-03-05",
+"payment_account.iban": "DE12123456781234567890",
+"seller.name": "Lieferant GmbH",
+"subtotal": 473.0,
+"tax_amount": 56.87,
+"total_amount": 529.87
+},
+"zf_EN16931_Betriebskostenabrechnung": {
+"buyer.name": "Beispielmieter GmbH",
+"currency": "EUR",
+"doc_type": "invoice",
+"due_date": "2018-04-04",
+"invoice_number": "471102",
+"issue_date": "2018-03-05",
+"seller.name": "Grundbesitz GmbH & Co.",
+"subtotal": 15387.08,
+"tax_amount": 2923.55,
+"total_amount": 18310.63
+},
+"zf_EN16931_Elektron": {
+"buyer.name": "ConsultingService GmbH",
+"currency": "EUR",
+"doc_type": "invoice",
+"invoice_number": "181301674",
+"issue_date": "2018-04-25",
+"payment_account.iban": "DE91100000000123456789",
+"seller.name": "ELEKTRON Industrieservice GmbH",
+"seller.tax_ids[0].value": "DE136695976",
+"subtotal": 252.1,
+"tax_amount": 47.9,
+"total_amount": 300.0
+},
+"zf_EN16931_ElektronischeAdresse": {
+"buyer.name": "MUSTER-KUNDE GMBH",
+"currency": "EUR",
+"doc_type": "invoice",
+"invoice_number": "9314110911/00/M/00/N",
+"issue_date": "2018-10-01",
+"seller.name": "MUSTER-Autovermietung",
+"seller.tax_ids[0].value": "DE136695976",
+"subtotal": 286.52,
+"tax_amount": 54.44,
+"total_amount": 340.96
+},
+"zf_EN16931_Haftpflichtversicherung_Versicherungssteuer": {
+"buyer.name": "Max Mustermann",
+"currency": "EUR",
+"doc_type": "invoice",
+"invoice_number": "01.234.567.8-2018-1",
+"issue_date": "2018-12-06",
+"seller.name": "MVM Musterhafter Versicherungsverein Musterstadt a.G.",
+"seller.tax_ids[0].value": "DE234567891",
+"subtotal": 50.0,
+"tax_amount": 0.0,
+"total_amount": 50.0
+},
+"zf_EN16931_Innergemeinschaftliche_Lieferungen": {
+"buyer.name": "Metallbau Leipzig GmbH & Co. KG",
+"currency": "EUR",
+"doc_type": "invoice",
+"due_date": "2018-11-30",
+"invoice_number": "47110818",
+"issue_date": "2018-10-31",
+"payment_account.iban": "DE1212344321987600",
+"seller.name": "Global Supplies Ltd.",
+"seller.tax_ids[0].value": "GB123456789",
+"subtotal": 2000.0,
+"tax_amount": 0.0,
+"total_amount": 2000.0
+},
+"zf_EN16931_Kraftfahrversicherung_Bruttopreise": {
+"buyer.name": "Max Mustermann",
+"currency": "EUR",
+"doc_type": "invoice",
+"invoice_number": "00.123.456.7-2018-1",
+"issue_date": "2018-03-11",
+"seller.name": "MVM Musterhafter Versicherungsverein Musterstadt a.G.",
+"seller.tax_ids[0].value": "DE234567891",
+"subtotal": 220.0,
+"tax_amount": 0.0,
+"total_amount": 220.0
+},
+"zf_EN16931_OEPNV": {
+"buyer.name": "Liselotte Müllermann",
+"currency": "EUR",
+"doc_type": "invoice",
+"due_date": "2018-10-03",
+"invoice_number": "E2018092011804",
+"issue_date": "2018-09-20",
+"payment_account.iban": "DE12123456789012345678",
+"seller.name": "Verkehrsbetriebe GmbH",
+"seller.tax_ids[0].value": "DE123456789",
+"subtotal": 8.41,
+"tax_amount": 0.59,
+"total_amount": 9.0
+},
+"zf_EN16931_Physiotherapeut": {
+"buyer.name": "Liselotte Müller",
+"currency": "EUR",
+"doc_type": "invoice",
+"due_date": "2018-11-21",
+"invoice_number": "R18-31",
+"issue_date": "2018-10-03",
+"payment_account.iban": "DE02120300000000202051",
+"seller.name": "Physiotherapeutin",
+"seller.tax_ids[0].value": "DE136695976",
+"subtotal": 380.0,
+"tax_amount": 0.0,
+"total_amount": 380.0
+},
+"zf_EN16931_Rabatte": {
+"buyer.name": "Kunden AG Mitte",
+"currency": "EUR",
+"doc_type": "invoice",
+"invoice_number": "471102",
+"issue_date": "2018-06-05",
+"seller.name": "Lieferant GmbH",
+"subtotal": 202.7,
+"tax_amount": 21.3,
+"total_amount": 215.07
+},
+"zf_EN16931_Rechnungskorrektur": {
+"buyer.name": "MUSTER-KUNDE GMBH",
+"credit_note_number": "RK21012345",
+"currency": "EUR",
+"doc_type": "credit_note",
+"issue_date": "2018-09-16",
+"seller.name": "MUSTERLIEFERANT GMBH",
+"seller.tax_ids[0].value": "DE123456789",
+"subtotal": -7.9,
+"tax_amount": -1.12,
+"total_amount": -8.79
+},
+"zf_EN16931_Reisekostenabrechnung": {
+"buyer.name": "Kunden AG Mitte",
+"currency": "EUR",
+"doc_type": "invoice",
+"invoice_number": "280081",
+"issue_date": "2018-07-13",
+"seller.name": "Lieferant GmbH",
+"subtotal": 214.09,
+"tax_amount": 16.39,
+"total_amount": 230.48
+},
+"zf_EN16931_Sachversicherung_berechneter_Steuersatz": {
+"buyer.name": "Max Mustermann",
+"currency": "EUR",
+"doc_type": "invoice",
+"invoice_number": "00.123.456.7-2018-1",
+"issue_date": "2018-04-18",
+"seller.name": "MVM Musterhafter Versicherungsverein Musterstadt a.G.",
+"seller.tax_ids[0].value": "DE234567891",
+"subtotal": 1163.4,
+"tax_amount": 0.0,
+"total_amount": 1163.4
+},
+"zf_Facture_DOM_BASICWL": {
+"buyer.name": "Hôtel Saint Denis",
+"currency": "EUR",
+"doc_type": "invoice",
+"due_date": "2017-12-05",
+"invoice_number": "FA-2017-0009",
+"issue_date": "2017-11-05",
+"payment_account.iban": "FR2012421242124212421242124",
+"seller.name": "Au bon moulin",
+"seller.tax_ids[0].value": "FR11999999998",
+"subtotal": 530.75,
+"tax_amount": 0.0,
+"total_amount": 530.75
+},
+"zf_Facture_FR_BASICWL": {
+"buyer.name": "Ma jolie boutique",
+"currency": "EUR",
+"doc_type": "invoice",
+"due_date": "2017-12-13",
+"invoice_number": "FA-2017-0010",
+"issue_date": "2017-11-13",
+"payment_account.iban": "FR2012421242124212421242124",
+"seller.name": "Au bon moulin",
+"seller.tax_ids[0].value": "FR11999999998",
+"subtotal": 624.9,
+"tax_amount": 46.25,
+"total_amount": 671.15
+},
+"zf_Facture_UE_BASICWL": {
+"buyer.name": "Me gusta olive",
+"currency": "EUR",
+"doc_type": "invoice",
+"due_date": "2017-12-03",
+"invoice_number": "FA-2017-0008",
+"issue_date": "2017-11-03",
+"payment_account.iban": "FR2012421242124212421242124",
+"seller.name": "Au bon moulin",
+"seller.tax_ids[0].value": "FR11999999998",
+"subtotal": 2076.76,
+"tax_amount": 0.0,
+"total_amount": 2076.76
+},
+"zf_MustangGnuaccountingBeispielRE-20190610_507": {
+"buyer.name": "Theodor Est",
+"currency": "EUR",
+"doc_type": "invoice",
+"due_date": "2019-07-01",
+"invoice_number": "RE-20190610/507",
+"issue_date": "2019-06-10",
+"payment_account.iban": "DE88200800000970375700",
+"seller.name": "Bei Spiel GmbH",
+"subtotal": 496.0,
+"tax_amount": 75.04,
+"total_amount": 571.04
+},
+"zf_MustangGnuaccountingBeispielRE-20201121_508": {
+"buyer.name": "Theodor Est",
+"currency": "EUR",
+"doc_type": "invoice",
+"due_date": "2020-12-12",
+"invoice_number": "RE-20201121/508",
+"issue_date": "2020-11-21",
+"payment_account.iban": "DE88200800000970375700",
+"seller.name": "Bei Spiel GmbH",
+"seller.tax_ids[0].value": "DE136695976",
+"subtotal": 496.0,
+"tax_amount": 75.04,
+"total_amount": 571.04
+},
+"zf_zugferd_2p0_BASIC_Einfach": {
+"buyer.name": "Kunden AG Mitte",
+"currency": "EUR",
+"doc_type": "invoice",
+"due_date": "2018-04-04",
+"invoice_number": "471102",
+"issue_date": "2018-03-05",
+"seller.name": "Lieferant GmbH",
+"subtotal": 198.0,
+"tax_amount": 37.62,
+"total_amount": 235.62
+},
+"zf_zugferd_2p0_BASIC_Taxifahrt": {
+"buyer.name": "Taxi-Gast AG Mitte",
+"currency": "EUR",
+"doc_type": "invoice",
+"due_date": "2018-11-29",
+"invoice_number": "TX-471102",
+"issue_date": "2018-10-30",
+"seller.name": "Taxiunternehmen TX GmbH",
+"seller.tax_ids[0].value": "DE123456789",
+"subtotal": 16.9,
+"tax_amount": 1.18,
+"total_amount": 18.08
+},
+"zf_zugferd_2p0_EN16931_Haftpflichtversicherung_Versicherungssteuer": {
+"buyer.name": "Max Mustermann",
+"currency": "EUR",
+"doc_type": "invoice",
+"invoice_number": "01.234.567.8-2018-1",
+"issue_date": "2018-12-06",
+"seller.name": "MVM Musterhafter Versicherungsverein Musterstadt a.G.",
+"seller.tax_ids[0].value": "DE234567891",
+"subtotal": 59.5,
+"tax_amount": 0.0,
+"total_amount": 59.5
+},
+"zf_zugferd_2p0_EXTENDED_Fremdwaehrung": {
+"buyer.name": "Metallbau Leipzig GmbH & Co. KG",
+"currency": "GBP",
+"doc_type": "invoice",
+"due_date": "2018-11-20",
+"invoice_number": "47110815",
+"issue_date": "2018-10-31",
+"payment_account.iban": "DE1212344321987600",
+"seller.name": "Rohstoff AG Salzgitter",
+"seller.tax_ids[0].value": "DE123456789",
+"subtotal": 850.0,
+"tax_amount": 163.16,
+"total_amount": 1021.91
+},
+"zf_zugferd_2p0_EXTENDED_Kostenrechnung": {
+"buyer.name": "MUSTER-KUNDE GMBH",
+"currency": "EUR",
+"doc_type": "invoice",
+"invoice_number": "KR87654321012",
+"issue_date": "2018-10-06",
+"seller.name": "MUSTERLIEFERANT GMBH",
+"subtotal": 410.1,
+"tax_amount": 76.67,
+"total_amount": 480.22
+},
+"zf_zugferd_2p0_EXTENDED_Warenrechnung": {
+"buyer.name": "MUSTER-KUNDE GMBH",
+"currency": "EUR",
+"doc_type": "invoice",
+"invoice_number": "R87654321012345",
+"issue_date": "2018-08-06",
+"seller.name": "MUSTERLIEFERANT GMBH",
+"seller.tax_ids[0].value": "DE123456789",
+"subtotal": 457.2,
+"tax_amount": 70.0,
+"total_amount": 518.99
+},
+"zf_zugferd_2p1_BASIC-WL_Einfach": {
+"buyer.name": "Ma jolie boutique",
+"currency": "EUR",
+"doc_type": "invoice",
+"due_date": "2017-12-13",
+"invoice_number": "471102",
+"issue_date": "2019-11-13",
+"payment_account.iban": "FR2012421242124212421242124",
+"seller.name": "Lieferant GmbH",
+"seller.tax_ids[0].value": "DE123456789",
+"subtotal": 624.9,
+"tax_amount": 46.25,
+"total_amount": 671.15
+}
+}

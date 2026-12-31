@@ -74,8 +74,8 @@ def test_warning_severity_alone_does_not_trigger_review():
     assert review_reasons.reasons_for(result) == []
 
 
-def test_enqueue_and_list_pending_roundtrip(tmp_path, monkeypatch):
-    monkeypatch.setattr(review_queue.config, "REVIEW_DATABASE_URL", f"sqlite:///{tmp_path / 'queue.db'}")
+def test_enqueue_and_list_pending_roundtrip(queue, tmp_path, monkeypatch):
+    monkeypatch.setattr(review_queue.config, "REVIEW_DATABASE_URL", queue)
     monkeypatch.setattr(
         review_queue.config, "REVIEW_DOCUMENTS_DIR", tmp_path / "documents"
     )
@@ -90,10 +90,8 @@ def test_enqueue_and_list_pending_roundtrip(tmp_path, monkeypatch):
     assert review_queue.list_pending() == []
 
 
-def test_review_preserves_original_and_records_correction_history(
-    tmp_path, monkeypatch
-):
-    monkeypatch.setattr(review_queue.config, "REVIEW_DATABASE_URL", f"sqlite:///{tmp_path / 'queue.db'}")
+def test_review_preserves_original_and_records_correction_history(queue, tmp_path, monkeypatch):
+    monkeypatch.setattr(review_queue.config, "REVIEW_DATABASE_URL", queue)
     monkeypatch.setattr(
         review_queue.config, "REVIEW_DOCUMENTS_DIR", tmp_path / "documents"
     )
@@ -120,8 +118,7 @@ def test_review_preserves_original_and_records_correction_history(
     assert record["history"][-1]["actor"] == "alice"
 
 
-def test_review_lock_excludes_another_reviewer(tmp_path):
-    queue = f"sqlite:///{tmp_path / 'reviews.db'}"
+def test_review_lock_excludes_another_reviewer(queue):
     document_id = review_queue.enqueue(_result(), ["manual"], database_url=queue)
     alice = review_queue.claim(document_id, actor="alice", database_url=queue)
 
@@ -134,8 +131,7 @@ def test_review_lock_excludes_another_reviewer(tmp_path):
     assert released["status"] == "pending" and not released["locked"]
 
 
-def test_correction_creates_revision_and_revalidates(tmp_path):
-    queue = f"sqlite:///{tmp_path / 'reviews.db'}"
+def test_correction_creates_revision_and_revalidates(queue):
     document_id = review_queue.enqueue(_result(), ["manual"], database_url=queue)
     claimed = review_queue.claim(document_id, actor="alice", database_url=queue)
     corrected = review_queue.update(
@@ -172,27 +168,25 @@ def test_failed_document_reports_its_error():
     assert review_reasons.reasons_for(result) == ["acquire failed: nothing readable"]
 
 
-def test_a_clean_result_with_page_text_can_be_approved(tmp_path):
+def test_a_clean_result_with_page_text_can_be_approved(queue, tmp_path):
     """Stored results keep citations in `field_sources`, not in the data. A
     person's approval must not be refused for want of them."""
-    db = f"sqlite:///{tmp_path / 'r.db'}"
     result = _result(layout=acquisition([words_page("INVOICE INV-1")]).layout)
-    document_id = review_queue.enqueue(result, ["check"], database_url=db, documents_dir=tmp_path / "docs")
-    claimed = review_queue.claim(document_id, actor="ann", database_url=db)
+    document_id = review_queue.enqueue(result, ["check"], database_url=queue, documents_dir=tmp_path / "docs")
+    claimed = review_queue.claim(document_id, actor="ann", database_url=queue)
     record = review_queue.update(document_id, status="approved", actor="ann",
-                                 lock_token=claimed["lock_token"], database_url=db)
+                                 lock_token=claimed["lock_token"], database_url=queue)
     assert record["status"] == "approved"
 
 
-def test_a_task_stored_under_an_older_schema_version_can_be_approved(tmp_path):
-    db = f"sqlite:///{tmp_path / 'r.db'}"
+def test_a_task_stored_under_an_older_schema_version_can_be_approved(queue, tmp_path):
     stored = Path(__file__).resolve().parent.parent / "eval/results/golden_results/receipt_scan.png.result.json"
     result = DocumentResult.model_validate_json(stored.read_text(encoding="utf-8")).model_copy(
         update={"schema_version": "1.2"})
-    document_id = review_queue.enqueue(result, ["check"], database_url=db, documents_dir=tmp_path / "docs")
-    claimed = review_queue.claim(document_id, actor="ann", database_url=db)
+    document_id = review_queue.enqueue(result, ["check"], database_url=queue, documents_dir=tmp_path / "docs")
+    claimed = review_queue.claim(document_id, actor="ann", database_url=queue)
     record = review_queue.update(document_id, status="approved", actor="ann",
-                                 lock_token=claimed["lock_token"], database_url=db)
+                                 lock_token=claimed["lock_token"], database_url=queue)
     assert record["status"] == "approved"
 
 
@@ -215,8 +209,7 @@ def _other_reading() -> DocumentResult:
 
 
 @pytest.mark.parametrize("status", ["approved", "corrected"])
-def test_reprocessing_keeps_a_person_s_decision_and_corrections(tmp_path, status):
-    queue = f"sqlite:///{tmp_path / 'r.db'}"
+def test_reprocessing_keeps_a_person_s_decision_and_corrections(queue, status):
     document_id = _reviewed(queue, status, {"invoice_number": "INV-2"})
 
     review_queue.enqueue(_other_reading(), ["second"], database_url=queue)
@@ -228,8 +221,7 @@ def test_reprocessing_keeps_a_person_s_decision_and_corrections(tmp_path, status
     assert record["history"][-1]["action"] == "reprocessed"
 
 
-def test_reprocessing_does_not_take_a_task_from_its_reviewer(tmp_path):
-    queue = f"sqlite:///{tmp_path / 'r.db'}"
+def test_reprocessing_does_not_take_a_task_from_its_reviewer(queue):
     document_id = review_queue.enqueue(_result(), ["first"], database_url=queue)
     claimed = review_queue.claim(document_id, actor="alice", database_url=queue)
 
@@ -241,8 +233,7 @@ def test_reprocessing_does_not_take_a_task_from_its_reviewer(tmp_path):
 
 
 @pytest.mark.parametrize("corrections", [None, {"invoice_number": "INV-2"}])
-def test_a_rejected_document_returns_only_with_a_new_reading(tmp_path, corrections):
-    queue = f"sqlite:///{tmp_path / 'r.db'}"
+def test_a_rejected_document_returns_only_with_a_new_reading(queue, corrections):
     document_id = _reviewed(queue, "rejected", corrections)
 
     review_queue.enqueue(_result(), ["same"], database_url=queue)
@@ -252,8 +243,7 @@ def test_a_rejected_document_returns_only_with_a_new_reading(tmp_path, correctio
     assert review_queue.get(document_id, database_url=queue)["status"] == "pending"
 
 
-def test_a_task_nobody_worked_on_takes_the_new_reading(tmp_path):
-    queue = f"sqlite:///{tmp_path / 'r.db'}"
+def test_a_task_nobody_worked_on_takes_the_new_reading(queue):
     document_id = review_queue.enqueue(_result(), ["first"], database_url=queue)
 
     review_queue.enqueue(_other_reading(), ["second"], database_url=queue)
@@ -263,8 +253,7 @@ def test_a_task_nobody_worked_on_takes_the_new_reading(tmp_path):
     assert record["result"]["extracted"]["invoice_number"] == "INV-9"
 
 
-def test_corrections_do_not_outlive_a_change_of_document_type(tmp_path):
-    queue = f"sqlite:///{tmp_path / 'r.db'}"
+def test_corrections_do_not_outlive_a_change_of_document_type(queue):
     document_id = _reviewed(queue, "approved", {"invoice_number": "INV-2"})
 
     review_queue.enqueue(_result(schema_id="receipt", document_type="receipt"), ["now a receipt"], database_url=queue)
@@ -273,8 +262,7 @@ def test_corrections_do_not_outlive_a_change_of_document_type(tmp_path):
     assert (record["status"], record["corrections"]) == ("pending", None)
 
 
-def test_pending_tasks_are_listed_in_pages(tmp_path):
-    queue = f"sqlite:///{tmp_path / 'r.db'}"
+def test_pending_tasks_are_listed_in_pages(queue):
     ids = [review_queue.enqueue(_result(document_id=f"doc_{n}"), ["check"], database_url=queue) for n in range(5)]
 
     pages = [review_queue.list_pending(database_url=queue, limit=2, offset=offset) for offset in (0, 2, 4)]

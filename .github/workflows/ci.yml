@@ -66,6 +66,49 @@ jobs:
           # there's no Ollama server in CI, and there shouldn't need to be.
           DOCKET_REVIEW_DATABASE_URL: sqlite:////tmp/docket-ci-review.db
 
+  accuracy:
+    # Do more mistakes get through than before? No model: saved results of real
+    # runs, today's checks, and Tesseract on the golden scans.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-deu tesseract-ocr-fra tesseract-ocr-spa
+      - run: pip install -e ".[photo]"
+      - run: python eval/check_accuracy.py
+
+  storage-and-load:
+    # The review queue on PostgreSQL, and a server under load with failures.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: docket
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DOCKET_TEST_POSTGRES_URL: postgresql://postgres:docket@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
+      - run: pip install -e ".[dev,postgres]"
+      - run: pytest -v tests/test_review_queue.py tests/test_review_storage.py
+        env:
+          PYTHONPATH: .
+      - run: python scripts/load_test.py --minutes 1
+      - run: |
+          psql "$DOCKET_TEST_POSTGRES_URL" -c "CREATE DATABASE load"
+          python scripts/load_test.py --minutes 1 --servers 2 --database-url postgresql://postgres:docket@127.0.0.1:5432/load
+
   desktop-smoke:
     runs-on: ubuntu-latest
     steps:

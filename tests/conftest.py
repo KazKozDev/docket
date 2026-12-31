@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Iterator
+from uuid import uuid4
 
 # Hermetic LLM settings, set before docket reads the environment: tests stub
 # the model calls, and a model a developer happens to run locally must never
@@ -39,3 +41,33 @@ def json_format(monkeypatch) -> str:
         media_type="application/json",
     )
     return "plain-json"
+
+
+@pytest.fixture(params=["sqlite", "postgresql"])
+def queue(request, tmp_path) -> Iterator[str]:
+    """The URL of an empty review database, on each engine docket supports.
+    PostgreSQL needs a server: DOCKET_TEST_POSTGRES_URL names it, and each test
+    gets a database of its own there."""
+    if request.param == "sqlite":
+        yield f"sqlite:///{tmp_path / 'reviews.db'}"
+        return
+    server = os.environ.get("DOCKET_TEST_POSTGRES_URL")
+    if not server:
+        pytest.skip("DOCKET_TEST_POSTGRES_URL is not set")
+    from sqlalchemy import create_engine, make_url, text
+
+    from docket import review_queue
+
+    name = f"docket_test_{uuid4().hex}"
+    url = make_url(server).set(drivername="postgresql+psycopg")
+    admin = create_engine(url, isolation_level="AUTOCOMMIT")
+    with admin.connect() as conn:
+        conn.execute(text(f"CREATE DATABASE {name}"))
+    target = make_url(server).set(database=name).render_as_string(hide_password=False)
+    yield target
+    engine = review_queue._ENGINES.pop(target, None)
+    if engine is not None:
+        engine.dispose()
+    with admin.connect() as conn:
+        conn.execute(text(f"DROP DATABASE {name} WITH (FORCE)"))
+    admin.dispose()

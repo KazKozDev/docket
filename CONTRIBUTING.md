@@ -18,6 +18,30 @@ The two fetch steps need network access once; the e-invoice artifacts and
 fixtures they download are git-ignored and must not be committed. Tesseract must be on PATH. No test needs a running LLM: mock `llm_client`
 calls with `monkeypatch`, as the existing tests do.
 
+The review queue tests also run on PostgreSQL when `DOCKET_TEST_POSTGRES_URL`
+names a server where they may create databases; without it they are skipped. CI
+always runs them.
+
+## Did the accuracy change?
+
+```bash
+python eval/check_accuracy.py            # no model, about half a minute
+python eval/check_accuracy.py --update   # accept the new state
+```
+
+CI runs the first command. It applies today's checks to saved results of real
+runs, plants mistakes in right documents, and lists every document that now
+passes, stops or slips through differently from `eval/accuracy/baseline.json`.
+If your change is meant to do that, commit the updated baseline with it; the
+diff shows a reviewer which documents changed. The script does not measure the
+model: after changing a prompt or a schema, run `eval/benchmark_ocr.py` too.
+
+## Load and long runs
+
+`python scripts/load_test.py` runs the server for a minute with a stand-in model
+that fails at times, kills worker processes, and checks every result. Use
+`--minutes`, `--servers` and `--database-url` for longer runs.
+
 ## Pull requests
 
 - One change per PR, with a test that fails without it.

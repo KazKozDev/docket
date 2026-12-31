@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import hashlib
+import math
 import shutil
 import threading
 import time
+from collections.abc import Iterator
+from contextlib import AbstractContextManager, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -26,8 +29,8 @@ from sqlalchemy import (
     select,
 )
 from sqlalchemy import update as sql_update
-from sqlalchemy.engine import Engine
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy.engine import Connection, Engine, make_url
+from sqlalchemy.exc import IntegrityError
 
 from . import config
 from .result import DocumentResult
@@ -36,13 +39,17 @@ _LOCK = threading.RLock()
 _STATUSES = {"pending", "in_review", "corrected", "approved", "rejected"}
 _ENGINES: dict[str, Engine] = {}
 _METADATA = MetaData()
+_TYPE_LENGTH, _ACTOR_LENGTH = 100, 200
+# How long a writer waits for another process to finish with a SQLite file.
+_SQLITE_WAIT_S = 30
+_SETUP_LOCK = 0x646F636B6574  # any number, the same in every docket process
 _TASKS = Table(
     "review_tasks", _METADATA,
     Column("document_id", String(80), primary_key=True), Column("status", String(24), nullable=False, index=True),
     Column("queued_at", String(40), nullable=False), Column("updated_at", String(40), nullable=False),
-    Column("source", Text, nullable=False), Column("original_path", Text), Column("doc_type", String(100)),
+    Column("source", Text, nullable=False), Column("original_path", Text), Column("doc_type", String(_TYPE_LENGTH)),
     Column("reasons", JSON, nullable=False), Column("result", JSON, nullable=False), Column("corrections", JSON),
-    Column("validation_issues", JSON, nullable=False, default=list), Column("lock_owner", String(200)),
+    Column("validation_issues", JSON, nullable=False, default=list), Column("lock_owner", String(_ACTOR_LENGTH)),
     Column("lock_token", String(80)), Column("lock_expires_at", Float),
     Column("version", Integer, nullable=False, default=1),
 )
@@ -50,7 +57,7 @@ _REVISIONS = Table(
     "review_revisions", _METADATA,
     Column("id", Integer, primary_key=True, autoincrement=True),
     Column("document_id", String(80), nullable=False, index=True), Column("at", String(40), nullable=False),
-    Column("action", String(40), nullable=False), Column("actor", String(200)), Column("note", Text),
+    Column("action", String(40), nullable=False), Column("actor", String(_ACTOR_LENGTH)), Column("note", Text),
     Column("corrections", JSON), Column("validation_issues", JSON), Column("version", Integer, nullable=False),
 )
 
@@ -80,13 +87,59 @@ def _engine(database_url: str | None = None) -> Engine:
         if engine is None:
             if url.startswith("sqlite:///"):
                 Path(url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
-            engine = create_engine(url, future=True, pool_pre_ping=True)
-            try:
-                _METADATA.create_all(engine)
-            except DBAPIError:  # another process created them at the same moment
-                _METADATA.create_all(engine)
+            engine = _create_engine(url)
+            with _writing_on(engine) as conn:
+                if engine.dialect.name == "postgresql":
+                    # Held to the end of the transaction: processes that start
+                    # together create the tables one after another.
+                    conn.execute(select(func.pg_advisory_xact_lock(_SETUP_LOCK)))
+                _METADATA.create_all(conn)
             _ENGINES[url] = engine
         return engine
+
+
+def _create_engine(database_url: str) -> Engine:
+    url = make_url(database_url)
+    if url.drivername in ("postgresql", "postgres"):  # else SQLAlchemy looks for psycopg2
+        url = url.set(drivername="postgresql+psycopg")
+    waits = {"timeout": _SQLITE_WAIT_S} if url.get_backend_name() == "sqlite" else {}
+    return create_engine(url, future=True, pool_pre_ping=True, connect_args=waits)
+
+
+@contextmanager
+def _writing_on(engine: Engine) -> Iterator[Connection]:
+    with engine.begin() as conn:
+        if engine.dialect.name == "sqlite":
+            # SQLite has no row locks (FOR UPDATE does nothing there). Taking the
+            # write lock before reading keeps another process from changing the
+            # row in between.
+            conn.exec_driver_sql("BEGIN IMMEDIATE")
+        yield conn
+
+
+def _writing(database_url: str | None) -> AbstractContextManager[Connection]:
+    """A transaction that reads a task and then changes it."""
+    return _writing_on(_engine(database_url))
+
+
+def _storable(value: Any) -> Any:
+    """The value as every database can hold it. PostgreSQL refuses NUL
+    characters, lone surrogates and numbers that are not finite, and a task must
+    not be lost for one of them."""
+    if isinstance(value, str):
+        return value.replace("\x00", "").encode("utf-8", "replace").decode("utf-8")
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, dict):
+        return {_storable(k): _storable(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_storable(v) for v in value]
+    return value
+
+
+def _person(actor: str | None) -> str | None:
+    """A reviewer's name as it fits the column."""
+    return None if actor is None else _storable(actor)[:_ACTOR_LENGTH]
 
 
 def prepare(database_url: str | None = None) -> None:
@@ -127,8 +180,8 @@ def _record(conn, document_id: str) -> dict | None:
 def _revision(conn, document_id: str, action: str, version: int, *, actor: str | None = None,
               note: str | None = None, corrections: dict | None = None,
               validation_issues: list[dict] | None = None) -> None:
-    conn.execute(insert(_REVISIONS).values(document_id=document_id, at=_now(), action=action, actor=actor,
-                                           note=note, corrections=corrections,
+    conn.execute(insert(_REVISIONS).values(document_id=document_id, at=_now(), action=action, actor=_person(actor),
+                                           note=_storable(note), corrections=_storable(corrections),
                                            validation_issues=validation_issues, version=version))
 
 
@@ -146,7 +199,7 @@ def _keeps_review(existing: Any, result: DocumentResult) -> bool:
     if stored.get("schema_id") != result.schema_id:
         return False
     if existing["status"] == "rejected":
-        return stored.get("extracted") == result.model_dump(mode="json")["extracted"]
+        return stored.get("extracted") == _storable(result.model_dump(mode="json")["extracted"])
     return existing["status"] == "approved" or bool(existing["corrections"])
 
 
@@ -164,15 +217,27 @@ def enqueue(result: DocumentResult, reasons: list[str], *, database_url: str | N
         if source.resolve() != destination.resolve() and not destination.exists():
             shutil.copy2(source, destination)
         original_path = str(destination)
-    with _engine(database_url).begin() as conn:
+    try:
+        _store(result, document_id, original_path, reasons, database_url)
+    except IntegrityError:
+        # Another process queued the same document between our look and our
+        # insert. It is there now, so this time it is updated.
+        _store(result, document_id, original_path, reasons, database_url)
+    return document_id
+
+
+def _store(result: DocumentResult, document_id: str, original_path: str | None, reasons: list[str],
+           database_url: str | None) -> None:
+    with _writing(database_url) as conn:
         existing = conn.execute(select(_TASKS).where(_TASKS.c.document_id == document_id).with_for_update()).mappings().first()
         if existing is not None and _keeps_review(existing, result):
             # The version stays: the reviewer's next save must not conflict.
             _revision(conn, document_id, "reprocessed", existing["version"])
-            return document_id
+            return
         now = _now()
-        values = dict(status="pending", updated_at=now, source=result.source, original_path=original_path,
-                      doc_type=result.document_type, reasons=reasons, result=result.model_dump(mode="json"),
+        values = dict(status="pending", updated_at=now, source=_storable(result.source), original_path=original_path,
+                      doc_type=_storable(result.document_type or "")[:_TYPE_LENGTH] or None,
+                      reasons=_storable(reasons), result=_storable(result.model_dump(mode="json")),
                       corrections=None, validation_issues=[], lock_owner=None, lock_token=None, lock_expires_at=None)
         if existing is None:
             version, action = 1, "queued"
@@ -182,7 +247,6 @@ def enqueue(result: DocumentResult, reasons: list[str], *, database_url: str | N
             values["original_path"] = original_path or existing["original_path"]
             conn.execute(sql_update(_TASKS).where(_TASKS.c.document_id == document_id).values(version=version, **values))
         _revision(conn, document_id, action, version)
-    return document_id
 
 
 _OPEN = _TASKS.c.status.in_(("pending", "in_review", "corrected"))
@@ -212,8 +276,8 @@ def claim(document_id: str, *, actor: str, lease_seconds: int | None = None,
     lease = lease_seconds or config.REVIEW_LOCK_SECONDS
     if lease < 10 or lease > 3600:
         raise ValueError("lease_seconds must be between 10 and 3600")
-    engine = _engine(database_url)
-    with engine.begin() as conn:
+    actor = _storable(actor)[:_ACTOR_LENGTH]
+    with _writing(database_url) as conn:
         row = conn.execute(select(_TASKS).where(_TASKS.c.document_id == document_id).with_for_update()).mappings().first()
         if row is None:
             raise KeyError(document_id)
@@ -238,7 +302,7 @@ def _require_lock(row: Any, token: str | None) -> None:
 
 
 def release(document_id: str, *, lock_token: str, actor: str, database_url: str | None = None) -> dict:
-    with _engine(database_url).begin() as conn:
+    with _writing(database_url) as conn:
         row = conn.execute(select(_TASKS).where(_TASKS.c.document_id == document_id).with_for_update()).mappings().first()
         if row is None:
             raise KeyError(document_id)
@@ -291,14 +355,14 @@ def update(document_id: str, *, status: str, corrections: dict | None = None, ac
            database_url: str | None = None) -> dict:
     if status not in _STATUSES:
         raise ValueError(f"invalid review status: {status}")
-    with _engine(database_url).begin() as conn:
+    with _writing(database_url) as conn:
         row = conn.execute(select(_TASKS).where(_TASKS.c.document_id == document_id).with_for_update()).mappings().first()
         if row is None:
             raise KeyError(document_id)
         _require_lock(row, lock_token)
         if expected_version is not None and expected_version != row["version"]:
             raise ReviewConflict(f"task changed: expected version {expected_version}, current {row['version']}")
-        combined = _merge(row["corrections"] or {}, corrections or {})
+        combined = _storable(_merge(row["corrections"] or {}, corrections or {}))
         issues = _revalidate(row, combined)
         if status == "approved" and any(i["severity"] == "error" for i in issues):
             raise ReviewValidationError("corrected document still has validation errors", issues)
@@ -322,7 +386,7 @@ def revalidate(document_id: str, *, lock_token: str, actor: str = "reviewer",
 
 
 def clear(*, database_url: str | None = None) -> None:
-    with _engine(database_url).begin() as conn:
+    with _writing(database_url) as conn:
         conn.execute(delete(_REVISIONS))
         conn.execute(delete(_TASKS))
 
