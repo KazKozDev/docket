@@ -147,7 +147,7 @@ To create one, call `export_document(result, "xrechnung-ubl").content`. It refus
 PDF, photo → text layer or OCR → document type → model: fields + quoted lines → checks → succeeded / needs_review
 ```
 
-The checks cover arithmetic to the cent, dates, IBAN and VAT check digits, and whether each quoted line is on the page and states that value. If OCR is unsure of a page, a vision model can read it again.
+The checks cover arithmetic to the cent, dates, IBAN and VAT check digits, whether bank and tax numbers and the currency match the page, and whether each quoted line is on the page and states that value. If OCR is unsure of a page, a vision model can read it again.
 
 The same engine runs from the shell with `docket process invoice.pdf`, as an [HTTP API](https://github.com/KazKozDev/docket/blob/master/examples/api_client.sh) with `docket-api`, and in a [macOS app](https://github.com/KazKozDev/docket/blob/master/docs/DESKTOP.md) you build from source.
 

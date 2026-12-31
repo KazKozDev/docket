@@ -12,6 +12,7 @@ TEXT = "Example Shop\n2026-03-18\nSUBTOTAL 167.93\nTAX 12.59\nTOTAL 180.52"
 
 def receipt(page=1):
     return Receipt(
+        currency="USD",
         merchant_name="Example Shop",
         transaction_date="2026-03-18",
         subtotal=167.93,

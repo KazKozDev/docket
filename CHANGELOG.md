@@ -20,6 +20,21 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 
 ### Fixed
 
+- An IBAN, account number or tax number that is not printed in the document
+  now sends it to review. A valid check digit was enough before, so another
+  company's IBAN could reach an e-invoice export.
+- The currency is checked: it must be an ISO 4217 code and must not contradict
+  the page. When the model leaves it out, the default `USD` passes only if the
+  page shows dollars.
+- `match_invoice_to_po` and `match_three_way` add up an item's quantity over
+  all its lines, so an item billed twice is reported and a delivery split over
+  several rows is not. `match_three_way` also checks the order number, the
+  currency and the ordered quantity, and finds items without a SKU by
+  description.
+- Company names and quotes in Chinese, Japanese, Arabic and other scripts are
+  compared; they were treated as empty, so a wrong name passed.
+- A long run of letters no longer stalls the date check (40,000 letters took
+  over 15 seconds).
 - PDFs read from several threads no longer fail at random ("Data format
   error"): PDFium is not thread-safe, so its calls are now serialized. This
   affected batches with more than one worker and the HTTP API.

@@ -996,6 +996,7 @@ def test_european_amounts_in_citations():
         subtotal=1234.56,
         tax_amount=259.26,
         shipping_amount=0.0,
+        currency="EUR",
         total_amount=1493.82,
         field_locations={
             "tax_amount": {"page": 1, "quote": "IVA 21% 259,26"},

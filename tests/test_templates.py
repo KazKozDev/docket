@@ -379,6 +379,7 @@ def test_unmatched_document_reads_through_the_model_as_before(tmp_path, monkeypa
             issue_date=date(2026, 3, 2),
             seller={"name": "Whoever Ltd"},
             buyer={"name": "Iberia Mantenimiento SA"},
+            currency="EUR",
             subtotal=547.0,
             tax_amount=116.27,
             total_amount=663.27,

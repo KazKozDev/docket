@@ -9,6 +9,7 @@ free of any LLM call.
 from __future__ import annotations
 
 import re
+import unicodedata
 from datetime import date, datetime
 from difflib import SequenceMatcher
 
@@ -23,6 +24,7 @@ from .catalog.models import (
     Waybill,
 )
 from .catalog.registry import SchemaSpec, ValidationContext
+from .page_evidence import check_currency, check_identifiers_on_page
 from .schemas import ValidationIssue
 
 _TAX_ID_RE = re.compile(r"^[A-Z0-9][A-Z0-9\-\.]{4,20}$", re.IGNORECASE)
@@ -534,7 +536,9 @@ _MONTHS = {
     )
     for name in names.split()
 }
-_WORD = r"([^\W\d_]+)"
+# Anchored at the start of the word: tried from every letter of one, a long run
+# of letters takes quadratic time.
+_WORD = r"(?<![^\W\d_])([^\W\d_]+)"
 _DAY_MONTH_YEAR_RE = re.compile(r"(?<!\d)(\d{1,2})(?:st|nd|rd|th)?\.?\s+(?:de\s+)?" + _WORD + r"\.?,?\s+(?:de\s+)?(\d{4})(?!\d)")
 _MONTH_DAY_YEAR_RE = re.compile(_WORD + r"\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})(?!\d)")
 
@@ -662,6 +666,9 @@ def _name_printed(name: str, quote: str) -> bool:
     ("Acrne Supply" for "Acme Supply")."""
     core, text = _core_name(name), _normalize(quote)
     if not core or core in text:
+        return True
+    # Japanese and Chinese forms space a name out letter by letter.
+    if not core.isascii() and core.replace(" ", "") in text.replace(" ", ""):
         return True
     words, width = text.split(), len(core.split())
     windows = {" ".join(words[i : i + n]) for n in (width - 1, width, width + 1) if n > 0
@@ -1228,7 +1235,7 @@ def _core_name(name: str) -> str:
     the raw strings says otherwise, which is how a contract with itself
     passes validation.
     """
-    tokens = _normalize(name).split()
+    tokens = _CJK_LEGAL_FORM_RE.sub(" ", _normalize(name)).split()
     # Normalising drops the dots in "S.A.", leaving two single-letter tokens.
     # Glue trailing single letters back together so the suffix list can see
     # "sa" — otherwise every Spanish company name keeps its legal form.
@@ -1239,12 +1246,16 @@ def _core_name(name: str) -> str:
     return " ".join(tokens)
 
 
-_NOT_ALNUM_RE = re.compile(r"[^a-z0-9\u0370-\u03ff\u0400-\u052f]+")
+# Everything but letters and digits, and also accented Latin letters.
+_NOT_ALNUM_RE = re.compile(r"(?:[\W_]|[\u00aa-\u024f\u1e00-\u1eff])+")
+_FULL_WIDTH_RE = re.compile(r"[\uff00-\uffef]+")
+# Legal forms written without a space, before or after the name.
+_CJK_LEGAL_FORM_RE = re.compile("株式会社|有限会社|合同会社|股份有限公司|有限责任公司|有限公司|주식회사")
 
 
 def _same_entity(a: str, b: str) -> bool:
-    """One company under both names. Names with nothing left to compare (a
-    script _normalize drops) are not evidence of anything."""
+    """One company under both names. Names with nothing left to compare
+    are not evidence of anything."""
     core = _core_name(a)
     return bool(core) and core == _core_name(b)
 
@@ -1253,10 +1264,11 @@ def _normalize(text: str) -> str:
     """Collapse to lowercase alphanumerics so that "Acme Corp." and
     "ACME  Corp" compare equal. Punctuation and spacing are exactly what a
     model rewrites without changing meaning, so they can't be part of the
-    comparison. Greek and Cyrillic letters count as letters; accented Latin
-    ones don't, since OCR drops and swaps accents.
+    comparison. Letters of every script count; accented Latin ones don't,
+    since OCR drops and swaps accents. Full-width forms equal the plain ones.
     """
-    return _NOT_ALNUM_RE.sub(" ", text.lower()).strip()
+    plain = _FULL_WIDTH_RE.sub(lambda m: unicodedata.normalize("NFKC", m.group(0)), text)
+    return _NOT_ALNUM_RE.sub(" ", plain.lower()).strip()
 
 
 def _date_renderings(d: date) -> list[str]:
@@ -1998,7 +2010,10 @@ def validate(
         issues.extend(_check_cited_dates(document, raw_text))
         issues.extend(_check_cited_identifiers(document, raw_text))
         issues.extend(_check_cited_names(document, raw_text))
+    issues.extend(check_currency(document, raw_text))
     issues.extend(_check_name_legibility(document))
     for validator in spec.validators:
         issues.extend(validator(document, ctx) or [])
+    if raw_text:
+        issues.extend(check_identifiers_on_page(document, raw_text))
     return issues
