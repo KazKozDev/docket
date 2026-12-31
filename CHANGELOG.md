@@ -25,6 +25,9 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 - Rows left out of a table are reported when no total gives them away: a
   waybill without totals, or an invoice whose rows were all lost. Waybill
   quantities and weights are compared with the lines they cite.
+- Swapped parties are reported: a seller printed under "Bill to" or "Käufer", a
+  shipper under "Consignee", a tax number that stands with the other party. A
+  page without such labels is left alone.
 
 ### Changed
 

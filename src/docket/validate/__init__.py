@@ -27,6 +27,7 @@ from .contract import assess_contract_risks, validate_contract
 from .dates import _check_cited_dates
 from .purchase_order import validate_purchase_order
 from .receipt import validate_receipt
+from .roles import check_roles
 from .rows import check_lost_rows
 from .support import check_support
 from .waybill import validate_waybill
@@ -77,6 +78,7 @@ def validate(
         issues.extend(validator(document, ctx) or [])
     if raw_text:
         issues.extend(check_identifiers_on_page(document, raw_text))
+        issues.extend(check_roles(document, raw_text))
         issues.extend(check_lost_rows(document, spec.line_items, raw_text))
         reported = {i.field for i in issues if i.severity == "error"}
         issues.extend(i for i in check_support(document, raw_text) if i.field not in reported)
