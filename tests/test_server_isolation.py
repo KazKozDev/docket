@@ -14,6 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from docket import api, config, job_store
+from docket.errors import ConfigurationError
 from tests.test_http_api import INVOICE, PAYLOAD, _wait
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="worker processes need POSIX")
@@ -72,6 +73,46 @@ def _image(tmp_path) -> bytes:
     path = tmp_path / "scan.png"
     Image.new("RGB", (200, 200), "white").save(path)
     return path.read_bytes()
+
+
+def test_a_hung_document_does_not_hold_back_the_rest_of_its_job(server, tmp_path, monkeypatch):
+    _fake_tesseract(tmp_path, monkeypatch, "exec sleep 300")
+    texts = [("files", (f"{n}.txt", INVOICE.encode())) for n in range(12)]
+    with TestClient(api.app) as client:
+        files = [("files", ("scan.png", _image(tmp_path))), *texts]
+        job = client.post("/jobs", files=files, data={"document_type": "invoice"}).json()["job_id"]
+        _until(lambda: client.get(f"/jobs/{job}").json()["counts"]["done"] == 12)
+        assert client.get(f"/jobs/{job}/results/12").json()["status"] == "succeeded"
+        assert client.get(f"/jobs/{job}/results/0").status_code == 409
+
+
+def test_workers_fill_a_new_review_queue_together(server, tmp_path, monkeypatch):
+    from docket import review_queue
+
+    monkeypatch.setattr(config, "WORKER_PROCESSES", 4)
+    monkeypatch.setattr(config, "REVIEW_QUEUE_ENABLED", True)
+    monkeypatch.setattr(config, "REVIEW_DATABASE_URL", f"sqlite:///{tmp_path / 'new' / 'reviews.db'}")
+    monkeypatch.setattr(config, "REVIEW_DOCUMENTS_DIR", tmp_path / "originals")
+    # Not the total the model reports: every one needs a human.
+    files = [("files", (f"{n}.txt", INVOICE.replace("121.00", f"{n}99.00").encode())) for n in range(16)]
+    with TestClient(api.app) as client:
+        job = client.post("/jobs", files=files, data={"document_type": "invoice"}).json()["job_id"]
+        done = _wait(client, job, timeout=60)
+    assert (done["counts"]["needs_review"], done["counts"]["failed"]) == (16, 0)
+    assert review_queue.count_pending() == 16
+
+
+def test_the_server_refuses_workers_that_lack_a_registered_check(server, monkeypatch):
+    from docket.catalog import registry
+
+    monkeypatch.setattr(registry, "_REGISTRY", {k: dict(v) for k, v in registry._REGISTRY.items()})
+    registry.add_validator("invoice", _own_rule)
+    with pytest.raises(ConfigurationError, match=r"_own_rule of invoice.*DOCKET_WORKER_PROCESSES=0"), TestClient(api.app):
+        pass
+
+
+def _own_rule(_document, _context):
+    return []
 
 
 def _run_job(client, tmp_path):

@@ -89,6 +89,11 @@ def _engine(database_url: str | None = None) -> Engine:
         return engine
 
 
+def prepare(database_url: str | None = None) -> None:
+    """Create the storage now, before several processes write to it at once."""
+    _engine(database_url)
+
+
 def _histories(conn, document_ids: list[str]) -> dict[str, list[dict]]:
     rows = conn.execute(
         select(_REVISIONS).where(_REVISIONS.c.document_id.in_(document_ids)).order_by(_REVISIONS.c.id)

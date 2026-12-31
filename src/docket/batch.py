@@ -221,13 +221,9 @@ def iter_batch(
     sources: SourceSpec,
     options: ProcessOptions | ResolvedOptions | None = None,
     batch: BatchOptions | None = None,
-    *,
-    run: Callable[[Path, ResolvedOptions], DocumentResult] | None = None,
 ) -> Iterator[tuple[int, Path, DocumentResult | None, bool]]:
     """(index, path, result, resumed) in input order. `result` is None for a
-    source skipped after a fail-fast stop. `run` processes one document in
-    place of `process_document`; what it raises ends the batch."""
-    run = run or _run_one
+    source skipped after a fail-fast stop."""
     batch = batch or BatchOptions()
     resolved = options if isinstance(options, ResolvedOptions) else resolve(options)
     workers = batch.workers or config.BATCH_WORKERS
@@ -246,7 +242,7 @@ def iter_batch(
             # A fresh context per document: LLM usage counters are
             # context-local, so each result counts only its own calls.
             context = contextvars.copy_context()
-            window.append((index, path, pool.submit(context.run, run, path, resolved)))
+            window.append((index, path, pool.submit(context.run, _run_one, path, resolved)))
 
         index = 0
         exhausted = False

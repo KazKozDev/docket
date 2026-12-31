@@ -44,6 +44,10 @@ PAYLOAD = {
 }
 
 
+async def _nothing_to_pick_up():
+    pass
+
+
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "API_KEY", None)
@@ -53,6 +57,8 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "REVIEW_DOCUMENTS_DIR", tmp_path / "originals")
     monkeypatch.setattr(config, "OCR_FALLBACKS", [])
     monkeypatch.setattr(extract_module, "chat_json", lambda *a, **k: PAYLOAD)
+    # Tests put jobs into the folder themselves: the server must not take them first.
+    monkeypatch.setattr(job_runner, "_pick_up_jobs", _nothing_to_pick_up)
     with TestClient(api.app) as c:
         yield c
 
@@ -240,7 +246,7 @@ def test_restarted_job_resumes_without_redoing_finished_documents(client, tmp_pa
     monkeypatch.setattr("docket.server_work.process_document", lambda p, o: processed.append(p.name) or real(p, o))
     finished = asyncio.run(job_runner._run_job(job.job_id))
     assert finished.status == "completed"
-    assert processed == ["00001.txt", "00002.txt"]
+    assert sorted(processed) == ["00001.txt", "00002.txt"]  # read side by side
     assert [r.source for _, r in job_store.results(finished)] == ["doc0.txt", "doc1.txt", "doc2.txt"]
 
 

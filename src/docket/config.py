@@ -204,7 +204,7 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("WORKER_PROCESSES", "api.worker_processes", "DOCKET_WORKER_PROCESSES", "int", 4,
             "Processes the HTTP server reads documents in, one document each. A document that crashes or "
             "hangs its process fails alone. 0 reads them in the server process: needed when your code "
-            "registers schemas or OCR backends itself.", minimum=0, maximum=64),
+            "registers schemas, validators, templates or OCR backends itself.", minimum=0, maximum=64),
     Setting("DOCUMENT_TIMEOUT_S", "api.document_timeout_s", "DOCKET_DOCUMENT_TIMEOUT_S", "float", 3600.0,
             "Longest time the HTTP server spends on one document, seconds, waits for a free model or OCR "
             "slot aside. 0: no limit. Needs worker processes.", minimum=0),

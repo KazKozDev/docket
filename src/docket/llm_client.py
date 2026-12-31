@@ -111,6 +111,9 @@ class _Usage:
     output_tokens: int = 0
     unreported_calls: int = 0
     models: list[str] = field(default_factory=list)
+    # The provider refused a request or never took it in all its retries: this
+    # document's other requests get one attempt each, not a minute of waiting.
+    gave_up: bool = False
 
     def record(self, *texts: str, model: str | None = None, reply: LLMReply | None = None) -> None:
         self.calls += 1
@@ -172,6 +175,13 @@ class _ContextUsage:
 
     def record(self, *texts: str, model: str | None = None, reply: LLMReply | None = None) -> None:
         self._current().record(*texts, model=model, reply=reply)
+
+    @property
+    def gave_up(self) -> bool:
+        return self._current().gave_up
+
+    def note_provider(self, *, gave_up: bool) -> None:
+        self._current().gave_up = gave_up
 
     def reset(self) -> None:
         _usage_var.set(_Usage())
@@ -310,11 +320,17 @@ def use_backend(backend: LLMBackend | None) -> Iterator[None]:
 def _call(fn, *args, **kwargs) -> LLMReply:
     with limits.slot("llm"):
         try:
-            return fn(*args, **kwargs)
+            reply = fn(*args, **kwargs)
+        except LLMRequestError as exc:
+            if not exc.about_this_prompt:
+                usage.note_provider(gave_up=True)
+            raise
         except LLMError:
             raise
         except Exception as exc:  # a custom backend's own errors are model failures too
             raise LLMError(f"{type(exc).__name__}: {exc}") from exc
+        usage.note_provider(gave_up=False)
+        return reply
 
 
 def chat_json(prompt: str, *, timeout: float = 120.0, schema: dict | None = None) -> dict:
@@ -560,8 +576,8 @@ _RETRY_STATUS = {429, 500, 502, 503, 504}
 _BACKOFF_S = 2.0
 # A local server that refuses connections is not overloaded, it is not running.
 _LOCAL_CONNECT_RETRIES = 2
-# The longest single wait. A longer Retry-After is not waited out: the
-# document fails with the provider's error instead of holding a worker.
+# The longest single wait. A provider that asks for more is tried again after
+# this long anyway, and the retries run out sooner than its limit does.
 _MAX_RETRY_AFTER_S = 60.0
 
 
@@ -618,7 +634,7 @@ def _post(url: str, *, hosted: bool, json: dict, timeout: float, headers: dict |
     throttled provider is not sent the next document's request meanwhile."""
     if hosted:
         timeout = min(timeout, config.LLM_HOSTED_TIMEOUT_S)
-    attempts = config.LLM_RETRIES + 1
+    attempts = 1 if usage.gave_up else config.LLM_RETRIES + 1
     for attempt in range(attempts):
         last = attempt == attempts - 1
         try:

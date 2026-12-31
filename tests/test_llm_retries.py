@@ -177,3 +177,52 @@ def test_a_local_server_that_is_not_running_is_given_up_on_soon(monkeypatch, ser
     with pytest.raises(llm_client.LLMRequestError):
         llm_client.chat_json("x")
     assert len(fake.timeouts) == 3
+
+
+def test_once_the_provider_gave_up_other_requests_get_one_attempt(server):
+    fake = server(429, 429, 429, 429, 200, 502, 200)
+    llm_client.usage.reset()
+    for _ in range(2):
+        with pytest.raises(llm_client.LLMRequestError):
+            llm_client.chat_json("x")
+    assert len(fake.timeouts) == 4  # three attempts, then one
+    assert llm_client.chat_json("x") == {"ok": True}  # it is back, and so are the retries
+    assert llm_client.chat_json("x") == {"ok": True}
+    assert len(fake.timeouts) == 7
+
+
+def test_a_scan_does_not_wait_for_a_dead_provider_page_by_page(monkeypatch, tmp_path):
+    from docket import OcrOptions, ProcessOptions, process_document
+    from docket.layout import RawWord, build_page
+    from docket.ocr.base import BackendStatus, Capabilities, OcrBackend
+
+    class Engine(OcrBackend):
+        name = "stub"
+        capabilities = Capabilities(
+            confidence=False, word_coordinates=True, lines=False, tables=False, rotation=False, inputs=["image"])
+
+        def availability(self):
+            return BackendStatus(name=self.name, available=True)
+
+        def recognize_page(self, page):
+            words = [RawWord(f"word{n}", 5, n * 10, 55, n * 10 + 8, 0.95, n) for n in range(500)]
+            return build_page(page_number=page.number, width=60, height=5000, unit="px", backend=self.name, words=words,
+                              confidence=0.95)
+
+    from PIL import Image
+
+    pages = [Image.new("RGB", (60, 60), "white") for _ in range(4)]
+    pages[0].save(tmp_path / "scan.tiff", save_all=True, append_images=pages[1:])
+    monkeypatch.setattr(config, "LLM_RETRIES", 2)
+    waits, sent = [], []
+    monkeypatch.setattr(llm_client.time, "sleep", waits.append)
+
+    def refuse(url, **kwargs):
+        sent.append(url)
+        return httpx.Response(429, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(llm_client.httpx, "post", refuse)
+    result = process_document(tmp_path / "scan.tiff", ProcessOptions(
+        document_type="invoice", ocr=OcrOptions(backend=Engine(), fallbacks=["vlm"])))
+    assert result.needs_review
+    assert len(sent) > 4 and len(waits) == 2

@@ -8,15 +8,17 @@ documents being read are dropped and their jobs stay unfinished.
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import threading
 from collections.abc import AsyncIterator
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from starlette.concurrency import run_in_threadpool
 
 from . import config, job_store
-from .batch import BatchOptions, iter_batch
+from .batch import Checkpoint
 from .isolation import WorkersStopped
 from .job_store import Job, JobCounts
 from .logging_setup import get_logger
@@ -73,26 +75,48 @@ def _process(job: Job, path: Path, resolved: ResolvedOptions) -> DocumentResult:
 def _process_counted(job: Job, path: Path, resolved: ResolvedOptions) -> DocumentResult:
     job_store.record_start(job.job_id, path.name)
     try:
-        return _work.process(path, job.options, resolved)
-    finally:  # not reached when the server dies
-        job_store.record_end(job.job_id, path.name)
+        result = _work.process(path, job.options, resolved)
+    except WorkersStopped:
+        job_store.withdraw_start(job.job_id, path.name)
+        raise
+    job_store.record_end(job.job_id, path.name)  # not reached when the server dies
+    return result
 
 
 def _run_batch(job: Job) -> None:
+    """Every document of the job that has no result yet. A result is stored as
+    soon as it is there, whatever its place in the job: one slow document does
+    not hold back the others."""
     resolved = resolve(process_options(job.options))
-    batch = BatchOptions(workers=config.BATCH_WORKERS, checkpoint=job_store.results_path(job.job_id))
+    checkpoint = Checkpoint(job_store.results_path(job.job_id))
     counts = JobCounts(total=job.counts.total)
-    results = iter_batch(
-        job_store.document_paths(job), resolved, batch, run=lambda path, options: _process(job, path, options)
-    )
-    for _index, _path, result, _resumed in results:
-        counts = _counted(counts, result)
-        job_store.update(job.job_id, counts=counts)
+    pending: list[Path] = []
+    for path in job_store.document_paths(job):
+        done = checkpoint.reusable(path)
+        if done is None:
+            pending.append(path)
+        else:
+            counts = _counted(counts, done)
+    stopped: WorkersStopped | None = None
+    with ThreadPoolExecutor(config.BATCH_WORKERS, thread_name_prefix="docket-job") as threads:
+        # A context of its own for each document: usage counters live there.
+        futures = [threads.submit(contextvars.copy_context().run, _process, job, path, resolved) for path in pending]
+        for future in as_completed(futures):
+            try:
+                result = future.result()
+            except WorkersStopped as exc:
+                stopped = exc
+                continue
+            checkpoint.record(result)
+            counts = _counted(counts, result)
+            job_store.update(job.job_id, counts=counts)
+    if stopped is not None:
+        raise stopped
 
 
-def _counted(counts: JobCounts, result: DocumentResult | None) -> JobCounts:
+def _counted(counts: JobCounts, result: DocumentResult) -> JobCounts:
     outcome = {DocumentStatus.FAILED: "failed", DocumentStatus.NEEDS_REVIEW: "needs_review"}.get(
-        result.status if result else DocumentStatus.FAILED, "succeeded")
+        result.status, "succeeded")
     return counts.model_copy(update={"done": counts.done + 1, outcome: getattr(counts, outcome) + 1})
 
 
@@ -152,6 +176,11 @@ async def running() -> AsyncIterator[None]:
     global _slots, _work
     _work = ServerWork()
     _slots = asyncio.Semaphore(config.MAX_CONCURRENT_JOBS)
+    try:
+        await run_in_threadpool(_work.prepare)
+    except BaseException:
+        await run_in_threadpool(_work.close)
+        raise
     await run_in_threadpool(_remove_expired_jobs)
     pickup = asyncio.create_task(_pick_up_jobs())
     try:

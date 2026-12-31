@@ -256,8 +256,17 @@ def record_start(job_id: str, stored_as: str) -> None:
     path.write_text(str(starts(job_id, stored_as) + 1), encoding="ascii")
 
 
+def withdraw_start(job_id: str, stored_as: str) -> None:
+    """The document was stopped on purpose: this start says nothing about it."""
+    earlier = starts(job_id, stored_as) - 1
+    if earlier > 0:
+        _starts_path(job_id, stored_as).write_text(str(earlier), encoding="ascii")
+    else:
+        record_end(job_id, stored_as)
+
+
 def record_end(job_id: str, stored_as: str) -> None:
-    """The document came to an end, or was stopped on purpose."""
+    """The document came to an end."""
     _starts_path(job_id, stored_as).unlink(missing_ok=True)
 
 
@@ -286,4 +295,5 @@ __all__ = [
     "starts",
     "unfinished",
     "update",
+    "withdraw_start",
 ]

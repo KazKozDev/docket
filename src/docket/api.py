@@ -337,7 +337,7 @@ async def create_job(
     options = _job_options(document_type, schema_version, ocr_backend, ocr_fallbacks, ocr_languages, include_layout)
     resolve(process_options(options))
     staged = await _stage_all(files)
-    job, created = job_store.create(staged, options, idempotency_key=idempotency_key)
+    job, created = await run_in_threadpool(job_store.create, staged, options, idempotency_key=idempotency_key)
     if created or job.status in ("queued", "running"):
         job_runner.schedule(job.job_id)
     return job

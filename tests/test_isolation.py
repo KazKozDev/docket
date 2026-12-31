@@ -64,6 +64,7 @@ def test_a_crash_ends_only_its_own_call(pool):
 
 def test_a_hung_call_is_killed_with_the_programs_it_started(pool, tmp_path):
     marker = tmp_path / "pids"
+    pool.call(calls.add, 1, 1)  # starting up is not part of the two seconds
     with pytest.raises(WorkerTimeout, match="2 s"):
         pool.call(calls.hang, str(marker), timeout=2)
     pids = [int(p) for p in marker.read_text().split()]

@@ -158,8 +158,8 @@
 # max_concurrent_jobs = 2
 # Processes the HTTP server reads documents in, one document each. A document
 # that crashes or hangs its process fails alone. 0 reads them in the server
-# process: needed when your code registers schemas or OCR backends itself. Env:
-# DOCKET_WORKER_PROCESSES.
+# process: needed when your code registers schemas, validators, templates or OCR
+# backends itself. Env: DOCKET_WORKER_PROCESSES.
 # worker_processes = 4
 # Longest time the HTTP server spends on one document, seconds, waits for a free
 # model or OCR slot aside. 0: no limit. Needs worker processes. Env:

@@ -24,7 +24,8 @@ from docket.catalog import Invoice, Receipt
 
 @pytest.fixture(autouse=True)
 def no_retry_pauses(monkeypatch):
-    """Stubbed failures are retried at once."""
+    """Stubbed failures are retried at once, and end with their test."""
+    llm_client.usage.reset()
     monkeypatch.setattr(llm_client, "_BACKOFF_S", 0.0)
 
 

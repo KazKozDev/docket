@@ -2,8 +2,8 @@
 small calls into native code (counting and drawing pages, e-invoice rules).
 
 `DOCKET_WORKER_PROCESSES=0` runs all of it in the server's own process, which
-an application needs that registers its schemas or OCR backends in code: a
-worker knows only the installed plugins.
+an application needs that registers schemas, validators, vendor templates or OCR
+backends in code: a worker knows only the installed plugins.
 """
 from __future__ import annotations
 
@@ -12,12 +12,13 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from . import config, pdf
+from . import catalog, config, pdf
 from .einvoice import (
     EInvoiceValidationOptions,
     EInvoiceValidationResult,
     validate_einvoice,
 )
+from .errors import ConfigurationError
 from .isolation import (
     SUPPORTED,
     WorkerCrashed,
@@ -27,9 +28,11 @@ from .isolation import (
 )
 from .job_store import JobOptions
 from .logging_setup import get_logger
+from .ocr.registry import backend_names
 from .options import OcrOptions, ProcessOptions, ResolvedOptions, resolve
 from .pipeline import failed_document, process_document
 from .result import DocumentResult
+from .templates import list_vendor_templates
 
 log = get_logger()
 
@@ -61,6 +64,18 @@ def _process(path: str, options: str) -> str:
     return process_document(path, resolved).model_dump_json()
 
 
+def registered() -> set[str]:
+    """What this process can use: a worker must not lack a part of it."""
+    schemas = catalog.list_schemas(all_versions=True)
+    return {
+        *(f"schema {s.schema_id} {s.version} ({s.model.__module__}.{s.model.__qualname__})" for s in schemas),
+        *(f"validator {getattr(v, '__module__', '')}.{getattr(v, '__qualname__', type(v).__qualname__)} of {s.schema_id} {s.version}"
+          for s in schemas for v in s.validators),
+        *(f"vendor template {t.template_id}" for t in list_vendor_templates()),
+        *(f"OCR backend {name}" for name in backend_names()),
+    }
+
+
 def _page_png(path: str, page: int, dpi: int) -> bytes:
     output = io.BytesIO()
     pdf.render_page(path, page, dpi).save(output, format="PNG")
@@ -80,6 +95,22 @@ class ServerWork:
             log.warning("worker processes need macOS or Linux; documents are read in the server process")
         self._documents = WorkerPool(config.WORKER_PROCESSES) if isolated and SUPPORTED else None
         self._short = WorkerPool(_SHORT_WORKERS) if isolated and SUPPORTED else None
+
+    def prepare(self) -> None:
+        """Before the first document. Raises ConfigurationError if a worker
+        would silently leave out something the application registered."""
+        if config.REVIEW_QUEUE_ENABLED:
+            from . import review_queue  # needs the [review] extra; only when storing
+
+            review_queue.prepare()
+        if self._short is None:
+            return
+        missing = sorted(registered() - self._short.call(registered, timeout=_SHORT_TIMEOUT_S))
+        if missing:
+            raise ConfigurationError(
+                f"worker processes do not have what this application registered in code: {'; '.join(missing)}. "
+                "Set DOCKET_WORKER_PROCESSES=0, or register it through an entry point"
+            )
 
     def close(self) -> None:
         self.stopping = True

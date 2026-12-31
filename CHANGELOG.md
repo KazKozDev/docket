@@ -33,13 +33,6 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
   engines read differently sends the document to review. Off by default: with
   PaddleOCR on a CPU it adds about 5 to 20 seconds a page, and as much again when
   the vision model has to re-read the document.
-- The HTTP server reads documents in worker processes
-  (`DOCKET_WORKER_PROCESSES`, 4 by default). A document that crashes its OCR
-  engine or PDF library, or takes longer than `DOCKET_DOCUMENT_TIMEOUT_S` (one
-  hour by default), fails with `worker_crashed` or `timeout`, and the server and
-  the other documents go on. A worker takes about 135 MB plus the OCR models it
-  loads. Set `DOCKET_WORKER_PROCESSES=0` if your code registers schemas or OCR
-  backends itself.
 - Several API processes on one machine can share a jobs folder. Each job is run
   by one of them, and another takes over the jobs of one that died.
 - `DOCKET_TESSERACT_TIMEOUT_S` (300) ends a Tesseract run that hangs, in the
@@ -49,6 +42,16 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 
 ### Changed
 
+- **Breaking:** the HTTP server reads documents in worker processes
+  (`DOCKET_WORKER_PROCESSES`, 4 by default). A document that crashes its OCR
+  engine or PDF library, or takes longer than `DOCKET_DOCUMENT_TIMEOUT_S` (one
+  hour by default), fails with `worker_crashed` or `timeout`, and the server and
+  the other documents go on. A worker takes about 135 MB plus the OCR models it
+  loads. An application that registers schemas, validators, vendor templates or
+  OCR backends in code must set `DOCKET_WORKER_PROCESSES=0`; the server refuses to
+  start otherwise.
+- HTTP jobs store each result as soon as it is ready. One slow document no longer
+  holds back the results after it.
 - **Breaking:** there is no default model provider any more; it was Ollama. Set
   `DOCKET_LLM_PROVIDER` to `openai` (any OpenAI-compatible server, local or
   hosted) or `ollama`, or pass `ProcessOptions(llm=...)`. To keep the old
@@ -63,7 +66,8 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
   seconds. `DOCKET_LLM_RETRIES` is now 5 (was 2) and the waits double from 2 s,
   which outlasts a one-minute limit. Extraction does not repeat a request the
   provider refused or that ran out of retries, and it pauses before repeating
-  one that failed for another reason.
+  one that failed for another reason. Once the provider has given up on a
+  document, its other requests are tried once each.
 - A part of a long document that failed is asked for again on its own.
 - A document that brings the server down on every restart is given up after three
   times, with the error `server_crashed`.

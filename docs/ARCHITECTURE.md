@@ -286,8 +286,10 @@ dies or runs past `DOCKET_DOCUMENT_TIMEOUT_S`, its process group is killed,
 Tesseract included, and the document fails with `worker_crashed` or `timeout`;
 the others go on. Counting and drawing PDF pages and e-invoice validation use two
 more workers. The LLM and OCR limits stay in the server: a worker asks for a slot
-over its pipe, and a dead one loses its slots. Schemas and OCR backends
-registered in code, not through entry points, need `DOCKET_WORKER_PROCESSES=0`.
+over its pipe, and a dead one loses its slots. A worker does not
+have the schemas, validators, vendor templates and OCR backends an application
+registers in code, so the server compares the two at the start and refuses to run
+without `DOCKET_WORKER_PROCESSES=0` if one is missing.
 The library, the CLI and the desktop app do not use workers.
 
 **A document that brings the whole server down**, by using up the memory for
