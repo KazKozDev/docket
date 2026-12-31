@@ -11,6 +11,7 @@ data/
 *.egg-info/
 .DS_Store
 .ruff_cache/
+.mypy_cache/
 
 # Build artefacts and local tools
 *.tar.gz

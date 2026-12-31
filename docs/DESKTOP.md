@@ -12,8 +12,9 @@ for changes to the native interface or its local document store.
 
 ## Run from the source checkout
 
+From the repository root:
+
 ```bash
-cd /Users/artemk/projects/docket
 .venv/bin/python -m pip install -e . -e apps/desktop
 .venv/bin/docket-desktop
 ```
@@ -64,8 +65,9 @@ the previous one remains in a sibling `Docket Desktop-before-restore-*` folder.
 
 ## Build a native `.app`
 
+From the repository root:
+
 ```bash
-cd /Users/artemk/projects/docket
 .venv/bin/python -m pip install -e . -e apps/desktop 'pyinstaller>=6,<7'
 bash scripts/build_desktop.sh
 open 'dist/Docket Desktop.app'

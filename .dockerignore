@@ -1,14 +1,11 @@
-.venv/
-venv/
-__pycache__/
-*.pyc
-*.egg-info/
-.git/
-.pytest_cache/
-eval/real_samples/
-eval/results/
-data/
-.env
-web/
-*.tar.gz
-*.zip
+# The image needs only pyproject.toml, README.md, LICENSE, NOTICE and src/.
+*
+!pyproject.toml
+!README.md
+!LICENSE
+!NOTICE
+!src/
+**/__pycache__/
+**/*.pyc
+**/*.egg-info/
+**/.DS_Store
