@@ -5,9 +5,9 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "docket-idp"
 dynamic = ["version"]
-description = "Invoice and receipt OCR for Python: extract cited, validated data with local or hosted LLMs"
+description = "Invoice and receipt OCR for Python with Ollama"
 readme = "README.md"
-license = "Apache-2.0"
+license = "MIT"
 license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Artem Kazakov Kozlov" }]
 requires-python = ">=3.10"

@@ -68,4 +68,4 @@ environment under Settings → Environments.
 ## License
 
 By contributing you agree that your contributions are licensed under the
-Apache License 2.0.
+MIT License.

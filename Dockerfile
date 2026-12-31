@@ -3,7 +3,7 @@ FROM python:3.12-slim
 LABEL org.opencontainers.image.title="docket" \
       org.opencontainers.image.description="Invoice and receipt extraction API: OCR + LLM, validated JSON, EU e-invoicing export" \
       org.opencontainers.image.source="https://github.com/KazKozDev/docket" \
-      org.opencontainers.image.licenses="Apache-2.0"
+      org.opencontainers.image.licenses="MIT"
 
 # tesseract-ocr for the OCR tier, with the main EU language packs.
 RUN apt-get update && apt-get install -y --no-install-recommends \

@@ -8,6 +8,12 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 
 ## [Unreleased]
 
+### Changed
+
+- License changed from Apache-2.0 to MIT. Releases up to 0.5.0 stay under
+  Apache-2.0, and the bundled third-party validation files keep their own
+  licenses (see `NOTICE`).
+
 ### Fixed
 
 - PDFs read from several threads no longer fail at random ("Data format
