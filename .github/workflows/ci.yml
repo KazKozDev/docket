@@ -110,7 +110,9 @@ jobs:
           python scripts/check_runtime_licenses.py /tmp/runtime-licenses.json
       - name: OpenAPI spec is up to date
         run: |
-          pip install -e ".[api]"
+          # Pinned: new releases word the same API differently. Bump deliberately,
+          # with a regenerated docs/openapi.json.
+          pip install -e ".[api]" fastapi==0.170.9 pydantic==2.14.4
           python scripts/export_openapi.py
           git diff --exit-code docs/openapi.json
 
