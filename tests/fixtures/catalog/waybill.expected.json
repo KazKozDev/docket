@@ -31,6 +31,10 @@
     "waybill_number": {
       "page": 1,
       "quote": "Waybill no: CMR-448120"
+    },
+    "items[0].quantity": {
+      "page": 1,
+      "quote": "Oak planks | 40 pallets | gross weight 16000 kg"
     }
   }
 }

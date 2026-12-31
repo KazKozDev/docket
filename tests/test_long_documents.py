@@ -155,3 +155,142 @@ def test_merge_gets_the_text_of_a_chunk_that_could_not_be_read(monkeypatch):
 
     assert "LOST line" in prompts[-1]
     assert "READ line" not in prompts[-1]
+
+
+def _table_rows(first: int, last: int) -> list[str]:
+    return [f"Part {i} galvanised steel mounting bracket | {i} | 2.00 | {i * 2}.00" for i in range(first, last)]
+
+
+def _partial_prompts(monkeypatch, pages: list[str]) -> list[str]:
+    prompts: list[str] = []
+
+    def fake_chat(prompt, **kwargs):
+        prompts.append(prompt)
+        return _invoice_payload() if "Merge the page-level" in prompt else {}
+
+    monkeypatch.setattr(extract_module, "chat_json", fake_chat)
+    monkeypatch.setattr(extract_module.config, "EXTRACT_CHUNK_CHARS", 1000)
+    extract_module.extract_pages(pages, Invoice, max_retries=0)
+    return [p for p in prompts if "Document chunk:" in p]
+
+
+HEADER = "Description | Qty | Unit price | Total"
+
+
+def test_a_chunk_that_continues_a_table_is_told_its_header(monkeypatch):
+    prompts = _partial_prompts(monkeypatch, ["\n".join(["INVOICE", HEADER, *_table_rows(1, 40)])])
+
+    assert len(prompts) > 2
+    assert all(HEADER in prompt for prompt in prompts)
+
+
+def test_the_header_reaches_the_table_on_the_next_page(monkeypatch):
+    pages = ["\n".join(["INVOICE", HEADER, *_table_rows(1, 16)]), "\n".join(["Page 2", *_table_rows(16, 28)])]
+    prompts = _partial_prompts(monkeypatch, pages)
+
+    assert HEADER in next(p for p in prompts if "[PAGE 2]" in p)
+
+
+def test_a_chunk_without_the_table_is_not_given_its_header(monkeypatch):
+    pages = ["\n".join([HEADER, *_table_rows(1, 16)]), "Terms and conditions apply. " * 34]
+    prompts = _partial_prompts(monkeypatch, pages)
+
+    assert HEADER not in prompts[-1]
+
+
+def test_a_chunk_must_answer_with_its_rows_and_may_leave_the_rest_out(monkeypatch):
+    schemas: list[dict] = []
+
+    def fake_chat(prompt, **kwargs):
+        schemas.append(kwargs["schema"])
+        return _invoice_payload() if "Merge the page-level" in prompt else {}
+
+    monkeypatch.setattr(extract_module, "chat_json", fake_chat)
+    monkeypatch.setattr(extract_module.config, "EXTRACT_CHUNK_CHARS", 1000)
+    extract_module.extract_pages(["\n".join([HEADER, *_table_rows(1, 40)])], Invoice, max_retries=0)
+
+    partial, merged = schemas[0], schemas[-1]
+    assert set(partial["required"]) == {"line_items", "references", "field_locations"}
+    assert "invoice_number" in merged["required"]
+
+
+def _row(number: int, page: int = 1) -> tuple[dict, dict]:
+    quote = f"Part {number} | 1 | 5.00 | 5.00"
+    return ({"description": f"Part {number}", "quantity": 1, "unit_price": 5.0, "total": 5.0},
+            {"page": page, "quote": quote})
+
+
+def _chunk_answer(numbers: list[int], **fields) -> dict:
+    rows = [_row(n) for n in numbers]
+    cites = {name: {"page": 1, "quote": str(value)} for name, value in fields.items()}
+    return {**fields, "references": [], "line_items": [row for row, _ in rows],
+            "field_locations": {**cites, **{f"line_items[{i}].total": cite for i, (_, cite) in enumerate(rows)}}}
+
+
+FIRST = {"invoice_number": "INV-1", "issue_date": "2026-01-01", "seller": {"name": "Acme"}, "buyer": {"name": "Bob"}}
+LAST = {"subtotal": 20.0, "total_amount": 20.0}
+
+
+def _merge(monkeypatch, answers: list[dict], merged: dict | None = None):
+    prompts: list[str] = []
+    queue = list(answers)
+
+    def fake_chat(prompt, **kwargs):
+        prompts.append(prompt)
+        return merged if "Merge the page-level" in prompt else queue.pop(0)
+
+    monkeypatch.setattr(extract_module, "chat_json", fake_chat)
+    monkeypatch.setattr(extract_module.config, "EXTRACT_CHUNK_CHARS", 1000)
+    document, _ = extract_module.extract_pages(["x" * 900 for _ in answers], Invoice, max_retries=0)
+    return document, [p for p in prompts if "Merge the page-level" in p]
+
+
+def test_chunks_that_agree_are_joined_without_the_model(monkeypatch):
+    document, merges = _merge(monkeypatch, [_chunk_answer([1, 2], **FIRST), _chunk_answer([3, 4], **LAST)])
+
+    assert not merges
+    assert [item.description for item in document.line_items] == ["Part 1", "Part 2", "Part 3", "Part 4"]
+    assert document.field_locations["line_items[2].total"].quote.startswith("Part 3")
+    assert document.field_locations["invoice_number"].quote == "INV-1"
+    assert document.total_amount == 20.0
+
+
+def test_equal_rows_of_two_chunks_are_two_rows_but_a_repeated_reference_is_one(monkeypatch):
+    order = [{"kind": "purchase_order", "number": "PO-1"}]
+    first, last = _chunk_answer([1, 1], **FIRST), _chunk_answer([1, 1], **LAST)
+    document, _ = _merge(monkeypatch, [{**first, "references": order}, {**last, "references": order}])
+
+    assert len(document.line_items) == 4
+    assert len(document.references) == 1
+
+
+def test_the_model_settles_a_conflict_and_keeps_every_row(monkeypatch):
+    carried = _chunk_answer([1, 2], **FIRST, subtotal=10.0, total_amount=10.0)
+    chosen = {**FIRST, **LAST, "field_locations": {}}
+    document, merges = _merge(monkeypatch, [carried, _chunk_answer([3, 4], **LAST)], chosen)
+
+    assert len(merges) == 1
+    assert "Part 1" not in merges[0]
+    assert len(document.line_items) == 4
+    assert document.total_amount == 20.0
+    assert document.field_locations["total_amount"].quote == "20.0"
+    assert document.field_locations["line_items[3].total"].quote.startswith("Part 4")
+
+
+def test_an_uncited_guess_gives_way_to_a_cited_value(monkeypatch):
+    guess = _chunk_answer([3, 4], **LAST)
+    guess = {**guess, "invoice_number": "N/A", "seller": {"name": "Not present"}, "currency": "USD"}
+    document, merges = _merge(monkeypatch, [_chunk_answer([1, 2], **FIRST, currency="EUR"), guess])
+
+    assert not merges
+    assert (document.invoice_number, document.seller.name, document.currency) == ("INV-1", "Acme", "EUR")
+
+
+def test_the_model_cannot_replace_a_value_a_chunk_cited(monkeypatch):
+    first = _chunk_answer([1, 2], **{k: v for k, v in FIRST.items() if k != "issue_date"})
+    merged = {**FIRST, "subtotal": 10.0, "total_amount": 10.0, "field_locations": {}}
+    document, merges = _merge(monkeypatch, [first, _chunk_answer([3, 4], **LAST)], merged)
+
+    assert len(merges) == 1  # no chunk gave the issue date
+    assert document.issue_date == date(2026, 1, 1)
+    assert document.total_amount == 20.0

@@ -4,6 +4,7 @@ from __future__ import annotations
 from ..catalog.models import Waybill
 from ..catalog.registry import ValidationContext
 from ..schemas import ValidationIssue
+from .citations import _check_cited_sources
 from .dates import _check_date_range
 from .numbers import _isclose
 from .text import _same_entity
@@ -97,4 +98,8 @@ def validate_waybill(wb: Waybill, ctx: ValidationContext) -> list[ValidationIssu
                         )
                     )
 
+    if ctx.raw_text is not None:
+        totals = ("total_quantity", "total_gross_weight_kg", "total_net_weight_kg", "total_amount")
+        stated = {name: value for name in totals if (value := getattr(wb, name))}
+        issues.extend(_check_cited_sources(wb, ctx.raw_text, stated))
     return issues

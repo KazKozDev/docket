@@ -22,6 +22,9 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
   buyer reference, a BIC or a date that is printed nowhere sends the document to
   review; other text (terms, addresses, phone numbers) gives a warning. Custom
   schemas only get warnings.
+- Rows left out of a table are reported when no total gives them away: a
+  waybill without totals, or an invoice whose rows were all lost. Waybill
+  quantities and weights are compared with the lines they cite.
 
 ### Changed
 
@@ -53,6 +56,9 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 - NaN and infinity in any number are reported; a receipt with a NaN tax passed.
 - Long documents are split between lines, not in the middle of an amount, and
   the merge request no longer repeats the whole text.
+- Long documents keep their table rows. The parts are joined in code instead of
+  by the model, a part that continues a table is given its header line, and no
+  part has to fill in a seller or a date it does not print.
 - Review queue: processing a document again no longer erases its approval or
   corrections, and no longer takes the task from the person working on it.
 - `result.document` is filled for a Pydantic model defined inside a function.

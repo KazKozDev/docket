@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 
 from pydantic import BaseModel, ValidationError
 
-from . import config
+from . import chunk_merge, config
 from .llm_client import chat_json
 from .logging_setup import get_logger
 
@@ -35,10 +36,12 @@ Document:
 _PARTIAL_PROMPT = """Extract every field explicitly present in this document chunk.
 Return a JSON object containing only fields supported by this chunk. Do not
 invent missing required fields and do not reconcile inconsistent numbers.
+Leave out a total, a date or a name this chunk does not print; never add rows
+up yourself. Fill in every field you cite.
 Cite every material value in field_locations, including every row of every
 repeated list per field ("line_items[0].total", "items[0].price", ...), with
 the quote being that row's text.
-
+{table_note}
 Target JSON Schema:
 {schema}
 
@@ -49,9 +52,10 @@ Document chunk:
 _MERGE_PROMPT = """Merge the page-level candidates into one object matching the
 JSON Schema exactly. Prefer values with direct source citations. Preserve
 contradictions verbatim; never recalculate or silently correct a value.
-The candidates are in document order. Keep every row of every list, and keep
-each value's citation in field_locations, renumbering rows to match the
-merged lists. A chunk that could not be read comes as its source text
+The candidates are in document order. Where two differ, the later one is often
+the final figure and the earlier one a subtotal carried forward. Keep every row
+of every list, and keep each value's citation in field_locations, renumbering
+rows to match the merged lists. A chunk that could not be read comes as its source text
 instead: extract its values from there.
 
 JSON Schema:
@@ -83,8 +87,12 @@ def _validated_call(
     model_cls: type[BaseModel],
     *,
     max_retries: int,
+    schema: dict | None = None,
+    complete: Callable[[dict], dict] = dict,
 ) -> tuple[BaseModel | None, int]:
-    schema = model_cls.model_json_schema()
+    """Ask until the answer fits the model. `complete` adds what was read
+    elsewhere to an answer given in a narrower `schema`."""
+    schema = schema or model_cls.model_json_schema()
     attempt = 0
     while attempt <= max_retries:
         attempt += 1
@@ -99,7 +107,7 @@ def _validated_call(
                 return None, attempt
             continue
         try:
-            return model_cls.model_validate(raw), attempt
+            return model_cls.model_validate(complete(raw)), attempt
         except ValidationError as exc:
             log.warning(
                 "extraction schema validation failed",
@@ -150,6 +158,47 @@ def _page_chunks(pages: list[str], limit: int) -> list[str]:
     return chunks
 
 
+_TABLE_NOTE = """
+The chunk continues a table that began earlier in the document. Extract every
+one of its rows. The table's header line was:
+{header}
+"""
+
+
+def _partial_schema(schema: dict) -> dict:
+    """The schema one chunk is answered in: every list and the citations are
+    required, nothing else is.
+
+    With the document's own required fields, a chunk from the middle had to
+    name a seller it does not print, and could leave out the rows it does.
+    """
+    citations = [name for name in ("field_locations",) if name in schema.get("properties", {})]
+    return {**schema, "required": [*chunk_merge.list_fields(schema), *citations]}
+
+
+def _cell_count(line: str) -> int:
+    return line.count("|") + 1 if "|" in line else 0
+
+
+def _table_headers(chunks: list[str]) -> list[str | None]:
+    """For each chunk, the header of the table it continues, if it does.
+
+    Rows cut off from their header read as loose text, and a model skips
+    them. A table is a run of lines with one number of cells; its first line
+    is the header.
+    """
+    headers: list[str | None] = []
+    header, cells = None, 0
+    for chunk in chunks:
+        rows = [line for line in chunk.splitlines() if _cell_count(line)]
+        continues = header is not None and bool(rows) and _cell_count(rows[0]) == cells and rows[0] != header
+        headers.append(header if continues else None)
+        for line in rows:
+            if _cell_count(line) != cells:
+                header, cells = line, _cell_count(line)
+    return headers
+
+
 def _date_instruction_for(text: str) -> str:
     from .validate.dates import _document_date_convention
 
@@ -194,16 +243,18 @@ def extract_pages(
         )
         return _validated_call(prompt, full_text, model_cls, max_retries=max_retries)
 
+    partial_schema = _partial_schema(schema)
     candidates: list[dict] = []
     attempts = 0
-    for chunk in chunks:
+    for chunk, header in zip(chunks, _table_headers(chunks), strict=True):
         attempts += 1
         try:
             candidate = chat_json(
                 _PARTIAL_PROMPT.format(
-                    schema=json.dumps(schema, ensure_ascii=False), text=chunk
+                    schema=json.dumps(partial_schema, ensure_ascii=False), text=chunk,
+                    table_note=_TABLE_NOTE.format(header=header) if header else "",
                 ),
-                schema=schema,
+                schema=partial_schema,
             )
         except Exception as exc:  # noqa: BLE001 — one failed chunk must not lose the others
             log.warning(
@@ -214,11 +265,30 @@ def extract_pages(
             continue
         candidates.append({"candidate": candidate})
 
-    candidate_text = json.dumps(candidates, ensure_ascii=False)
-    prompt = _MERGE_PROMPT.format(
-        schema=json.dumps(schema, ensure_ascii=False), candidates=candidate_text
-    )
-    instance, merge_attempts = _validated_call(
-        prompt, candidate_text, model_cls, max_retries=max_retries
-    )
+    instance, merge_attempts = _merge(candidates, model_cls, schema, max_retries=max_retries)
     return instance, attempts + merge_attempts
+
+
+def _merge(
+    candidates: list[dict], model_cls: type[BaseModel], schema: dict, *, max_retries: int
+) -> tuple[BaseModel | None, int]:
+    """One document from the chunks' answers, and the model calls it took."""
+    read = [c["candidate"] for c in candidates if isinstance(c.get("candidate"), dict)]
+    if len(read) < len(candidates):  # some chunk was not read: the model needs its source
+        text = json.dumps(candidates, ensure_ascii=False)
+        prompt = _MERGE_PROMPT.format(schema=json.dumps(schema, ensure_ascii=False), candidates=text)
+        return _validated_call(prompt, text, model_cls, max_retries=max_retries)
+
+    joined = chunk_merge.join(read, schema)
+    if not joined.conflicts:
+        try:
+            return model_cls.model_validate(joined.document), 0
+        except ValidationError as exc:
+            log.info("chunks do not add up to a document", extra={"fields": [str(e["loc"]) for e in exc.errors()]})
+    text = json.dumps([{"candidate": chunk_merge.without_lists(c, schema)} for c in read], ensure_ascii=False)
+    narrow = chunk_merge.schema_without_lists(schema)
+    prompt = _MERGE_PROMPT.format(schema=json.dumps(narrow, ensure_ascii=False), candidates=text)
+    return _validated_call(
+        prompt, text, model_cls, max_retries=max_retries, schema=narrow,
+        complete=lambda merged: joined.complete(merged, read),
+    )
