@@ -4,6 +4,8 @@ Turn PDF invoices and receipt photos into typed Python objects, with the source 
 
 A model you choose reads the document. Plain Python then checks totals, dates and tax numbers against the page and flags what does not add up.
 
+<img src="https://raw.githubusercontent.com/KazKozDev/docket/master/docs/assets/docket-demo.gif" alt="Docket compares a parsed receipt total of 18.80 with the printed 18.08 and marks it needs_review, then reads 734.23 from a German invoice and shows the line it came from" width="820">
+
 ```bash
 pip install docket-idp
 ```
