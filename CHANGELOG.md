@@ -67,9 +67,9 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
   no longer lost because its text holds a NUL character, a number is not finite
   or a reviewer's name is over 200 characters.
 - Several processes that start on an empty review database, or queue the same
-  document at the same moment, no longer fail. On SQLite two reviewers in
-  different processes can no longer both claim a task, and a writer waits up to
-  30 seconds for the file instead of 5.
+  document at the same moment, no longer fail. On SQLite such writes could also
+  leave a task with a wrong version number. A writer now waits up to 30 seconds
+  for the SQLite file instead of 5.
 - A rate limit or an overloaded provider no longer uses up every attempt in
   seconds. `DOCKET_LLM_RETRIES` is now 5 (was 2) and the waits double from 2 s,
   which outlasts a one-minute limit. Extraction does not repeat a request the

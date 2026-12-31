@@ -9,8 +9,8 @@ and answers some requests with 429, 500 or text that is not JSON. Clients send
 jobs of invoices, each with its own number, mixed with a real scan for Tesseract
 and broken PDFs. Worker processes are killed as it goes. Fails if a job does not
 finish, a result is missing or belongs to another document, a document fails for
-no reason, the review queue does not match the results, or memory or open files
-keep growing. The review database must be empty; everything else is temporary.
+no reason, the review queue does not match the results, temporary files are left,
+or memory or open files keep growing. The review database must be empty; everything else is temporary.
 """
 from __future__ import annotations
 
@@ -42,7 +42,6 @@ QUOTES = {"invoice_number": "Invoice no: {number}", "issue_date": "Date: 2026-03
           "buyer.name": "To: Beta SA", "subtotal": "Subtotal: 100.00", "tax_amount": "VAT: 21.00",
           "total_amount": "Total: 121.00", "line_items[0].total": "Widget | 2 | 50.00 | 100.00"}
 JOB_TIMEOUT_S = 180
-KILL_EVERY_S = 7.0
 SAMPLE_EVERY_S = 2.0
 # Growth between the first and the last third of the run that is not a leak.
 MEMORY_SLACK_MB = 60
@@ -117,11 +116,13 @@ class Server:
 
 def start_server(folder: Path, model_port: int, database_url: str) -> Server:
     port = _free_port()
+    (folder / "tmp").mkdir(exist_ok=True)
     settings = {
         "DOCKET_JOBS_DIR": folder / "jobs", "DOCKET_REVIEW_QUEUE_ENABLED": "true", "DOCKET_REVIEW_DATABASE_URL": database_url,
         "DOCKET_REVIEW_DOCUMENTS": folder / "originals", "DOCKET_LLM_PROVIDER": "openai", "DOCKET_TEXT_MODEL": "stand-in",
         "DOCKET_LLM_BASE_URL": f"http://127.0.0.1:{model_port}/v1", "DOCKET_OCR_BACKEND": "tesseract", "DOCKET_OCR_FALLBACKS": "",
         "DOCKET_OCR_QUALITY_CHECK": "false", "DOCKET_LOG_LEVEL": "ERROR", "DOCKET_API_KEY": "",
+        "TMPDIR": folder / "tmp",
     }
     env = {**os.environ, **{k: str(v) for k, v in settings.items()}}
     process = subprocess.Popen([sys.executable, "-c", "from docket.api import run; run()", "--port", str(port)],
@@ -141,8 +142,8 @@ def _workers(server: Server) -> list[int]:
     return [int(pid) for pid in out.split()]
 
 
-def kill_workers(servers: list[Server], stop: threading.Event, tally: Tally) -> None:
-    while not stop.wait(KILL_EVERY_S):
+def kill_workers(servers: list[Server], every_s: float, stop: threading.Event, tally: Tally) -> None:
+    while every_s and not stop.wait(every_s):
         workers = _workers(random.choice(servers))
         if workers:
             try:
@@ -256,7 +257,7 @@ def run(args: argparse.Namespace, folder: Path) -> int:
     database_url = args.database_url or f"sqlite:///{folder / 'reviews.db'}"
     servers = [start_server(folder, model.server_port, database_url) for _ in range(args.servers)]
     tally, samples, stop = Tally(), [], threading.Event()
-    helpers = [threading.Thread(target=kill_workers, args=(servers, stop, tally)),
+    helpers = [threading.Thread(target=kill_workers, args=(servers, args.kill_every, stop, tally)),
                threading.Thread(target=sample, args=(servers, stop, samples))]
     started = time.monotonic()
     clients = [threading.Thread(target=client, args=(n + 1, servers[n % len(servers)], started, started + args.minutes * 60, tally))
@@ -279,7 +280,12 @@ def run(args: argparse.Namespace, folder: Path) -> int:
     lost = tally.documents["worker_crashed"]
     if lost > tally.kills:
         tally.problem(f"{lost} documents lost their worker, {tally.kills} workers were killed")
-    memory, files = growth(samples, "memory"), growth(samples, "files")
+    left = [path.name for path in (folder / "tmp").iterdir()]
+    if left:
+        tally.problem(f"{len(left)} temporary files were left: {left[:5]}")
+    memory, files, worker_memory = (growth(samples, key) for key in ("memory", "files", "worker_memory"))
+    if not args.kill_every and worker_memory[1] - worker_memory[0] > MEMORY_SLACK_MB * samples[-1]["workers"]:
+        tally.problem(f"the workers' memory grew from {worker_memory[0]} to {worker_memory[1]} MB")
     if memory[1] - memory[0] > MEMORY_SLACK_MB:
         tally.problem(f"the server's memory grew from {memory[0]} to {memory[1]} MB")
     if files[1] - files[0] > FILES_SLACK:
@@ -291,7 +297,7 @@ def run(args: argparse.Namespace, folder: Path) -> int:
     print(f"{done} documents in {took:.0f} s ({done / took:.1f} a second), {len(tally.waits)} jobs: {dict(tally.documents)}")
     print(f"workers killed {tally.kills}, queued for review {queued}")
     print(f"server memory {memory[0]} -> {memory[1]} MB, open files {files[0]} -> {files[1]}, "
-          f"workers {max(s['workers'] for s in samples)} with {max(s['worker_memory'] for s in samples)} MB at most")
+          f"workers' memory {worker_memory[0]} -> {worker_memory[1]} MB in {samples[-1]['workers']} processes")
     print(f"a job is accepted in {median(waits[:third]) * 1000:.0f} -> {median(waits[-third:]) * 1000:.0f} ms, {max(waits) * 1000:.0f} at most")
     print(*(f"PROBLEM {p}" for p in tally.problems[:30]), sep="\n")
     print("FAILED" if tally.problems else "OK")
@@ -303,6 +309,8 @@ def main() -> int:
     parser.add_argument("--minutes", type=float, default=1.0)
     parser.add_argument("--clients", type=int, default=4, help="jobs of ten documents sent at once")
     parser.add_argument("--servers", type=int, default=1, help="server processes sharing one jobs folder")
+    parser.add_argument("--kill-every", type=float, default=7.0, metavar="SECONDS",
+                        help="kill a worker process this often; 0 never does, which shows whether their memory grows")
     parser.add_argument("--database-url", help="empty review database; default a temporary SQLite file")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="docket-load-") as folder:
