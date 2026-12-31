@@ -106,3 +106,17 @@ def test_the_sender_of_a_waybill_is_not_its_receiver():
 
     assert not _swapped(waybill("Nordlager AB", "Sur Obra SL"))
     assert _swapped(waybill("Sur Obra SL", "Nordlager AB")) == {"shipper_name", "consignee_name"}
+
+
+@pytest.mark.parametrize("head", [
+    "Bill to:\nAcme GmbH | Beta SA\nBerlin | Madrid",
+    "Invoice | Bill to:\nAcme GmbH | Beta SA",
+    "Acme GmbH\nBill to:\nBeta SA\nMadrid\nAcme GmbH",
+    "Bill to:\nBeta SA\nAcme GmbH, Berlin",
+])
+def test_a_label_claims_only_the_name_it_stands_over(head):
+    assert not _swapped(_invoice(head, ACME, BETA))
+
+
+def test_a_label_over_one_column_still_shows_a_swap():
+    assert _swapped(_invoice("Invoice | Bill to:\nAcme GmbH | Beta SA", BETA, ACME)) == {"seller.name"}

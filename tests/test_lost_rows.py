@@ -106,3 +106,7 @@ def test_a_tax_summary_is_not_a_list_of_goods():
 def test_a_waybill_quantity_must_match_its_line():
     result = _waybill(HEAD + TABLE, ("Bolt M8", 70, ROWS[0]), NUT, WASHER)
     assert any(i.field == "items[0].quantity" and i.severity == "error" for i in result.validation_issues)
+
+
+def test_a_unit_price_with_four_decimals_is_a_price():
+    assert _lost(_invoice_without_rows("1 | Rental | 25,0000 | 2 days | 50,00\nCover | 50,0000 | 2 | 100,00"))

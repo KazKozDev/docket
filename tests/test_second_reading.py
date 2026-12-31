@@ -172,3 +172,24 @@ def test_a_row_amount_is_compared_in_every_document_type():
         "field_locations": {k: {"page": 1, "quote": v} for k, v in cites.items()}})
     issues = validate(document, pages=[page], second_readings=[page.replace("118.50", "113.50")], spec=spec)
     assert {i.field for i in issues if i.severity == "error"} == {"items[0].total_price"}
+
+
+def _tax_errors(seller_town: str, buyer_town: str, seller_id: str, buyer_id: str) -> set[str]:
+    def party(name: str, town: str, number: str) -> dict:
+        return {"name": name, "address": {"text": town}, "tax_ids": [{"value": number, "scheme": "tax_id"}]}
+
+    page = (f"Invoice INV-7 of 2026-03-02\nAcme, {seller_town}\nNIF {seller_id}\nBeta, {buyer_town}\nNIF {buyer_id}\n"
+            "TOTAL 12.00 EUR")
+    document = {"invoice_number": "INV-7", "issue_date": "2026-03-02", "currency": "EUR", "subtotal": 12.0,
+                "total_amount": 12.0, "seller": party("Acme", seller_town, seller_id),
+                "buyer": party("Beta", buyer_town, buyer_id)}
+    issues = verify(document, page, document_type="invoice").validation_issues
+    return {i.field for i in issues if i.severity == "error" and "tax number" in i.message}
+
+
+def test_only_the_portuguese_party_of_an_invoice_is_checked_as_one():
+    lisbon, berlin = "1200-636 Lisboa", "10115 Berlin"
+    assert _tax_errors(lisbon, berlin, "500483310", "123456788") == set()
+    assert _tax_errors(berlin, lisbon, "123456788", "500483310") == set()
+    assert _tax_errors(lisbon, berlin, "500483910", "123456788") == {"seller.tax_ids[0]"}
+    assert _tax_errors(berlin, lisbon, "123456788", "500483910") == {"buyer.tax_ids[0]"}

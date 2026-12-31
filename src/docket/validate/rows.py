@@ -29,7 +29,7 @@ from .text import _normalize, value_at
 
 _CELL_GAP_RE = re.compile(r"\s*\|\s*|\t+|\s{3,}")
 _NUMBER_RE = re.compile(r"[^\w]*[\d][\d.,' ]*")
-_DECIMALS_RE = re.compile(r"\d[.,]\d{2}(?!\d)")
+_DECIMALS_RE = re.compile(r"\d[.,]\d{2,4}(?!\d)")
 _WORD_RE = re.compile(r"[^\W\d_]{3,}")
 _MIN_CELLS = 3
 _MIN_ROWS = 2

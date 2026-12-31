@@ -55,7 +55,17 @@ def _tax_country(value: str, country: str | None, raw_text: str | None) -> str |
     return "PT" if _PT_POSTAL_CODE_RE.search(raw_text) and _PT_TAX_WORD_RE.search(raw_text) else None
 
 
-def _check_party_ids(party: Party | None, prefix: str, raw_text: str | None = None) -> list[ValidationIssue]:
+def _printed_address(party: Party) -> str:
+    """The party's own address and tax label: the page also holds the other's."""
+    address = party.address
+    if address is None:
+        return ""
+    if address.country_code not in (None, "PT"):
+        return ""
+    return f"{address.text or ''}\n{address.postal_code or ''} {address.city or ''}\nNIF"
+
+
+def _check_party_ids(party: Party | None, prefix: str) -> list[ValidationIssue]:
     """Checksums and formats of every tax identifier a party carries."""
     issues: list[ValidationIssue] = []
     if party is None:
@@ -85,7 +95,7 @@ def _check_party_ids(party: Party | None, prefix: str, raw_text: str | None = No
                 )
             continue
         registered = tax.scheme in ("company_registration", "other")
-        country = tax.country_code if registered else _tax_country(value, tax.country_code, raw_text)
+        country = tax.country_code if registered else _tax_country(value, tax.country_code, _printed_address(party))
         verdict = _bare_tax_number_ok(value, country)
         if verdict is not None:
             assert country is not None  # a verdict needs a country

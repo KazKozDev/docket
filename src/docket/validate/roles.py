@@ -43,6 +43,7 @@ _LABEL_REACH = 6
 
 _Roles = tuple[str, str]
 _Labels = dict[str, re.Pattern[str]]
+_Shows = Callable[[str], bool]
 
 
 def _plain(text: str) -> str:
@@ -80,15 +81,20 @@ def _names_someone(cells: list[str], column: int, labels: _Labels) -> bool:
     return bool(re.search(r"[^\W\d_]{2,}", " ".join([*rest, beside])))
 
 
-def _role_above(lines: list[list[str]], row: int, column: int, labels: _Labels) -> str | None:
-    """The role of the nearest label over a cell."""
+def _role_above(lines: list[list[str]], row: int, column: int, labels: _Labels, other: _Shows) -> str | None:
+    """The role of the nearest label over a cell. A label claims one name: the
+    other party's between them, or beside this one with the label over
+    neither column, leaves the question open."""
+    shared = any(other(cell) for cell in lines[row])
     for above in range(row - 1, max(row - 1 - _LABEL_REACH, -1), -1):
         found = [(n, role) for n, cell in enumerate(lines[above]) if (role := _role_of(cell, labels))]
         if not found:
+            if any(other(cell) for cell in lines[above]):
+                return None
             continue
         if any(_names_someone(lines[above], n, labels) for n, _ in found):
             return None
-        if len({role for _, role in found}) == 1:
+        if len({role for _, role in found}) == 1 and not shared:
             return found[0][1]
         # "Seller | Buyer" over "Acme | Beta": the label of the same column.
         same_width = len(lines[above]) == len(lines[row])
@@ -96,8 +102,9 @@ def _role_above(lines: list[list[str]], row: int, column: int, labels: _Labels) 
     return None
 
 
-def _printed_roles(raw_text: str, shows: Callable[[str], bool], labels: _Labels, *, above: bool = True) -> set[str]:
-    """The roles of the labels at every cell that shows the value."""
+def _printed_roles(raw_text: str, shows: _Shows, labels: _Labels, *, other: _Shows | None = None) -> set[str]:
+    """The roles of the labels at every cell that shows the value. Labels on
+    the lines above count only for a name, given how to tell the `other`."""
     lines = [_cells(line) for line in raw_text.splitlines()]
     roles: set[str] = set()
     for row, cells in enumerate(lines):
@@ -105,19 +112,24 @@ def _printed_roles(raw_text: str, shows: Callable[[str], bool], labels: _Labels,
             if not shows(cell):
                 continue
             role = _role_of(cell, labels) or (_role_of(cells[column - 1], labels) if column else None)
-            if role is None and above:
-                role = _role_above(lines, row, column, labels)
+            if role is None and other is not None:
+                role = _role_above(lines, row, column, labels, other)
             if role is not None:
                 roles.add(role)
     return roles
 
 
-def _shows_name(name: str) -> Callable[[str], bool]:
+def _shows_name(name: str) -> _Shows:
     core = _core_name(name)
     return lambda cell: bool(core) and re.search(rf"(?<!\w){re.escape(core)}(?!\w)", _normalize(cell)) is not None
 
 
-def _shows_number(number: str) -> Callable[[str], bool]:
+def _shows_any_name(names: list[str]) -> _Shows:
+    checks = [_shows_name(name) for name in names]
+    return lambda cell: any(shows(cell) for shows in checks)
+
+
+def _shows_number(number: str) -> _Shows:
     digits = "".join(c for c in number.casefold() if c.isalnum())
     return lambda cell: len(digits) > 4 and digits in "".join(c for c in cell.casefold() if c.isalnum())
 
@@ -166,17 +178,21 @@ def check_roles(document: BaseModel, raw_text: str) -> list[ValidationIssue]:
     if isinstance(document, Receipt):
         found = [
             _contradiction("merchant_name", document.merchant_name, "seller",
-                           _printed_roles(raw_text, _shows_name(document.merchant_name), _TRADE)),
+                           _printed_roles(raw_text, _shows_name(document.merchant_name), _TRADE,
+                                          other=_shows_any_name([]))),
             _contradiction("merchant_tax_id", document.merchant_tax_id or "", "seller",
-                           _printed_roles(raw_text, _shows_number(document.merchant_tax_id or ""), _TRADE, above=False)),
+                           _printed_roles(raw_text, _shows_number(document.merchant_tax_id or ""), _TRADE)),
         ]
         return [issue for issue in found if issue]
     labels = _FREIGHT if isinstance(document, Waybill) else _TRADE
     fields = _party_names(document)
-    issues = [_contradiction(path, name, role, _printed_roles(raw_text, _shows_name(name), labels))
-              for path, (role, name) in fields.items()]
+    issues = []
+    for path, (role, name) in fields.items():
+        rivals = [rival for key, (_, rival) in fields.items() if key != path]
+        issues.append(_contradiction(path, name, role, _printed_roles(
+            raw_text, _shows_name(name), labels, other=_shows_any_name(rivals))))
     for party, role in (("seller", "seller"), ("supplier", "seller"), ("buyer", "buyer")):
-        issues += [_contradiction(path, value, role, _printed_roles(raw_text, _shows_number(value), labels, above=False))
+        issues += [_contradiction(path, value, role, _printed_roles(raw_text, _shows_number(value), labels))
                    for path, value in _tax_numbers(document, party)]
     seller = "supplier" if isinstance(document, PurchaseOrder) else "seller"
     reported = [issue for issue in issues if issue]

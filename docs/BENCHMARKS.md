@@ -244,7 +244,11 @@ checks see:
 | their tax numbers swapped | 0 of 6 | 6 of 6 |
 | invented order number | 0 of 26 | 26 of 26 |
 | invented payment reference | 0 of 25 | 25 of 25 |
-| every line item lost | 0 of 45 | 25 of 43 |
+| every line item lost | 0 of 43 | 25 of 43 |
+
+The checks and their list of party labels were written with these same documents
+at hand, so expect less on layouts they do not include. A swap on a page without
+labels is not seen.
 
 `DOCKET_OCR_SECOND_READING=paddle` was tried on 35 scans that Tesseract had
 read. PaddleOCR contradicted four values, all four really wrong. With one digit

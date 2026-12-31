@@ -31,9 +31,10 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 - `DOCKET_OCR_SECOND_READING` (`OcrOptions(second_reading=...)`) names an OCR
   engine that reads every scanned page again. An amount, date or number the two
   engines read differently sends the document to review. Off by default: with
-  PaddleOCR on a CPU it adds about 10 to 20 seconds a page.
+  PaddleOCR on a CPU it adds about 5 to 20 seconds a page, and as much again when
+  the vision model has to re-read the document.
 - A Portuguese tax number is checked by its check digit when the model gave no
-  country but the page shows a Portuguese address.
+  country but the receipt, or that party of an invoice, has a Portuguese address.
 
 ### Changed
 
