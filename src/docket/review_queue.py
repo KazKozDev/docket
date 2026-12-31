@@ -115,8 +115,29 @@ def _revision(conn, document_id: str, action: str, version: int, *, actor: str |
                                            validation_issues=validation_issues, version=version))
 
 
+def _keeps_review(existing: Any, result: DocumentResult) -> bool:
+    """Whether the stored task outranks a new reading of the same file.
+
+    `document_id` is a hash of the content, so the page a person judged has
+    not changed. A task in someone's hands, an approval and corrections stay.
+    A rejection stays until the reading differs. A new document type makes
+    the old decision meaningless.
+    """
+    if existing["lock_token"] and (existing["lock_expires_at"] or 0) > time.time():
+        return True
+    stored = existing["result"]
+    if stored.get("schema_id") != result.schema_id:
+        return False
+    if existing["status"] == "rejected":
+        return stored.get("extracted") == result.model_dump(mode="json")["extracted"]
+    return existing["status"] == "approved" or bool(existing["corrections"])
+
+
 def enqueue(result: DocumentResult, reasons: list[str], *, database_url: str | None = None,
             documents_dir: Path | None = None) -> str:
+    """Queue a result for a person. A document already queued takes the new
+    reading, unless a person has worked on it (`_keeps_review`); its history
+    then notes that it was processed again."""
     documents_dir = config.REVIEW_DOCUMENTS_DIR if documents_dir is None else Path(documents_dir)
     source, document_id = Path(result.source), result.document_id or _document_id(Path(result.source))
     original_path: str | None = None
@@ -127,7 +148,11 @@ def enqueue(result: DocumentResult, reasons: list[str], *, database_url: str | N
             shutil.copy2(source, destination)
         original_path = str(destination)
     with _engine(database_url).begin() as conn:
-        existing = conn.execute(select(_TASKS.c.version, _TASKS.c.original_path).where(_TASKS.c.document_id == document_id)).mappings().first()
+        existing = conn.execute(select(_TASKS).where(_TASKS.c.document_id == document_id).with_for_update()).mappings().first()
+        if existing is not None and _keeps_review(existing, result):
+            # The version stays: the reviewer's next save must not conflict.
+            _revision(conn, document_id, "reprocessed", existing["version"])
+            return document_id
         now = _now()
         values = dict(status="pending", updated_at=now, source=result.source, original_path=original_path,
                       doc_type=result.document_type, reasons=reasons, result=result.model_dump(mode="json"),

@@ -194,3 +194,80 @@ def test_a_task_stored_under_an_older_schema_version_can_be_approved(tmp_path):
     record = review_queue.update(document_id, status="approved", actor="ann",
                                  lock_token=claimed["lock_token"], database_url=db)
     assert record["status"] == "approved"
+
+
+# ---- the same document processed again -------------------------------------------
+
+
+def _reviewed(queue: str, status: str, corrections: dict | None = None) -> str:
+    document_id = review_queue.enqueue(_result(), ["first"], database_url=queue)
+    claimed = review_queue.claim(document_id, actor="alice", database_url=queue)
+    review_queue.update(document_id, status=status, corrections=corrections, actor="alice",
+                        lock_token=claimed["lock_token"], database_url=queue)
+    if status == "corrected":
+        review_queue.release(document_id, actor="alice", lock_token=claimed["lock_token"], database_url=queue)
+    return document_id
+
+
+def _other_reading() -> DocumentResult:
+    first = _result()
+    return first.model_copy(update={"extracted": {**(first.extracted or {}), "invoice_number": "INV-9"}})
+
+
+@pytest.mark.parametrize("status", ["approved", "corrected"])
+def test_reprocessing_keeps_a_person_s_decision_and_corrections(tmp_path, status):
+    queue = f"sqlite:///{tmp_path / 'r.db'}"
+    document_id = _reviewed(queue, status, {"invoice_number": "INV-2"})
+
+    review_queue.enqueue(_other_reading(), ["second"], database_url=queue)
+
+    record = review_queue.get(document_id, database_url=queue)
+    assert record["status"] == status
+    assert record["corrections"] == {"invoice_number": "INV-2"}
+    assert record["result"]["extracted"]["invoice_number"] == "INV-1"
+    assert record["history"][-1]["action"] == "reprocessed"
+
+
+def test_reprocessing_does_not_take_a_task_from_its_reviewer(tmp_path):
+    queue = f"sqlite:///{tmp_path / 'r.db'}"
+    document_id = review_queue.enqueue(_result(), ["first"], database_url=queue)
+    claimed = review_queue.claim(document_id, actor="alice", database_url=queue)
+
+    review_queue.enqueue(_other_reading(), ["second"], database_url=queue)
+
+    record = review_queue.update(document_id, status="approved", actor="alice", lock_token=claimed["lock_token"],
+                                 expected_version=claimed["version"], database_url=queue)
+    assert record["status"] == "approved"
+
+
+@pytest.mark.parametrize("corrections", [None, {"invoice_number": "INV-2"}])
+def test_a_rejected_document_returns_only_with_a_new_reading(tmp_path, corrections):
+    queue = f"sqlite:///{tmp_path / 'r.db'}"
+    document_id = _reviewed(queue, "rejected", corrections)
+
+    review_queue.enqueue(_result(), ["same"], database_url=queue)
+    assert review_queue.get(document_id, database_url=queue)["status"] == "rejected"
+
+    review_queue.enqueue(_other_reading(), ["new"], database_url=queue)
+    assert review_queue.get(document_id, database_url=queue)["status"] == "pending"
+
+
+def test_a_task_nobody_worked_on_takes_the_new_reading(tmp_path):
+    queue = f"sqlite:///{tmp_path / 'r.db'}"
+    document_id = review_queue.enqueue(_result(), ["first"], database_url=queue)
+
+    review_queue.enqueue(_other_reading(), ["second"], database_url=queue)
+
+    record = review_queue.get(document_id, database_url=queue)
+    assert record["reasons"] == ["second"]
+    assert record["result"]["extracted"]["invoice_number"] == "INV-9"
+
+
+def test_corrections_do_not_outlive_a_change_of_document_type(tmp_path):
+    queue = f"sqlite:///{tmp_path / 'r.db'}"
+    document_id = _reviewed(queue, "approved", {"invoice_number": "INV-2"})
+
+    review_queue.enqueue(_result(schema_id="receipt", document_type="receipt"), ["now a receipt"], database_url=queue)
+
+    record = review_queue.get(document_id, database_url=queue)
+    assert (record["status"], record["corrections"]) == ("pending", None)

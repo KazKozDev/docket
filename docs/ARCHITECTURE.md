@@ -401,6 +401,7 @@ Documents that fail any error-level validation rule, fail extraction, or carry l
 - `review_tasks` stores current state; append-only `review_revisions` preserves every claim, correction, validation and decision.
 - Claim uses expiring leases and opaque lock tokens. Updates also carry the expected version, preventing concurrent reviewers from overwriting each other.
 - Corrections are merged over the original extraction and rerun through its Pydantic schema and deterministic business validators. Approval is refused while error-level issues remain.
+- Processing the same file again does not undo a person's work: a task someone has open, an approval and corrections stay as they are, and the history notes `reprocessed`. A rejected document returns to the queue only when the new reading differs, and any task returns when the document type changes. To reopen an approved one, claim it.
 - The FastAPI workflow exposes claim, release, revalidate, history, originals and rendered pages. The `/verify` workbench draws normalized source bboxes directly over those pages.
 
 ---
