@@ -82,3 +82,12 @@ def test_accounting_parentheses_and_minus_read_negative_too():
 def test_spaced_digits_that_are_not_thousands_stay_apart():
     assert _values("10 27 20") == [10.0, 27.0, 20.0]
     assert _values("1 2345,00") == [1.0, 2345.0]
+
+
+@pytest.mark.parametrize(
+    "raw,expected",
+    [("0.125", 0.125), ("0,750", 0.75), ("1234.567", 1234.567), ("12,345", 12345.0), ("1.234", 1234.0)],
+)
+def test_three_decimals_are_a_fraction_when_the_head_cannot_be_a_group(raw, expected):
+    """A thousands group never starts with 0 and never follows four digits."""
+    assert parse_amount(raw) == expected

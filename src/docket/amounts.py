@@ -26,8 +26,10 @@ def parse_amount(raw: str) -> float | None:
     The rules, in order:
       - both separators present -> whichever comes last is the decimal point
         ("1.234,56" -> 1234.56, "1,234.56" -> 1234.56)
-      - one separator, exactly three digits after it, and nothing else that
-        looks decimal -> grouping ("1.234" and "1,234" are both 1234)
+      - one separator, exactly three digits after it and a possible group
+        before it -> grouping ("1.234" and "1,234" are both 1234). A group is
+        one to three digits not starting with 0, so "0,750" is 0.75 and
+        "1234.567" is a fraction
       - one separator otherwise -> decimal point ("259,26" -> 259.26)
     """
     token = raw.strip().replace(" ", "").replace(" ", "")
@@ -47,10 +49,11 @@ def parse_amount(raw: str) -> float | None:
         if token.count(sep) > 1:
             token = token.replace(sep, "")  # 1.234.567 -> grouping only
         else:
-            _, _, tail = token.partition(sep)
+            head, _, tail = token.partition(sep)
             # Three trailing digits is grouping; two (or one, or four+) is a
             # decimal fraction. Currencies don't group to three decimals.
-            token = token.replace(sep, "" if len(tail) == 3 else ".")
+            grouped = len(tail) == 3 and len(head) <= 3 and not head.startswith("0")
+            token = token.replace(sep, "" if grouped else ".")
 
     try:
         return float(token)

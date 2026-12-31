@@ -90,6 +90,12 @@ def _fmt(value: Decimal) -> str:
     return f"{value:.2f}"
 
 
+def _fmt_price(value: Decimal) -> str:
+    """A unit price: two decimals or as many as it has. Amounts are rounded to
+    the cent, prices are not — 0.125 written as 0.13 breaks the line total."""
+    return _fmt(value) if value == money(value) else f"{value.normalize():f}"
+
+
 def _qty(value: float) -> str:
     text = f"{Decimal(str(value)).normalize():f}"
     return text if "." in text or "E" not in text else str(value)
@@ -169,7 +175,8 @@ class Semantic:
     account_number: str | None = None  # BT-84 when there is no IBAN
 
 
-def _rate(doc) -> Decimal | None:
+def implied_rate(doc) -> Decimal | None:
+    """The VAT rate the document states, or the one its amounts imply exactly."""
     if doc.tax_rate_percent is not None:
         return Decimal(str(doc.tax_rate_percent))
     base = money(doc.subtotal) - money(doc.discount_amount) + money(doc.shipping_amount)
@@ -187,7 +194,7 @@ def semantic(doc: Invoice | CreditNote) -> Semantic:
     credit_note = isinstance(doc, CreditNote)
     if not doc.line_items:
         raise EN16931Error("EN 16931 requires at least one invoice line (BR-16); the extraction found none")
-    document_rate = _rate(doc)
+    document_rate = implied_rate(doc)
     lines: list[Line] = []
     groups: OrderedDict[tuple[str, Decimal], VatGroup] = OrderedDict()
     for n, item in enumerate(doc.line_items, start=1):
@@ -199,7 +206,7 @@ def semantic(doc: Invoice | CreditNote) -> Semantic:
             )
         category = "S" if rate > 0 else "Z"
         net = money(item.total)
-        price = money(item.unit_price) if item.quantity else net
+        price = Decimal(str(item.unit_price)) if item.quantity else net
         lines.append(Line(str(n), item.description, item.quantity or 1, unit_code(item.unit_of_measure), price, net,
                           category, rate, item.sku))
         group = groups.setdefault((category, rate), VatGroup(category, rate))
@@ -437,7 +444,7 @@ class _Ubl:
             if line.seller_item_id:
                 cbc(cac(item, "SellersItemIdentification"), "ID", line.seller_item_id)
             self.tax_category(item, "ClassifiedTaxCategory", line.category, line.rate)
-            cbc(cac(node, "Price"), "PriceAmount", _fmt(line.price), currencyID=cur)
+            cbc(cac(node, "Price"), "PriceAmount", _fmt_price(line.price), currencyID=cur)
         ET.indent(root, space="  ")
         return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode")
 
@@ -538,7 +545,7 @@ class _Cii:
                 ram(product, "SellerAssignedID", line.seller_item_id)
             ram(product, "Name", line.name)
             agreement = ram(item, "SpecifiedLineTradeAgreement")
-            ram(ram(agreement, "NetPriceProductTradePrice"), "ChargeAmount", _fmt(line.price))
+            ram(ram(agreement, "NetPriceProductTradePrice"), "ChargeAmount", _fmt_price(line.price))
             ram(ram(item, "SpecifiedLineTradeDelivery"), "BilledQuantity", _qty(line.quantity), unitCode=line.unit)
             settlement = ram(item, "SpecifiedLineTradeSettlement")
             self.tax(settlement, "ApplicableTradeTax", line.category, line.rate)

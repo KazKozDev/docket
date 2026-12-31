@@ -302,3 +302,51 @@ def test_api_refuses_to_serve_openly_beyond_loopback(monkeypatch, host, key, no_
     monkeypatch.setattr(api.config, "API_KEY", key)
     assert bool(api.unauthenticated_exposure(host, no_auth=no_auth)) is refused
 
+
+
+# ---- robustness ---------------------------------------------------------------------------
+
+
+def test_a_cancelled_job_keeps_its_uploads_for_the_restart(tmp_path, monkeypatch):
+    """Server shutdown cancels the task; the job stays unfinished and is
+    resumed on the next start, so its files must still be there."""
+    import asyncio
+
+    monkeypatch.setattr(config, "JOBS_DIR", tmp_path / "jobs")
+    monkeypatch.setattr(api, "_run_batch", lambda job: time.sleep(0.2))
+    upload = tmp_path / "a.txt"
+    upload.write_text("x")
+    job, _ = job_store.create([("a.txt", upload)], job_store.JobOptions())
+
+    async def cancel_midway():
+        monkeypatch.setattr(api, "_job_slots", asyncio.Semaphore(1))
+        task = asyncio.create_task(api._run_job(job.job_id))
+        await asyncio.sleep(0.05)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(cancel_midway())
+    assert [j.job_id for j in job_store.unfinished()] == [job.job_id]
+    assert all(path.exists() for path in job_store.document_paths(job))
+
+
+@pytest.mark.parametrize("name", ["scan.png", "scan.pdf"])
+def test_a_review_page_whose_original_is_gone_is_404(client, tmp_path, name):
+    from tests.factories import make_result
+
+    source = tmp_path / name
+    source.write_bytes(b"x")
+    document_id = review_queue.enqueue(make_result(source=str(source)), ["check"])
+    for stored in config.REVIEW_DOCUMENTS_DIR.iterdir():
+        stored.unlink()
+    response = client.get(f"/review-queue/{document_id}/pages/1")
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "original_not_found"
+
+
+def test_a_non_ascii_api_key_is_refused_not_an_error(client, monkeypatch):
+    monkeypatch.setattr(config, "API_KEY", "secret")
+    assert client.get("/schemas", headers={"X-API-Key": "sécret".encode("latin-1")}).status_code == 401
+    assert client.get("/schemas", headers={"X-API-Key": "secret"}).status_code == 200
+    assert client.get("/schemas", headers={"Authorization": "Bearer secret"}).status_code == 200

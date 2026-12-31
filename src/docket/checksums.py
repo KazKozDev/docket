@@ -6,9 +6,9 @@ module implements the actual arithmetic so a transposed digit gets caught
 even when the format is otherwise plausible, per the job spec's "IBAN and
 VAT numbers have matching checksums" requirement.
 
-Only a handful of VAT checksum algorithms are implemented (the ones that
-are simple, well-documented, and common in test data: DE, NL, GB). For any
-other recognized-looking VAT number, `validate_vat` returns None — "can't
+VAT checksums are implemented for the countries in `_VAT_CHECKERS`. For any
+other recognized-looking VAT number, and for the formats within those
+countries that carry no published check, `validate_vat` returns None — "can't
 verify the checksum, don't claim it's wrong" — rather than silently
 accepting or rejecting a country it doesn't know.
 """
@@ -88,6 +88,11 @@ def is_iban_shaped(value: str) -> bool:
     return bool(_IBAN_RE.match(value.replace(" ", "").upper()))
 
 
+def _mod_97(text: str) -> int:
+    """ISO 7064 MOD 97-10 remainder, letters read as A=10 .. Z=35."""
+    return int("".join(str(int(ch, 36)) for ch in text)) % 97
+
+
 def validate_iban(iban: str) -> bool:
     """ISO 7064 MOD 97-10, the actual IBAN check-digit algorithm.
 
@@ -104,17 +109,12 @@ def validate_iban(iban: str) -> bool:
     if expected_len is not None and len(iban) != expected_len:
         return False
 
-    rearranged = iban[4:] + iban[:4]
-    try:
-        numeric = "".join(str(int(ch, 36)) for ch in rearranged)
-    except ValueError:
-        return False
-    return int(numeric) % 97 == 1
+    return _mod_97(iban[4:] + iban[:4]) == 1
 
 
 def _de_vat_checksum(digits: str) -> bool:
     """German USt-IdNr: ISO 7064 MOD 11-10 over 9 digits + 1 check digit."""
-    if len(digits) != 9:
+    if not re.fullmatch(r"\d{9}", digits):
         return False
     product = 10
     for d in digits[:-1]:
@@ -139,6 +139,9 @@ def _nl_vat_checksum(body: str) -> bool:
     accepted only the nine digits and so rejected every real Dutch VAT
     number it was shown, including the valid one printed on the invoice
     that exposed this.
+
+    Sole traders got new numbers in 2020 that hide the citizen number the
+    old check was built on; those satisfy mod 97-10 over the whole number.
     """
     match = _NL_VAT_RE.match(body)
     digits = match.group(1) if match else body
@@ -148,12 +151,13 @@ def _nl_vat_checksum(body: str) -> bool:
     check = total % 11
     if check == 10:
         check = 0
-    return check == int(digits[8])
+    return check == int(digits[8]) or (match is not None and _mod_97("NL" + body) == 1)
 
 
 def _gb_vat_checksum(digits: str) -> bool:
-    """UK VAT: 9 digits, weights 8..2 on the first 7, standard + 55-offset ranges."""
-    if len(digits) != 9:
+    """UK VAT: 9 digits, weights 8..2 on the first 7, standard + 55-offset ranges.
+    A 12-digit number is the 9-digit one plus a branch, which has no check."""
+    if not re.fullmatch(r"\d{9}(?:\d{3})?", digits):
         return False
     weights = range(8, 1, -1)
     total = sum(int(d) * w for d, w in zip(digits[:7], weights))
@@ -359,6 +363,14 @@ _VAT_CHECKERS = {
     "IE": _ie_vat_checksum,
     "FI": _fi_vat_checksum,
 }
+# Valid formats the country's checker above does not cover: UK government
+# departments and health authorities, French keys with letters, pre-2013
+# Irish numbers. Unknown, not wrong.
+_VAT_UNCHECKED = {
+    "GB": r"(?:GD|HA)\d{3}",
+    "FR": r"(?=\d?[A-Z])[0-9A-HJ-NP-Z]{2}\d{9}",
+    "IE": r"\d[A-Z]\d{5}[A-W]",
+}
 _VAT_RE = re.compile(r"^(CHE|[A-Z]{2})([0-9A-Z]{2,14})$")
 
 
@@ -406,6 +418,9 @@ def validate_vat(vat: str) -> bool | None:
         return False
 
     country, body = match.groups()
+    unchecked = _VAT_UNCHECKED.get(country)
+    if unchecked is not None and re.fullmatch(unchecked, body):
+        return None
     checker = _VAT_CHECKERS.get(country)
     if checker is not None:
         return checker(body)

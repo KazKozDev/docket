@@ -3,8 +3,10 @@
 import xml.etree.ElementTree as ET
 from datetime import date
 
+import pytest
+
 from docket.catalog import BankStatement, BankStatementTransaction, Invoice, LineItem
-from docket.export import export_document, export_to_facturae_xml
+from docket.export import ExportError, export_document, export_to_facturae_xml
 from tests.factories import flat_invoice
 
 
@@ -164,3 +166,81 @@ def test_cii_writes_no_region_without_a_country():
     xml = export_document(invoice, "factur-x-basic").content
 
     assert "CountrySubDivisionName" not in xml
+
+
+# ---- unit price precision, and nothing invented in Facturae --------------------------------
+
+
+def test_a_unit_price_keeps_its_decimals():
+    invoice = exportable_invoice().model_copy(update={
+        "line_items": [LineItem(description="Screws", quantity=12000, unit_price=0.125, total=1500.0)]})
+    for name, tag in (("ubl", "PriceAmount"), ("factur-x-en16931", "ChargeAmount")):
+        root = ET.fromstring(export_document(invoice, name).content)
+        assert [e.text for e in root.iter() if e.tag.endswith("}" + tag)] == ["0.125"]
+
+
+def _facturae_texts(invoice: Invoice) -> dict[str, list[str]]:
+    texts: dict[str, list[str]] = {}
+    for element in ET.fromstring(export_to_facturae_xml(invoice)).iter():
+        if element.text and element.text.strip():
+            texts.setdefault(element.tag.split("}")[1], []).append(element.text)
+    return texts
+
+
+def test_facturae_leaves_out_what_the_invoice_does_not_state():
+    data = sample_invoice().model_dump()
+    data["seller"].update(address=None, tax_ids=[])
+    data["buyer"].update(address=None, tax_ids=[])
+    texts = _facturae_texts(Invoice.model_validate(data))
+    for tag in ("PostCode", "Town", "Province", "TaxIdentificationNumber", "Address"):
+        assert tag not in texts
+
+
+def test_facturae_uses_the_stated_address():
+    data = sample_invoice().model_dump()
+    data["seller"]["address"] = {"street": "Calle Mayor 1", "postal_code": "46001", "city": "Valencia",
+                                 "region": "Valencia", "country_code": "ES"}
+    texts = _facturae_texts(Invoice.model_validate(data))
+    assert (texts["PostCode"], texts["Town"]) == (["46001"], ["Valencia"])
+
+
+def test_facturae_derives_the_vat_rate_from_the_amounts():
+    data = sample_invoice().model_dump()
+    data.update(tax_rate_percent=None, tax_amount=150.0, discount_amount=0.0, total_amount=1650.0)
+    assert _facturae_texts(Invoice.model_validate(data))["TaxRate"] == ["10.00"]
+
+
+def test_facturae_refuses_a_party_outside_spain():
+    data = sample_invoice().model_dump()
+    data["buyer"]["address"] = {"street": "Speicherstraße 8", "city": "Bremen", "country_code": "DE"}
+    with pytest.raises(ExportError, match="outside Spain"):
+        export_document(Invoice.model_validate(data), "facturae")
+
+
+def test_facturae_totals_add_up_with_a_discount_and_shipping():
+    data = sample_invoice().model_dump()
+    data.update(shipping_amount=20.0, total_amount=1785.0)
+    texts = _facturae_texts(Invoice.model_validate(data))
+    assert texts["TotalGeneralDiscounts"] == ["50.00"]
+    assert texts["TotalGeneralSurcharges"] == ["20.00"]
+    assert texts["TotalGrossAmountBeforeTaxes"] == ["1470.00"]  # 1500 - 50 + 20
+    assert texts["InvoiceTotal"] == ["1785.00"]  # 1470 + 315
+
+
+def test_facturae_keeps_the_decimals_of_price_and_quantity():
+    invoice = exportable_invoice().model_copy(update={
+        "line_items": [LineItem(description="Cable", quantity=1000.125, unit_price=1.4998, total=1500.0)]})
+    texts = _facturae_texts(invoice)
+    assert (texts["Quantity"], texts["UnitPriceWithoutTax"]) == (["1000.125"], ["1.4998"])
+
+
+def test_facturae_taxes_the_discounted_amount_when_the_tax_was_computed_on_it():
+    data = sample_invoice().model_dump()
+    data.update(tax_amount=304.5, total_amount=1754.5)  # 21 % of 1500 - 50
+    root = ET.fromstring(export_to_facturae_xml(Invoice.model_validate(data)))
+    assert next(e for e in root.iter() if e.tag.endswith("}TaxableBase"))[0].text == "1450.00"
+
+
+def test_facturae_refuses_an_invoice_without_lines():
+    with pytest.raises(ExportError, match="no line items"):
+        export_document(sample_invoice().model_copy(update={"line_items": []}), "facturae")

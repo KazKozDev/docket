@@ -90,6 +90,18 @@ def classify_rules(text: str) -> ClassificationResult | None:
     return None
 
 
+def _confidence(value: object) -> float:
+    """The model's stated confidence, or 0.0 when it isn't a number from 0 to
+    1. The answer is untrusted; zero sends the document to review."""
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return 0.0
+    try:
+        number = float(value)
+    except ValueError:
+        return 0.0
+    return number if 0.0 <= number <= 1.0 else 0.0
+
+
 def classify_llm(text: str) -> ClassificationResult:
     """Tier 3: the expensive fallback. Always returns a result — "unknown"
     with low confidence is a valid answer, not a failure.
@@ -101,14 +113,12 @@ def classify_llm(text: str) -> ClassificationResult:
     if len(results) == 1:
         result = results[0]
         doc_type = catalog.parse_type(result.get("doc_type"))
-        confidence = float(result.get("confidence", 0.0))
+        confidence = _confidence(result.get("confidence"))
     else:
         votes: dict[str, float] = {}
         for result in results:
             candidate = catalog.parse_type(result.get("doc_type"))
-            votes[candidate] = votes.get(candidate, 0.0) + float(
-                result.get("confidence", 0.0)
-            )
+            votes[candidate] = votes.get(candidate, 0.0) + _confidence(result.get("confidence"))
         doc_type = max(votes, key=votes.__getitem__)
         total = sum(votes.values())
         confidence = votes[doc_type] / total if total else 0.0

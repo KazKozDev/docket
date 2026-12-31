@@ -23,6 +23,7 @@ from uuid import uuid4
 from pydantic import BaseModel, Field
 
 from . import config
+from .batch import read_results
 from .result import DocumentResult
 
 _LOCK = threading.RLock()
@@ -189,18 +190,7 @@ def document_paths(job: Job) -> list[Path]:
 def results(job: Job) -> Iterator[tuple[JobDocument, DocumentResult]]:
     """Finished results in document order, each with its upload record.
     The result's `source` is the caller's filename, not the storage path."""
-    path = results_path(job.job_id)
-    if not path.exists():
-        return
-    by_stored: dict[str, DocumentResult] = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        try:
-            result = DocumentResult.model_validate_json(line)
-        except ValueError:
-            continue
-        by_stored[Path(result.source).name] = result
+    by_stored = {Path(result.source).name: result for result in read_results(results_path(job.job_id))}
     for document in job.documents:
         stored = by_stored.get(document.stored_as)
         if stored is not None:

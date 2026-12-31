@@ -211,16 +211,27 @@ def _revalidate(row: Any, corrections: dict | None) -> list[dict]:
     from . import catalog
     from .validate import validate
     saved = DocumentResult.model_validate(row["result"])
+    data = _merge(saved.extracted or {}, corrections or {})
     spec = catalog.get_schema(saved.schema_id, saved.schema_version) if saved.schema_id else None
+    if spec is None and saved.schema_id and saved.schema_version:
+        # Queued before an upgrade: check it under the schema registered now.
+        spec = catalog.get_schema(saved.schema_id)
+        if spec is not None:
+            try:
+                data = catalog.migrate(saved.schema_id, data, saved.schema_version, spec.version)
+            except catalog.SchemaError as exc:
+                raise ReviewValidationError(str(exc)) from exc
     if spec is None:
         raise ReviewValidationError(f"schema {saved.schema_id!r} is not available")
     try:
-        document = spec.model.model_validate(_merge(saved.extracted or {}, corrections or {}))
+        document = spec.model.model_validate(data)
     except ValidationError as exc:
         issues = [{"field": ".".join(map(str, e["loc"])), "message": e["msg"], "severity": "error"} for e in exc.errors()]
         raise ReviewValidationError("corrections do not match the document schema", issues) from exc
-    pages = [page.text for page in saved.layout.pages] if saved.layout else None
-    return [i.model_dump(mode="json") for i in validate(document, pages=pages, spec=spec)]
+    # Without the page text: citation checks ask whether the model read a value
+    # off the page, and stored data no longer carries citations. The reviewer
+    # has the page open; arithmetic, dates and check digits still apply.
+    return [i.model_dump(mode="json") for i in validate(document, spec=spec)]
 
 
 def update(document_id: str, *, status: str, corrections: dict | None = None, actor: str = "reviewer",

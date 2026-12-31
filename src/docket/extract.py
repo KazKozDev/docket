@@ -192,7 +192,11 @@ def extract_pages(
                 ),
                 schema=schema,
             )
-        except Exception:  # noqa: BLE001 — one failed chunk must not lose the others
+        except Exception as exc:  # noqa: BLE001 — one failed chunk must not lose the others
+            log.warning(
+                "extraction of one chunk failed",
+                extra={"chunk": attempts, "chunks": len(chunks), "error_type": type(exc).__name__},
+            )
             candidate = {"_chunk_error": True}
         candidates.append({"candidate": candidate, "source": chunk})
 

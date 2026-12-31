@@ -296,3 +296,14 @@ def test_an_invoice_with_payment_terms_is_still_decided_by_the_rules():
     text = "FACTURA N.º A-2026/045\nCliente: Hansa Logistik AG\nVencimiento: 15/10/2026\nTotal a pagar 1.815,00 €"
     result = classify_rules(text)
     assert result is not None and result.doc_type == "invoice"
+
+
+@pytest.mark.parametrize("confidence", [None, "high", 85, -1, float("nan"), [0.9]])
+def test_an_unusable_llm_confidence_counts_as_none(monkeypatch, confidence):
+    """The model's confidence is untrusted input: it must not crash the
+    document, nor pass for certainty."""
+    monkeypatch.setattr(
+        classify_module, "chat_json", lambda *a, **k: {"doc_type": "invoice", "confidence": confidence}
+    )
+    result = classify_module.classify_llm("some text")
+    assert (result.doc_type, result.confidence) == ("invoice", 0.0)

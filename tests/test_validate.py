@@ -1,5 +1,7 @@
 from datetime import date
 
+import pytest
+
 from docket.catalog import (
     BankStatement,
     BankStatementTransaction,
@@ -1479,3 +1481,25 @@ def test_a_misread_merchant_name_goes_to_review():
     assert any(i.field == "merchant_name" and i.severity == "error" for i in issues)
     assert not [i for i in validate(_eu_receipt(merchant_name="Metallbau Leipzig GmbH & Co. KG"))
                 if i.field == "merchant_name" and i.severity == "error"]
+
+
+def test_date_range_check_works_on_a_leap_day():
+    from docket.validate import _check_date_range
+
+    leap_day = date(2028, 2, 29)
+    assert _check_date_range("issue_date", leap_day, max_years_ahead=1, today=leap_day) == []
+    assert _check_date_range("issue_date", date(2029, 3, 1), max_years_ahead=1, today=leap_day)
+
+
+@pytest.mark.parametrize("quote", ["Итого к оплате: 100,00", "Σύνολο: 100,00"])
+def test_cyrillic_and_greek_quotes_are_found_on_the_page(quote):
+    from docket.validate import _appears_in, _normalize
+
+    assert _appears_in(quote.split(":")[0], _normalize(quote))
+
+
+def test_different_companies_without_latin_letters_are_not_one_entity():
+    for supplier, buyer in (("ООО Ромашка", "ЗАО Лютик"), ("株式会社東京", "大阪商事")):
+        po = flat_po(po_number="PO-1", po_date=date(2026, 1, 1), vendor_name=supplier, customer_name=buyer,
+                     currency="EUR", subtotal=10.0, total_amount=10.0)
+        assert not [i for i in validate(po) if "same entity" in i.message]

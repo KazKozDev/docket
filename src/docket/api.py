@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import asyncio
 import io
+import secrets
 from collections.abc import Iterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -55,12 +56,14 @@ from .job_store import Job, JobOptions
 from .logging_setup import configure, get_logger
 from .ocr import SUPPORTED_SUFFIXES, list_ocr_backends
 from .options import OcrOptions, ProcessOptions, resolve
-from .pdf import page_count
+from .pdf import page_count, render_page
 from .pipeline import process_document
 from .result import DocumentResult, DocumentStatus
 
 configure()
 log = get_logger()
+
+_REVIEW_PAGE_DPI = 130  # readable on screen without shipping a print-size PNG
 
 
 class ApiError(Exception):
@@ -161,8 +164,10 @@ def require_api_key(
 ) -> None:
     if config.API_KEY is None:
         return
-    bearer = authorization.removeprefix("Bearer ") if authorization else None
-    if x_api_key != config.API_KEY and bearer != config.API_KEY:
+    expected = config.API_KEY.encode()
+    offered = (x_api_key, authorization.removeprefix("Bearer ") if authorization else None)
+    # Constant time, so a wrong key does not reveal how much of it was right.
+    if not any(key is not None and secrets.compare_digest(key.encode(), expected) for key in offered):
         raise ApiError(401, "unauthorized", "missing or invalid API key")
 
 
@@ -191,7 +196,7 @@ async def _stage(file: UploadFile, budget: list[int]) -> Path:
             raise ApiError(400, "empty_file", f"{file.filename!r} is empty")
         if suffix == ".pdf":
             try:
-                pages = page_count(path)
+                pages = await run_in_threadpool(page_count, path)
             except Exception as exc:
                 raise ApiError(400, "unreadable_pdf", f"{file.filename!r} is not a readable PDF") from exc
             if pages > config.MAX_PDF_PAGES:
@@ -301,8 +306,9 @@ async def _run_job(job_id: str) -> Job:
             job = job_store.update(job_id, status="failed", error=f"{type(exc).__name__}: {exc}")
         else:
             job = job_store.update(job_id, status="completed")
-        finally:
-            job_store.remove_uploads(job_id)
+        # Not in a `finally`: a shutdown cancels this task with the job still
+        # unfinished, and the restart resumes it from these files.
+        job_store.remove_uploads(job_id)
         return job
 
 
@@ -579,19 +585,16 @@ def get_review_page(document_id: str, page: int) -> Response:
     if record is None or not record.get("original_path"):
         raise ApiError(404, "original_not_found", "preserved original not found")
     path = Path(record["original_path"])
+    if not path.is_file():
+        raise ApiError(404, "original_not_found", "preserved original not found")
     if path.suffix.lower() != ".pdf":
         if page != 1:
             raise ApiError(404, "page_not_found", "page not found")
         return FileResponse(path)
-    import pypdfium2 as pdfium
-
-    document = pdfium.PdfDocument(path)
-    if page < 1 or page > len(document):
+    if not 1 <= page <= page_count(path):
         raise ApiError(404, "page_not_found", "page not found")
-    image = document[page - 1].render(scale=1.8).to_pil()
-    from io import BytesIO
-    output = BytesIO()
-    image.save(output, format="PNG")
+    output = io.BytesIO()
+    render_page(path, page - 1, _REVIEW_PAGE_DPI).save(output, format="PNG")
     return Response(output.getvalue(), media_type="image/png")
 
 

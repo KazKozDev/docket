@@ -22,7 +22,7 @@ from docket import (
     process_batch,
 )
 from docket import extract as extract_module
-from docket.batch import iter_batch, iter_sources
+from docket.batch import Checkpoint, iter_batch, iter_sources
 from docket.export import tabular
 from docket.options import OcrOptions
 from docket.result import DocumentStatus
@@ -393,3 +393,28 @@ def test_cli_batch_resumes_from_checkpoint(invoices, tmp_path, quiet_env, monkey
     assert _cli("batch", str(tmp_path / "in"), "--format", "jsonl", "--output", str(out)) == 0
     assert calls == []  # everything came from the checkpoint
     assert len(out.read_text().splitlines()) == 3
+
+
+# ---- checkpoint integrity ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("separator", ["\u2028", "\u2029", "\x85"])
+def test_checkpoint_survives_unicode_line_separators(tmp_path, separator):
+    """JSON leaves these unescaped; only a newline ends a JSON Lines record."""
+    path = tmp_path / "cp.jsonl"
+    Checkpoint(path).record(make_result(source="a.txt", extracted={"note": f"one{separator}two"}))
+    assert list(Checkpoint(path)._done) == ["a.txt"]
+
+
+def test_a_result_recorded_after_a_truncated_line_is_not_lost(tmp_path):
+    path = tmp_path / "cp.jsonl"
+    path.write_text('{"source": "cut sho', encoding="utf-8")
+    Checkpoint(path).record(make_result(source="b.txt"))
+    assert list(Checkpoint(path)._done) == ["b.txt"]
+
+
+def test_a_line_cut_inside_a_character_costs_only_that_line(tmp_path):
+    path = tmp_path / "cp.jsonl"
+    Checkpoint(path).record(make_result(source="a.txt"))
+    path.write_bytes(path.read_bytes() + b'{"source": "M' + "ü".encode()[:1])
+    assert list(Checkpoint(path)._done) == ["a.txt"]

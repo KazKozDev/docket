@@ -170,3 +170,27 @@ def test_failed_document_reports_its_error():
         error=DocumentError(code="no_text", stage="acquire", message="nothing readable"),
     )
     assert review_reasons.reasons_for(result) == ["acquire failed: nothing readable"]
+
+
+def test_a_clean_result_with_page_text_can_be_approved(tmp_path):
+    """Stored results keep citations in `field_sources`, not in the data. A
+    person's approval must not be refused for want of them."""
+    db = f"sqlite:///{tmp_path / 'r.db'}"
+    result = _result(layout=acquisition([words_page("INVOICE INV-1")]).layout)
+    document_id = review_queue.enqueue(result, ["check"], database_url=db, documents_dir=tmp_path / "docs")
+    claimed = review_queue.claim(document_id, actor="ann", database_url=db)
+    record = review_queue.update(document_id, status="approved", actor="ann",
+                                 lock_token=claimed["lock_token"], database_url=db)
+    assert record["status"] == "approved"
+
+
+def test_a_task_stored_under_an_older_schema_version_can_be_approved(tmp_path):
+    db = f"sqlite:///{tmp_path / 'r.db'}"
+    stored = Path(__file__).resolve().parent.parent / "eval/results/golden_results/receipt_scan.png.result.json"
+    result = DocumentResult.model_validate_json(stored.read_text(encoding="utf-8")).model_copy(
+        update={"schema_version": "1.2"})
+    document_id = review_queue.enqueue(result, ["check"], database_url=db, documents_dir=tmp_path / "docs")
+    claimed = review_queue.claim(document_id, actor="ann", database_url=db)
+    record = review_queue.update(document_id, status="approved", actor="ann",
+                                 lock_token=claimed["lock_token"], database_url=db)
+    assert record["status"] == "approved"

@@ -148,22 +148,37 @@ def iter_sources(sources: SourceSpec, *, glob: str | None = None, recursive: boo
 # ---- checkpoint ---------------------------------------------------------------
 
 
+def read_results(path: Path) -> Iterator[DocumentResult]:
+    """Finished results in a JSON Lines file, skipping a line cut short by a
+    crash or still being written. Split as bytes, on newlines only: str's
+    `splitlines()` also breaks at U+2028 and U+0085, which JSON leaves
+    unescaped, and a line cut inside a character must not spoil the file."""
+    if not path.exists():
+        return
+    for line in path.read_bytes().split(b"\n"):
+        if not line.strip():
+            continue
+        try:
+            yield DocumentResult.model_validate_json(line)
+        except ValueError:
+            log.warning("skipped an unreadable result line", extra={"file": path.name})
+
+
+def _ends_mid_line(path: Path) -> bool:
+    if not path.exists() or path.stat().st_size == 0:
+        return False
+    with path.open("rb") as handle:
+        handle.seek(-1, os.SEEK_END)
+        return handle.read(1) != b"\n"
+
+
 class Checkpoint:
     """Append-only JSON Lines of finished results, keyed by source."""
 
     def __init__(self, path: Path):
         self.path = Path(path)
         self._lock = threading.Lock()
-        self._done: dict[str, DocumentResult] = {}
-        if self.path.exists():
-            for line in self.path.read_text(encoding="utf-8").splitlines():
-                if not line.strip():
-                    continue
-                try:
-                    result = DocumentResult.model_validate_json(line)
-                except ValueError:
-                    continue  # a line cut short by a crash
-                self._done[result.source] = result
+        self._done: dict[str, DocumentResult] = {r.source: r for r in read_results(self.path)}
 
     def reusable(self, path: Path) -> DocumentResult | None:
         """The recorded result for this source, if the file is unchanged."""
@@ -178,8 +193,10 @@ class Checkpoint:
     def record(self, result: DocumentResult) -> None:
         with self._lock:
             self.path.parent.mkdir(parents=True, exist_ok=True)
+            # After a crash mid-write, start a new line instead of joining the cut one.
+            start = "\n" if _ends_mid_line(self.path) else ""
             with self.path.open("a", encoding="utf-8") as handle:
-                handle.write(result.model_dump_json() + "\n")
+                handle.write(start + result.model_dump_json() + "\n")
 
 
 # ---- running ------------------------------------------------------------------

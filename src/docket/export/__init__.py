@@ -175,11 +175,11 @@ def export_document(
                     f"not exporting {type(document).__name__}: "
                     + "; ".join(dict.fromkeys(f"{i.field}: {i.message}" for i in errors))
                 )
+    if options.validate_einvoice and exporter.einvoice_profile is None:
+        raise ExportError(f"{exporter.name} is not an e-invoice format; there are no official rules to validate it against")
     content = exporter(document)
     validation = None
     if options.validate_einvoice:
-        if exporter.einvoice_profile is None:
-            raise ExportError(f"{exporter.name} is not an e-invoice format; there are no official rules to validate it against")
         from ..einvoice.validator import (
             EInvoiceValidationOptions,
             Profile,

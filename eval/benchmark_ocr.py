@@ -202,7 +202,7 @@ def _load_checkpoint(checkpoint: Path | None, name: str) -> dict[str, dict]:
     if checkpoint is None or not checkpoint.exists():
         return {}
     done = {}
-    for line in checkpoint.read_text(encoding="utf-8").splitlines():
+    for line in checkpoint.read_text(encoding="utf-8").split("\n"):
         if line.strip():
             row = json.loads(line)
             if row.pop("_config", None) == name:

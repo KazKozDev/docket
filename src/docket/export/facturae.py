@@ -2,19 +2,32 @@
 
 Not validated against the official Facturae XSD or signed (XAdES); the
 EN 16931 formats live in en16931.py and are validated by docket.einvoice.
+What the invoice doesn't state — a tax number, a postcode, a town — is left
+out rather than filled in, though the XSD requires it: complete it before
+submitting to FACe.
 """
 
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
+from decimal import Decimal
 
+from ..catalog.common import Party
 from ..catalog.models import Invoice
 from ._parties import address_line, iban, tax_number, vat_number
+from .en16931 import EN16931Error, _fmt_price, _qty, implied_rate, money
 
 # Facturae 3.2.2 Namespaces
 FACTURAE_NS = "http://www.facturae.es/Facturae/2014/v3.2.2/Facturae"
 XMLDSIG_NS = "http://www.w3.org/2000/09/xmldsig#"
 
+
+def _taxable_base(invoice: Invoice, before_taxes: Decimal, rate: Decimal) -> Decimal:
+    """The amount the stated tax was computed on: after discount and shipping
+    when that reproduces the tax, else the plain subtotal."""
+    if money(before_taxes * rate / 100) == money(invoice.tax_amount):
+        return before_taxes
+    return money(invoice.subtotal)
 
 
 def export_to_facturae_xml(invoice: Invoice) -> str:
@@ -26,6 +39,8 @@ def export_to_facturae_xml(invoice: Invoice) -> str:
     Returns:
         Formatted Facturae 3.2.2 XML string.
     """
+    if not invoice.line_items:
+        raise EN16931Error("the invoice has no line items, and Facturae requires at least one")
     ET.register_namespace("fe", FACTURAE_NS)
     ET.register_namespace("ds", XMLDSIG_NS)
 
@@ -57,35 +72,34 @@ def export_to_facturae_xml(invoice: Invoice) -> str:
     # Parties
     parties = fe(root, "Parties")
 
-    # SellerParty
-    seller = fe(parties, "SellerParty")
-    tax_id_s = fe(seller, "TaxIdentification")
-    fe(tax_id_s, "PersonTypeCode", "J")  # Legal Entity
-    fe(tax_id_s, "ResidenceTypeCode", "R")  # Resident
-    fe(tax_id_s, "TaxIdentificationNumber", vat_number(invoice.seller) or "ES000000000")
-    legal_s = fe(seller, "LegalEntity")
-    fe(legal_s, "CorporateName", invoice.seller.name)
-    addr_s = fe(legal_s, "AddressInSpain")
-    fe(addr_s, "Address", address_line(invoice.seller.address) or "Spain")
-    fe(addr_s, "PostCode", "28001")
-    fe(addr_s, "Town", "Madrid")
-    fe(addr_s, "Province", "Madrid")
-    fe(addr_s, "CountryCode", "ESP")
+    def party(tag: str, stated: Party, number: str | None) -> None:
+        if stated.address and stated.address.country_code not in (None, "ES"):
+            # Would need OverseasAddress and another residence type.
+            raise EN16931Error(f"{stated.name!r} is outside Spain; this export only covers Spanish parties")
+        node = fe(parties, tag)
+        tax_id = fe(node, "TaxIdentification")
+        fe(tax_id, "PersonTypeCode", "J")  # Legal Entity
+        fe(tax_id, "ResidenceTypeCode", "R")  # Resident
+        if number:
+            fe(tax_id, "TaxIdentificationNumber", number)
+        legal = fe(node, "LegalEntity")
+        fe(legal, "CorporateName", stated.name)
+        address = stated.address
+        if address is None:
+            return
+        block = fe(legal, "AddressInSpain")
+        for name, value in (
+            ("Address", address.street or address_line(address)),
+            ("PostCode", address.postal_code),
+            ("Town", address.city),
+            ("Province", address.region),
+            ("CountryCode", "ESP" if address.country_code == "ES" else None),
+        ):
+            if value:
+                fe(block, name, value)
 
-    # BuyerParty
-    buyer = fe(parties, "BuyerParty")
-    tax_id_b = fe(buyer, "TaxIdentification")
-    fe(tax_id_b, "PersonTypeCode", "J")
-    fe(tax_id_b, "ResidenceTypeCode", "R")
-    fe(tax_id_b, "TaxIdentificationNumber", tax_number(invoice.buyer) or "ES000000000")
-    legal_b = fe(buyer, "LegalEntity")
-    fe(legal_b, "CorporateName", invoice.buyer.name)
-    addr_b = fe(legal_b, "AddressInSpain")
-    fe(addr_b, "Address", address_line(invoice.buyer.address) or "Spain")
-    fe(addr_b, "PostCode", "08001")
-    fe(addr_b, "Town", "Barcelona")
-    fe(addr_b, "Province", "Barcelona")
-    fe(addr_b, "CountryCode", "ESP")
+    party("SellerParty", invoice.seller, vat_number(invoice.seller))
+    party("BuyerParty", invoice.buyer, tax_number(invoice.buyer))
 
     # Invoices
     invoices = fe(root, "Invoices")
@@ -105,10 +119,13 @@ def export_to_facturae_xml(invoice: Invoice) -> str:
     taxes_out = fe(inv, "TaxesOutputs")
     tax_elem = fe(taxes_out, "Tax")
     fe(tax_elem, "TaxTypeCode", "01")  # IVA
-    rate = invoice.tax_rate_percent if invoice.tax_rate_percent is not None else 21.0
+    rate = implied_rate(invoice)
+    if rate is None:
+        raise EN16931Error("the invoice states no VAT rate and none follows from its amounts")
+    before_taxes = money(invoice.subtotal) - money(invoice.discount_amount) + money(invoice.shipping_amount)
     fe(tax_elem, "TaxRate", f"{rate:.2f}")
     taxable_base = fe(tax_elem, "TaxableBase")
-    fe(taxable_base, "TotalAmount", f"{invoice.subtotal:.2f}")
+    fe(taxable_base, "TotalAmount", f"{_taxable_base(invoice, before_taxes, rate):.2f}")
     tax_amt = fe(tax_elem, "TaxAmount")
     fe(tax_amt, "TotalAmount", f"{invoice.tax_amount:.2f}")
 
@@ -117,7 +134,9 @@ def export_to_facturae_xml(invoice: Invoice) -> str:
     fe(inv_totals, "TotalGrossAmount", f"{invoice.subtotal:.2f}")
     if invoice.discount_amount > 0:
         fe(inv_totals, "TotalGeneralDiscounts", f"{invoice.discount_amount:.2f}")
-    fe(inv_totals, "TotalGrossAmountBeforeTaxes", f"{invoice.subtotal:.2f}")
+    if invoice.shipping_amount > 0:
+        fe(inv_totals, "TotalGeneralSurcharges", f"{invoice.shipping_amount:.2f}")
+    fe(inv_totals, "TotalGrossAmountBeforeTaxes", f"{before_taxes:.2f}")
     fe(inv_totals, "TotalTaxOutputs", f"{invoice.tax_amount:.2f}")
     fe(inv_totals, "TotalTaxesWithheld", "0.00")
     fe(inv_totals, "InvoiceTotal", f"{invoice.total_amount:.2f}")
@@ -126,22 +145,13 @@ def export_to_facturae_xml(invoice: Invoice) -> str:
 
     # Items
     items_elem = fe(inv, "Items")
-    items_to_render = invoice.line_items or []
-    if not items_to_render:
+    for item in invoice.line_items:
         line = fe(items_elem, "InvoiceLine")
-        fe(line, "ItemDescription", "Servicios de factura")
-        fe(line, "Quantity", "1.00")
-        fe(line, "UnitPriceWithoutTax", f"{invoice.subtotal:.2f}")
-        fe(line, "TotalCost", f"{invoice.subtotal:.2f}")
-        fe(line, "GrossAmount", f"{invoice.subtotal:.2f}")
-    else:
-        for itm in items_to_render:
-            line = fe(items_elem, "InvoiceLine")
-            fe(line, "ItemDescription", itm.description)
-            fe(line, "Quantity", f"{itm.quantity:.2f}")
-            fe(line, "UnitPriceWithoutTax", f"{itm.unit_price:.2f}")
-            fe(line, "TotalCost", f"{itm.total:.2f}")
-            fe(line, "GrossAmount", f"{itm.total:.2f}")
+        fe(line, "ItemDescription", item.description)
+        fe(line, "Quantity", _qty(item.quantity))
+        fe(line, "UnitPriceWithoutTax", _fmt_price(Decimal(str(item.unit_price))))
+        fe(line, "TotalCost", f"{item.total:.2f}")
+        fe(line, "GrossAmount", f"{item.total:.2f}")
 
     # PaymentDetails
     if iban(invoice):

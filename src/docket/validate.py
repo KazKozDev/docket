@@ -54,13 +54,20 @@ def _isclose(a: float, b: float, tol: float = _AMOUNT_TOLERANCE) -> bool:
 _EARLIEST_PLAUSIBLE = date(1990, 1, 1)
 
 
+def _years_after(day: date, years: int) -> date:
+    try:
+        return day.replace(year=day.year + years)
+    except ValueError:  # 29 February, and that year has none
+        return day.replace(year=day.year + years, day=28)
+
+
 def _check_date_range(
     field: str, value: date | None, *, max_years_ahead: int, today: date | None = None
 ) -> list[ValidationIssue]:
     if value is None:
         return []
     today = today or date.today()
-    latest = today.replace(year=today.year + max_years_ahead)
+    latest = _years_after(today, max_years_ahead)
 
     if value < _EARLIEST_PLAUSIBLE:
         return [
@@ -856,7 +863,7 @@ def validate_billing(inv, ctx: ValidationContext) -> list[ValidationIssue]:
                 )
             )
 
-    if _core_name(inv.seller.name) and _core_name(inv.seller.name) == _core_name(inv.buyer.name):
+    if _same_entity(inv.seller.name, inv.buyer.name):
         issues.append(
             ValidationIssue(
                 field="buyer.name",
@@ -1232,13 +1239,24 @@ def _core_name(name: str) -> str:
     return " ".join(tokens)
 
 
+_NOT_ALNUM_RE = re.compile(r"[^a-z0-9\u0370-\u03ff\u0400-\u052f]+")
+
+
+def _same_entity(a: str, b: str) -> bool:
+    """One company under both names. Names with nothing left to compare (a
+    script _normalize drops) are not evidence of anything."""
+    core = _core_name(a)
+    return bool(core) and core == _core_name(b)
+
+
 def _normalize(text: str) -> str:
     """Collapse to lowercase alphanumerics so that "Acme Corp." and
     "ACME  Corp" compare equal. Punctuation and spacing are exactly what a
     model rewrites without changing meaning, so they can't be part of the
-    comparison.
+    comparison. Greek and Cyrillic letters count as letters; accented Latin
+    ones don't, since OCR drops and swaps accents.
     """
-    return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+    return _NOT_ALNUM_RE.sub(" ", text.lower()).strip()
 
 
 def _date_renderings(d: date) -> list[str]:
@@ -1686,7 +1704,7 @@ def validate_purchase_order(po: PurchaseOrder, ctx: ValidationContext) -> list[V
     if not po.buyer.name.strip():
         issues.append(ValidationIssue(field="buyer.name", message="empty buyer name"))
 
-    if _core_name(po.supplier.name) == _core_name(po.buyer.name):
+    if _same_entity(po.supplier.name, po.buyer.name):
         issues.append(
             ValidationIssue(
                 field="buyer.name",
@@ -1873,7 +1891,7 @@ def validate_waybill(wb: Waybill, ctx: ValidationContext) -> list[ValidationIssu
             )
         )
 
-    if _core_name(wb.shipper_name) == _core_name(wb.consignee_name):
+    if _same_entity(wb.shipper_name, wb.consignee_name):
         issues.append(
             ValidationIssue(
                 field="consignee_name",

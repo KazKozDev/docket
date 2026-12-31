@@ -289,17 +289,20 @@ def _read(source: str | Path | bytes) -> tuple[bytes, str | None]:
         return data, None
     import pypdfium2 as pdfium
 
-    try:
-        pdf = pdfium.PdfDocument(data)
-    except pdfium.PdfiumError as exc:
-        raise ValueError(f"unreadable PDF: {exc}") from exc
-    try:
-        found = {}
-        for i in range(pdf.count_attachments()):
-            attachment = pdf.get_attachment(i)
-            found[attachment.get_name().lower()] = bytes(attachment.get_data())
-    finally:
-        pdf.close()
+    from ..pdf import PDFIUM_LOCK
+
+    with PDFIUM_LOCK:
+        try:
+            pdf = pdfium.PdfDocument(data)
+        except pdfium.PdfiumError as exc:
+            raise ValueError(f"unreadable PDF: {exc}") from exc
+        try:
+            found = {}
+            for i in range(pdf.count_attachments()):
+                attachment = pdf.get_attachment(i)
+                found[attachment.get_name().lower()] = bytes(attachment.get_data())
+        finally:
+            pdf.close()
     for name in _ATTACHMENT_NAMES:
         if name in found:
             return found[name], "pdf"

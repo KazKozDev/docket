@@ -251,3 +251,25 @@ def test_pt_be_dk_lu_vat_checksums():
     assert checksums.validate_vat("DK13585627") is False
     assert checksums.validate_vat("LU15027442") is True
     assert checksums.validate_vat("LU15027443") is False
+
+
+def test_a_gb_branch_number_is_checked_on_its_first_nine_digits():
+    assert validate_vat("GB980780684001") is True
+    assert validate_vat("GB980780685001") is False
+
+
+@pytest.mark.parametrize("value", ["GBGD001", "GBHA599", "FRK7399859412", "IE8Z49289F"])
+def test_a_valid_format_without_an_implemented_checksum_is_unknown(value):
+    assert validate_vat(value) is None
+
+
+def test_a_dutch_sole_trader_number_passes_by_mod_97():
+    """Since 2020 the Dutch btw-id of a sole trader is not derived from the
+    BSN: it only satisfies mod 97-10 over the whole number."""
+    assert validate_vat("NL002455799B11") is True
+    assert validate_vat("NL002455799B12") is False
+
+
+@pytest.mark.parametrize("value", ["DEPARTMENT1", "GBABCDEFGHI"])
+def test_letters_where_digits_belong_fail_the_checksum_without_crashing(value):
+    assert validate_vat(value) is False

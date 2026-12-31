@@ -8,6 +8,44 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 
 ## [Unreleased]
 
+### Fixed
+
+- PDFs read from several threads no longer fail at random ("Data format
+  error"): PDFium is not thread-safe, so its calls are now serialized. This
+  affected batches with more than one worker and the HTTP API.
+- Review queue: a document with page text could never be approved, because
+  approval demanded citations the stored record does not carry. Documents
+  queued under an older schema version can be reviewed after an upgrade.
+- HTTP jobs: stopping the server deleted the uploads of an unfinished job,
+  so it could not resume after the restart.
+- Batch checkpoints and job results: a document whose text holds U+2028,
+  U+2029 or U+0085 was dropped on reading, and the first result written after
+  a crash mid-line was lost.
+- E-invoice exports keep the decimals of a unit price (0.125 was written as
+  0.13, which contradicts the line total).
+- Facturae export no longer invents a postcode, town, tax number or 21 % VAT
+  rate; what the invoice does not state is left out. A party outside Spain,
+  which was written as a Spanish resident, is refused, and so is an invoice
+  without line items, which got a made-up one. Totals before tax include the
+  discount and shipping; unit prices and quantities keep their decimals.
+- Amounts such as `0.125` and `1234.567` are read as fractions, not as 125
+  and 1234567.
+- VAT numbers: UK branch numbers and Dutch sole-trader numbers pass; UK
+  `GD`/`HA`, French letter-key and old Irish numbers are reported as
+  unverified instead of wrong; letters in a German or UK number no longer
+  crash validation.
+- An LLM classification confidence that is missing, not a number or outside
+  0-1 counts as 0 instead of crashing the document.
+- Every document failed validation on 29 February.
+- Greek and Cyrillic quotes and company names are compared; they were
+  treated as empty, so citations were never found and two different companies
+  counted as one.
+- `GET /review-queue/{id}/pages/{page}` answers 404 when the original is gone.
+
+### Security
+
+- The API key is compared in constant time.
+
 ## [0.5.0] - 2026-09-28
 
 ### Desktop
