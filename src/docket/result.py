@@ -8,7 +8,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, PrivateAttr, ValidationError
 
 from .layout import BoundingBox, DocumentLayout
 from .ocr.acquire import AcquisitionReport
@@ -117,6 +117,13 @@ class ProcessingMetrics(BaseModel):
     )
 
 
+def _typed(model: type[BaseModel], data: dict) -> BaseModel | None:
+    try:
+        return model.model_validate(data)
+    except ValidationError:
+        return None
+
+
 class DocumentResult(BaseModel):
     source: str
     document_id: str
@@ -149,6 +156,15 @@ class DocumentResult(BaseModel):
     review_reasons: list[str] = Field(default_factory=list)
     metrics: ProcessingMetrics = Field(default_factory=ProcessingMetrics)
     error: DocumentError | None = None
+    # The model of an unregistered schema. Not saved: its id is an import path,
+    # which does not lead to a model defined inside a function.
+    _model: type[BaseModel] | None = PrivateAttr(default=None)
+
+    def with_model(self, model: type[BaseModel]) -> DocumentResult:
+        """A copy whose `document` is read with this model."""
+        result = self.model_copy()
+        result._model = model
+        return result
 
     @property
     def is_valid(self) -> bool:
@@ -180,12 +196,16 @@ class DocumentResult(BaseModel):
     @property
     def document(self):
         """`extracted` as its typed schema (Invoice, Receipt, …), or None if
-        extraction failed or the schema isn't registered here. A result saved
+        extraction failed or the schema isn't registered here. A model passed
+        straight to the pipeline must be importable (defined at module level)
+        for a result loaded from JSON to find it. A result saved
         under an older schema version is migrated to the registered one."""
         from . import catalog
 
         if self.schema_id is None or self.extracted is None:
             return None
+        if self._model is not None:
+            return _typed(self._model, self.extracted)
         spec = catalog.get_schema(self.schema_id, self.schema_version) if self.schema_version else None
         data = self.extracted
         if spec is None:
@@ -203,10 +223,7 @@ class DocumentResult(BaseModel):
                     data = catalog.migrate(self.schema_id, data, self.schema_version, spec.version)
                 except catalog.SchemaError:
                     return None
-        try:
-            return spec.model.model_validate(data)
-        except ValidationError:
-            return None
+        return _typed(spec.model, data)
 
 
 __all__ = [

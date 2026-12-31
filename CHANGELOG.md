@@ -8,6 +8,17 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 
 ## [Unreleased]
 
+### Added
+
+- `DOCKET_REVIEWER_KEYS` gives every reviewer an API key of their own. The
+  review history then names the owner of the key instead of the `actor` the
+  client sent, and the shared `DOCKET_API_KEY` can no longer decide a review.
+- `GET /review-queue` takes `limit` and `offset` and returns `X-Total-Count`.
+  Without them it still returns every open task.
+- `DOCKET_JOB_RETENTION_DAYS` deletes finished HTTP jobs and their results
+  after that many days. The default, 0, keeps them.
+- The review page works on a server with API keys: it asks for the key.
+
 ### Changed
 
 - **Breaking:** there is no default model provider any more; it was Ollama. Set
@@ -40,6 +51,9 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
   the merge request no longer repeats the whole text.
 - Review queue: processing a document again no longer erases its approval or
   corrections, and no longer takes the task from the person working on it.
+- `result.document` is filled for a Pydantic model defined inside a function.
+  A result loaded from JSON still needs a model it can import.
+- Validation issues come in the same order on every run.
 - A long run of letters no longer stalls the date check (40,000 letters took
   over 15 seconds).
 - PDFs read from several threads no longer fail at random ("Data format

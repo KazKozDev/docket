@@ -15,7 +15,7 @@ from __future__ import annotations
 import shutil
 import threading
 from collections.abc import Iterator
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 from uuid import uuid4
@@ -197,6 +197,22 @@ def results(job: Job) -> Iterator[tuple[JobDocument, DocumentResult]]:
             yield document, stored.model_copy(update={"source": document.filename})
 
 
+def remove_expired(days: int) -> list[str]:
+    """Delete jobs that finished more than `days` days ago, results included.
+    Returns their ids; 0 keeps every job."""
+    if days <= 0:
+        return []
+    limit = datetime.now(timezone.utc) - timedelta(days=days)
+    with _LOCK:
+        expired = [
+            job.job_id for job in all_jobs()
+            if job.status in ("completed", "failed") and datetime.fromisoformat(job.updated_at) < limit
+        ]
+        for job_id in expired:
+            shutil.rmtree(job_dir(job_id))
+    return expired
+
+
 def remove_uploads(job_id: str) -> None:
     shutil.rmtree(uploads_dir(job_id), ignore_errors=True)
 
@@ -211,6 +227,7 @@ __all__ = [
     "document_paths",
     "get",
     "incoming_dir",
+    "remove_expired",
     "remove_uploads",
     "results",
     "results_path",

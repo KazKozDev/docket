@@ -74,6 +74,8 @@ def verify(
         field_sources={field: SourceLocation(page=c["page"], quote=c["quote"]) for field, c in citations.items()},
         validation_issues=issues,
     )
+    if not spec.registered:
+        result = result.with_model(spec.model)
     reasons = reasons_for(result)
     # reasons_for reads page completeness from the layout, which an external
     # document does not have; that reason says nothing about it.

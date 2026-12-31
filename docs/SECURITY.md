@@ -33,6 +33,12 @@ Run document processing with OS-level CPU, memory and wall-clock limits suited
 to the deployment. Isolate OCR and PDF native libraries when processing hostile
 multi-tenant uploads. Apply authentication, authorization, rate limits, malware
 scanning and retention rules around the HTTP service and its job directory.
+`DOCKET_JOB_RETENTION_DAYS` deletes finished jobs; copies of reviewed documents
+and the review database are yours to clean up.
+
+With only `DOCKET_API_KEY`, the reviewer's name in the review history is
+whatever the client sends. Set `DOCKET_REVIEWER_KEYS=alice=...,bob=...` where
+the history has to prove who decided.
 Treat `needs_review` and `failed` as non-approved outcomes, and decide which
 fields require human approval even after deterministic checks pass.
 

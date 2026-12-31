@@ -143,7 +143,7 @@ the re-read).
 
 ### Layout analysis
 
-`docket.layout.analysis.build_page` is shared by every backend with word
+`docket.layout.build_page` is shared by every backend with word
 boxes. Pure geometry, no keywords:
 
 - **Rows**: words overlapping vertically by ≥40 % of the smaller height. An
@@ -402,6 +402,7 @@ Documents that fail any error-level validation rule, fail extraction, or carry l
 - Claim uses expiring leases and opaque lock tokens. Updates also carry the expected version, preventing concurrent reviewers from overwriting each other.
 - Corrections are merged over the original extraction and rerun through its Pydantic schema and deterministic business validators. Approval is refused while error-level issues remain.
 - Processing the same file again does not undo a person's work: a task someone has open, an approval and corrections stay as they are, and the history notes `reprocessed`. A rejected document returns to the queue only when the new reading differs, and any task returns when the document type changes. To reopen an approved one, claim it.
+- With `DOCKET_REVIEWER_KEYS` set, the history records the owner of the API key and ignores the `actor` in the request.
 - The FastAPI workflow exposes claim, release, revalidate, history, originals and rendered pages. The `/verify` workbench draws normalized source bboxes directly over those pages.
 
 ---

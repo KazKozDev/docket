@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, File, Form, Header, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
@@ -91,6 +91,10 @@ _ERRORS: dict[int | str, dict[str, Any]] = {
     422: {"model": ErrorResponse, "description": "Invalid options"},
     503: {"model": ErrorResponse, "description": "Feature not installed on this server"},
 }
+_REVIEW_ERRORS: dict[int | str, dict[str, Any]] = {
+    **_ERRORS,
+    403: {"model": ErrorResponse, "description": "A reviewer's own key is required"},
+}
 
 
 @asynccontextmanager
@@ -99,6 +103,7 @@ async def lifespan(_app: FastAPI):
     # Invalid settings stop the server before it accepts a request.
     config.check()
     _job_slots = asyncio.Semaphore(config.MAX_CONCURRENT_JOBS)
+    _remove_expired_jobs()
     for job in job_store.unfinished():
         _schedule(job.job_id)
     yield
@@ -158,17 +163,39 @@ async def _http_error(_request: Request, exc: StarletteHTTPException) -> JSONRes
     return _error(exc.status_code, code, str(exc.detail))
 
 
+def _is_key(offered: list[str], expected: str) -> bool:
+    # Constant time, so a wrong key does not reveal how much of it was right.
+    return any(secrets.compare_digest(key.encode(), expected.encode()) for key in offered)
+
+
 def require_api_key(
     authorization: str | None = Header(default=None),
     x_api_key: str | None = Header(default=None),
-) -> None:
-    if config.API_KEY is None:
-        return
-    expected = config.API_KEY.encode()
-    offered = (x_api_key, authorization.removeprefix("Bearer ") if authorization else None)
-    # Constant time, so a wrong key does not reveal how much of it was right.
-    if not any(key is not None and secrets.compare_digest(key.encode(), expected) for key in offered):
-        raise ApiError(401, "unauthorized", "missing or invalid API key")
+) -> str | None:
+    """The reviewer the key belongs to; None for the shared key and on an open server."""
+    reviewers = config.reviewer_keys()
+    if config.API_KEY is None and not reviewers:
+        return None
+    offered = [key for key in (x_api_key, authorization and authorization.removeprefix("Bearer ")) if key]
+    for key, name in reviewers.items():
+        if _is_key(offered, key):
+            return name
+    if config.API_KEY is not None and _is_key(offered, config.API_KEY):
+        return None
+    raise ApiError(401, "unauthorized", "missing or invalid API key")
+
+
+def require_reviewer(reviewer: str | None = Depends(require_api_key)) -> str | None:
+    """Who is reviewing, by their key; None when no reviewer has a key and
+    the caller's own `actor` is all there is."""
+    if reviewer is None and config.reviewer_keys():
+        raise ApiError(403, "reviewer_key_required", "reviewing needs a reviewer's own key, not the shared one")
+    return reviewer
+
+
+def _signed(body: BaseModel, reviewer: str | None) -> dict[str, Any]:
+    """The request as arguments, under the name of the key's owner if it has one."""
+    return body.model_dump() if reviewer is None else {**body.model_dump(), "actor": reviewer}
 
 
 # ---- uploads ------------------------------------------------------------------
@@ -265,6 +292,17 @@ IncludeLayoutForm = Form(default=None, description="Keep page layouts in results
 # ---- jobs ------------------------------------------------------------------------
 
 
+def _remove_expired_jobs() -> None:
+    try:
+        removed = job_store.remove_expired(config.JOB_RETENTION_DAYS)
+    except (OSError, ValueError):
+        # Old files that cannot be deleted must not stop new work.
+        log.exception("removing expired jobs failed")
+        return
+    if removed:
+        log.info("expired jobs removed", extra={"jobs": len(removed)})
+
+
 def _run_batch(job: Job) -> None:
     resolved = resolve(_process_options(job.options))
     counts = job.counts.model_copy(update={"done": 0, "succeeded": 0, "needs_review": 0, "failed": 0})
@@ -309,6 +347,7 @@ async def _run_job(job_id: str) -> Job:
         # Not in a `finally`: a shutdown cancels this task with the job still
         # unfinished, and the restart resumes it from these files.
         job_store.remove_uploads(job_id)
+        await run_in_threadpool(_remove_expired_jobs)
         return job
 
 
@@ -556,8 +595,14 @@ class ReviewRelease(BaseModel):
 
 
 @app.get("/review-queue", dependencies=[Depends(require_api_key)])
-def get_review_queue() -> list[dict]:
-    return review_queue.list_pending()
+def get_review_queue(
+    response: Response,
+    limit: int | None = Query(default=None, ge=1, le=500, description="Most tasks to return; default all."),
+    offset: int = Query(default=0, ge=0, description="Tasks to skip, oldest first."),
+) -> list[dict]:
+    """Tasks still to be decided. X-Total-Count is their number over all pages."""
+    response.headers["X-Total-Count"] = str(review_queue.count_pending())
+    return review_queue.list_pending(limit=limit, offset=offset)
 
 
 @app.get("/review-queue/{document_id}", responses=_ERRORS, dependencies=[Depends(require_api_key)])
@@ -598,10 +643,11 @@ def get_review_page(document_id: str, page: int) -> Response:
     return Response(output.getvalue(), media_type="image/png")
 
 
-@app.post("/review-queue/{document_id}/claim", responses=_ERRORS, dependencies=[Depends(require_api_key)])
-def claim_review(document_id: str, claim: ReviewClaim) -> dict:
+@app.post("/review-queue/{document_id}/claim", responses=_REVIEW_ERRORS)
+def claim_review(document_id: str, claim: ReviewClaim,
+                 reviewer: str | None = Depends(require_reviewer)) -> dict:
     try:
-        return review_queue.claim(document_id, **claim.model_dump())
+        return review_queue.claim(document_id, **_signed(claim, reviewer))
     except KeyError as exc:
         raise ApiError(404, "review_not_found", "review record not found") from exc
     except review_queue.ReviewConflict as exc:
@@ -610,20 +656,22 @@ def claim_review(document_id: str, claim: ReviewClaim) -> dict:
         raise ApiError(422, "invalid_review_claim", str(exc)) from exc
 
 
-@app.post("/review-queue/{document_id}/release", responses=_ERRORS, dependencies=[Depends(require_api_key)])
-def release_review(document_id: str, release: ReviewRelease) -> dict:
+@app.post("/review-queue/{document_id}/release", responses=_REVIEW_ERRORS)
+def release_review(document_id: str, release: ReviewRelease,
+                   reviewer: str | None = Depends(require_reviewer)) -> dict:
     try:
-        return review_queue.release(document_id, **release.model_dump())
+        return review_queue.release(document_id, **_signed(release, reviewer))
     except KeyError as exc:
         raise ApiError(404, "review_not_found", "review record not found") from exc
     except review_queue.ReviewConflict as exc:
         raise ApiError(409, "review_lock_lost", str(exc)) from exc
 
 
-@app.post("/review-queue/{document_id}/revalidate", responses=_ERRORS, dependencies=[Depends(require_api_key)])
-def revalidate_review(document_id: str, release: ReviewRelease) -> dict:
+@app.post("/review-queue/{document_id}/revalidate", responses=_REVIEW_ERRORS)
+def revalidate_review(document_id: str, release: ReviewRelease,
+                      reviewer: str | None = Depends(require_reviewer)) -> dict:
     try:
-        return review_queue.revalidate(document_id, **release.model_dump())
+        return review_queue.revalidate(document_id, **_signed(release, reviewer))
     except KeyError as exc:
         raise ApiError(404, "review_not_found", "review record not found") from exc
     except review_queue.ReviewConflict as exc:
@@ -632,10 +680,11 @@ def revalidate_review(document_id: str, release: ReviewRelease) -> dict:
         raise ApiError(422, "review_validation_failed", str(exc)) from exc
 
 
-@app.patch("/review-queue/{document_id}", responses=_ERRORS, dependencies=[Depends(require_api_key)])
-def update_review(document_id: str, update: ReviewUpdate) -> dict:
+@app.patch("/review-queue/{document_id}", responses=_REVIEW_ERRORS)
+def update_review(document_id: str, update: ReviewUpdate,
+                  reviewer: str | None = Depends(require_reviewer)) -> dict:
     try:
-        return review_queue.update(document_id, **update.model_dump())
+        return review_queue.update(document_id, **_signed(update, reviewer))
     except KeyError as exc:
         raise ApiError(404, "review_not_found", "review record not found") from exc
     except review_queue.ReviewConflict as exc:
@@ -657,7 +706,7 @@ def unauthenticated_exposure(host: str, *, no_auth: bool) -> str | None:
     """
     import ipaddress
 
-    if config.API_KEY is not None or no_auth or host == "localhost":
+    if config.API_KEY is not None or config.REVIEWER_KEYS or no_auth or host == "localhost":
         return None
     try:
         if ipaddress.ip_address(host).is_loopback:
@@ -666,7 +715,7 @@ def unauthenticated_exposure(host: str, *, no_auth: bool) -> str | None:
         pass
     return (
         f"refusing to serve on {host} without DOCKET_API_KEY: every endpoint would be open. "
-        "Set DOCKET_API_KEY, bind to 127.0.0.1, or pass --no-auth if something in front "
+        "Set DOCKET_API_KEY or DOCKET_REVIEWER_KEYS, bind to 127.0.0.1, or pass --no-auth if something in front "
         "of docket authenticates requests."
     )
 

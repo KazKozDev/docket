@@ -21,6 +21,7 @@ from sqlalchemy import (
     Text,
     create_engine,
     delete,
+    func,
     insert,
     select,
 )
@@ -84,9 +85,19 @@ def _engine(database_url: str | None = None) -> Engine:
         return engine
 
 
-def _history(conn, document_id: str) -> list[dict]:
-    rows = conn.execute(select(_REVISIONS).where(_REVISIONS.c.document_id == document_id).order_by(_REVISIONS.c.id)).mappings()
-    return [dict(row) for row in rows]
+def _histories(conn, document_ids: list[str]) -> dict[str, list[dict]]:
+    rows = conn.execute(
+        select(_REVISIONS).where(_REVISIONS.c.document_id.in_(document_ids)).order_by(_REVISIONS.c.id)
+    ).mappings()
+    histories: dict[str, list[dict]] = {document_id: [] for document_id in document_ids}
+    for row in rows:
+        histories[row["document_id"]].append(dict(row))
+    return histories
+
+
+def _as_record(row: Any, history: list[dict]) -> dict:
+    locked = bool(row["lock_token"] and (row["lock_expires_at"] or 0) > time.time())
+    return {**row, "history": history, "locked": locked}
 
 
 def _existing(conn, document_id: str) -> dict:
@@ -101,10 +112,7 @@ def _record(conn, document_id: str) -> dict | None:
     row = conn.execute(select(_TASKS).where(_TASKS.c.document_id == document_id)).mappings().first()
     if row is None:
         return None
-    record = dict(row)
-    record["history"] = _history(conn, document_id)
-    record["locked"] = bool(record["lock_token"] and (record["lock_expires_at"] or 0) > time.time())
-    return record
+    return _as_record(row, _histories(conn, [document_id])[document_id])
 
 
 def _revision(conn, document_id: str, action: str, version: int, *, actor: str | None = None,
@@ -168,11 +176,21 @@ def enqueue(result: DocumentResult, reasons: list[str], *, database_url: str | N
     return document_id
 
 
-def list_pending(*, database_url: str | None = None) -> list[dict]:
+_OPEN = _TASKS.c.status.in_(("pending", "in_review", "corrected"))
+
+
+def list_pending(*, database_url: str | None = None, limit: int | None = None, offset: int = 0) -> list[dict]:
+    """Tasks still to be decided, oldest first; all of them without a `limit`."""
+    query = select(_TASKS).where(_OPEN).order_by(_TASKS.c.queued_at, _TASKS.c.document_id)
     with _engine(database_url).connect() as conn:
-        ids: list[str] = list(conn.execute(select(_TASKS.c.document_id).where(
-            _TASKS.c.status.in_(("pending", "in_review", "corrected"))).order_by(_TASKS.c.queued_at)).scalars())
-        return [record for document_id in ids if (record := _record(conn, document_id)) is not None]
+        rows = conn.execute(query.limit(limit).offset(offset)).mappings().all()
+        histories = _histories(conn, [row["document_id"] for row in rows])
+        return [_as_record(row, histories[row["document_id"]]) for row in rows]
+
+
+def count_pending(*, database_url: str | None = None) -> int:
+    with _engine(database_url).connect() as conn:
+        return conn.execute(select(func.count()).select_from(_TASKS).where(_OPEN)).scalar_one()
 
 
 def get(document_id: str, *, database_url: str | None = None) -> dict | None:
@@ -300,5 +318,5 @@ def clear(*, database_url: str | None = None) -> None:
         conn.execute(delete(_TASKS))
 
 
-__all__ = ["ReviewConflict", "ReviewValidationError", "claim", "clear", "enqueue", "get",
+__all__ = ["ReviewConflict", "ReviewValidationError", "claim", "clear", "count_pending", "enqueue", "get",
            "list_pending", "release", "revalidate", "update"]

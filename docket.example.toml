@@ -150,11 +150,18 @@
 # max_concurrent_jobs = 2
 # Bearer token the HTTP API requires when set. Env: DOCKET_API_KEY.
 # key = ""  # unset
+# One API key per reviewer, as name=key,name=key. The review history then names the
+# reviewer the key belongs to, and only these keys can review. Env:
+# DOCKET_REVIEWER_KEYS.
+# reviewer_keys = ""  # unset
 # Browser origins allowed to call the HTTP API. Env: DOCKET_API_CORS_ORIGINS.
 # cors_origins = ["http://localhost:3000", "http://127.0.0.1:3000"]
 # One directory per HTTP job: metadata, results, uploads until done. Env:
 # DOCKET_JOBS_DIR.
 # jobs_dir = "data/jobs"
+# Delete finished HTTP jobs and their results after this many days; 0 keeps them.
+# Env: DOCKET_JOB_RETENTION_DAYS.
+# job_retention_days = 0
 
 [einvoice]
 # Your own copy of the validation artifacts (default: the one in the package). Env:

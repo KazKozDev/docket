@@ -281,7 +281,7 @@ def _read(
     # Citations are how validation checks the extraction, not something the
     # document says. They move beside the data, resolved to page regions.
     extracted = instance.model_dump(mode="json") if instance else None
-    return DocumentResult(
+    result = DocumentResult(
         **common,
         document_type=doc_type.schema_id,
         schema_id=doc_type.schema_id,
@@ -291,6 +291,7 @@ def _read(
         validation_issues=issues,
         metrics=ProcessingMetrics(extract_attempts=attempts, template_id=template_id),
     )
+    return result if doc_type.registered else result.with_model(doc_type.model)
 
 
 def _acquire(path: Path, options: AcquisitionOptions, stages: _Stages) -> Acquisition:

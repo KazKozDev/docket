@@ -1923,8 +1923,42 @@
     "/review-queue": {
       "get": {
         "summary": "Get Review Queue",
+        "description": "Tasks still to be decided. X-Total-Count is their number over all pages.",
         "operationId": "get_review_queue_review_queue_get",
         "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 500,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Most tasks to return; default all.",
+              "title": "Limit"
+            },
+            "description": "Most tasks to return; default all."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Tasks to skip, oldest first.",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Tasks to skip, oldest first."
+          },
           {
             "name": "authorization",
             "in": "header",
@@ -2270,6 +2304,16 @@
           },
           "503": {
             "description": "Feature not installed on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A reviewer's own key is required",
             "content": {
               "application/json": {
                 "schema": {
@@ -2717,6 +2761,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "A reviewer's own key is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -2870,6 +2924,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "A reviewer's own key is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -3016,6 +3080,16 @@
           },
           "503": {
             "description": "Feature not installed on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A reviewer's own key is required",
             "content": {
               "application/json": {
                 "schema": {

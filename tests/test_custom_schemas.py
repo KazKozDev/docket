@@ -24,6 +24,7 @@ from docket import (
     register_exporter,
     register_schema,
     validate,
+    verify,
 )
 from docket import classify as classify_module
 from docket import extract as extract_module
@@ -388,3 +389,18 @@ def test_api_lists_schemas_and_json_schema(monkeypatch):
 def test_source_location_is_public():
     location = SourceLocation(page=1, quote="x")
     assert location.page == 1 and location.bbox is None
+
+
+def test_a_model_defined_inside_a_function_comes_back_typed(tmp_path, monkeypatch):
+    class LocalTicket(BaseModel):
+        ticket_number: str
+
+    result = _run(tmp_path, monkeypatch, {"ticket_number": "T-1"}, schema_model=LocalTicket)
+    checked = verify(LocalTicket(ticket_number="T-1"), TICKET_TEXT)
+
+    assert isinstance(result.document, LocalTicket)
+    assert isinstance(checked.document, LocalTicket)
+    # Only the data is saved: a reader that cannot import the model gets it untyped.
+    restored = type(result).model_validate_json(result.model_dump_json())
+    assert restored.document is None
+    assert restored.extracted == {"ticket_number": "T-1"}

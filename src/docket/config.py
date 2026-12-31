@@ -197,10 +197,15 @@ SETTINGS: tuple[Setting, ...] = (
             "HTTP jobs processed at once; the rest wait.", minimum=1, maximum=64),
     Setting("API_KEY", "api.key", "DOCKET_API_KEY", "secret", None,
             "Bearer token the HTTP API requires when set.", optional=True),
+    Setting("REVIEWER_KEYS", "api.reviewer_keys", "DOCKET_REVIEWER_KEYS", "secret", None,
+            "One API key per reviewer, as name=key,name=key. The review history then names the "
+            "reviewer the key belongs to, and only these keys can review.", optional=True),
     Setting("API_CORS_ORIGINS", "api.cors_origins", "DOCKET_API_CORS_ORIGINS", "list",
             ["http://localhost:3000", "http://127.0.0.1:3000"], "Browser origins allowed to call the HTTP API."),
     Setting("JOBS_DIR", "api.jobs_dir", "DOCKET_JOBS_DIR", "path", Path("data/jobs"),
             "One directory per HTTP job: metadata, results, uploads until done."),
+    Setting("JOB_RETENTION_DAYS", "api.job_retention_days", "DOCKET_JOB_RETENTION_DAYS", "int", 0,
+            "Delete finished HTTP jobs and their results after this many days; 0 keeps them.", minimum=0),
     # ---- e-invoices ------------------------------------------------------------------
     Setting("EINVOICE_RESOURCES", "einvoice.resources", "DOCKET_EINVOICE_RESOURCES", "path", None,
             "Your own copy of the validation artifacts (default: the one in the package).", optional=True),
@@ -227,60 +232,79 @@ SETTINGS: tuple[Setting, ...] = (
 MIN_CHARS_PER_PAGE = 20
 
 
+def _parse_text(setting: Setting, raw: Any) -> str:
+    if not isinstance(raw, str):
+        raise ValueError("expected a string")  # noqa: TRY004 - load() collects ValueErrors
+    value = raw.strip()
+    if setting.lower:
+        value = value.lower()
+    if setting.kind == "choice" and value not in setting.choices:
+        raise ValueError(f"expected one of {', '.join(setting.choices)}")
+    if not value and not setting.optional:
+        raise ValueError("must not be empty")
+    return value.rstrip("/") if setting.name == "LLM_BASE_URL" else value
+
+
+def _parse_bool(raw: Any, from_env: bool) -> bool:
+    if isinstance(raw, bool):
+        return raw
+    if from_env and raw.strip().lower() in _TRUE | _FALSE:
+        return raw.strip().lower() in _TRUE
+    raise ValueError("expected true or false")
+
+
+def _parse_number(setting: Setting, raw: Any, from_env: bool) -> int | float:
+    whole = setting.kind == "int"
+    expected = f"expected {'an integer' if whole else 'a number'}"
+    if from_env:
+        try:
+            number: int | float = int(raw.strip()) if whole else float(raw.strip())
+        except ValueError:
+            raise ValueError(expected) from None
+    elif isinstance(raw, bool) or not isinstance(raw, (int, float)) or (whole and isinstance(raw, float)):
+        raise ValueError(expected)
+    else:
+        number = raw if whole else float(raw)
+    if setting.minimum is not None and number < setting.minimum:
+        raise ValueError(f"must be at least {setting.minimum:g}")
+    if setting.maximum is not None and number > setting.maximum:
+        raise ValueError(f"must be at most {setting.maximum:g}")
+    return number
+
+
+def _parse_list(setting: Setting, raw: Any) -> list[str]:
+    if isinstance(raw, str):
+        items = raw.split(",")
+    elif isinstance(raw, list) and all(isinstance(i, str) for i in raw):
+        items = raw
+    else:
+        raise ValueError("expected a list of strings")
+    return [i.strip().lower() if setting.lower else i.strip() for i in items if i.strip()]
+
+
+def _parse_path(raw: Any, base: Path | None) -> Path:
+    if not isinstance(raw, str) or not raw.strip():
+        raise ValueError("expected a path")
+    path = Path(raw.strip()).expanduser()
+    return base / path if base is not None and not path.is_absolute() else path
+
+
 def _parse(setting: Setting, raw: Any, from_env: bool, base: Path | None) -> Any:
     """Convert one raw value (an env string or a TOML value). Raises ValueError."""
-    kind = setting.kind
     if setting.optional and (raw is None or (isinstance(raw, str) and raw.strip() == "")):
         return None
-    if kind in ("str", "secret", "choice"):
-        if not isinstance(raw, str):
-            raise ValueError("expected a string")
-        value = raw.strip()
-        if setting.lower:
-            value = value.lower()
-        if kind == "choice" and value not in setting.choices:
-            raise ValueError(f"expected one of {', '.join(setting.choices)}")
-        if not value and not setting.optional:
-            raise ValueError("must not be empty")
-        if setting.name == "LLM_BASE_URL":
-            value = value.rstrip("/")
-        return value
-    if kind == "bool":
-        if isinstance(raw, bool):
-            return raw
-        if from_env and raw.strip().lower() in _TRUE | _FALSE:
-            return raw.strip().lower() in _TRUE
-        raise ValueError("expected true or false")
-    if kind in ("int", "float"):
-        number: int | float
-        if from_env:
-            try:
-                number = int(raw.strip()) if kind == "int" else float(raw.strip())
-            except ValueError:
-                raise ValueError(f"expected {'an integer' if kind == 'int' else 'a number'}") from None
-        elif isinstance(raw, bool) or not isinstance(raw, (int, float)) or (kind == "int" and isinstance(raw, float)):
-            raise ValueError(f"expected {'an integer' if kind == 'int' else 'a number'}")
-        else:
-            number = float(raw) if kind == "float" else raw
-        if setting.minimum is not None and number < setting.minimum:
-            raise ValueError(f"must be at least {setting.minimum:g}")
-        if setting.maximum is not None and number > setting.maximum:
-            raise ValueError(f"must be at most {setting.maximum:g}")
-        return number
-    if kind == "list":
-        if isinstance(raw, str):
-            items = raw.split(",")
-        elif isinstance(raw, list) and all(isinstance(i, str) for i in raw):
-            items = raw
-        else:
-            raise ValueError("expected a list of strings")
-        return [i.strip().lower() if setting.lower else i.strip() for i in items if i.strip()]
-    if kind == "path":
-        if not isinstance(raw, str) or not raw.strip():
-            raise ValueError("expected a path")
-        path = Path(raw.strip()).expanduser()
-        return base / path if base is not None and not path.is_absolute() else path
-    raise AssertionError(kind)
+    match setting.kind:
+        case "str" | "secret" | "choice":
+            return _parse_text(setting, raw)
+        case "bool":
+            return _parse_bool(raw, from_env)
+        case "int" | "float":
+            return _parse_number(setting, raw, from_env)
+        case "list":
+            return _parse_list(setting, raw)
+        case "path":
+            return _parse_path(raw, base)
+    raise AssertionError(setting.kind)
 
 
 @dataclass
@@ -349,6 +373,22 @@ def load(path: str | Path | None = None, environ: Mapping[str, str] | None = Non
     return Loaded(values=values, sources=sources, errors=errors, file=file)
 
 
+def reviewer_keys() -> dict[str, str]:
+    """The reviewer each key in REVIEWER_KEYS belongs to. Raises ValueError,
+    without the keys in its message."""
+    raw = globals()["REVIEWER_KEYS"]
+    if not raw:
+        return {}
+    pairs = [entry.partition("=") for entry in raw.split(",") if entry.strip()]
+    names = [name.strip() for name, _, _ in pairs]
+    keys = [key.strip() for _, _, key in pairs]
+    if not all(names) or not all(keys):
+        raise ValueError("expected name=key,name=key")
+    if len(set(names)) < len(names) or len(set(keys)) < len(keys):
+        raise ValueError("every reviewer needs one name and one key of their own")
+    return dict(zip(keys, names, strict=True))
+
+
 def _semantic_errors() -> list[str]:
     """Checks beyond one value's type, on the current values. Run by check(),
     not at import: the language table lives in docket.ocr, which imports this
@@ -360,6 +400,10 @@ def _semantic_errors() -> list[str]:
         parse_languages(globals()["OCR_LANGUAGES"])
     except UnknownLanguage as exc:
         errors.append(f"ocr.languages ({SOURCES.get('OCR_LANGUAGES', 'default')}): {exc}")
+    try:
+        reviewer_keys()
+    except ValueError as exc:
+        errors.append(f"api.reviewer_keys ({SOURCES.get('REVIEWER_KEYS', 'default')}): {exc}")
     device = globals()["PADDLE_DEVICE"]
     if not (device in ("cpu", "gpu") or (device.startswith("gpu:") and device[4:].isdigit())):
         errors.append(f"paddle.device ({SOURCES.get('PADDLE_DEVICE', 'default')}) = {device!r}: "
@@ -463,8 +507,10 @@ MAX_BATCH_FILES: int
 MAX_BATCH_BYTES: int
 MAX_CONCURRENT_JOBS: int
 API_KEY: str | None
+REVIEWER_KEYS: str | None
 API_CORS_ORIGINS: list[str]
 JOBS_DIR: Path
+JOB_RETENTION_DAYS: int
 EINVOICE_RESOURCES: Path | None
 EINVOICE_DOWNLOADS: Path | None
 CLOUD_EQUIVALENT_USD_PER_1M_TOKENS: float

@@ -271,3 +271,16 @@ def test_corrections_do_not_outlive_a_change_of_document_type(tmp_path):
 
     record = review_queue.get(document_id, database_url=queue)
     assert (record["status"], record["corrections"]) == ("pending", None)
+
+
+def test_pending_tasks_are_listed_in_pages(tmp_path):
+    queue = f"sqlite:///{tmp_path / 'r.db'}"
+    ids = [review_queue.enqueue(_result(document_id=f"doc_{n}"), ["check"], database_url=queue) for n in range(5)]
+
+    pages = [review_queue.list_pending(database_url=queue, limit=2, offset=offset) for offset in (0, 2, 4)]
+
+    assert [r["document_id"] for page in pages for r in page] == ids
+    assert [len(page) for page in pages] == [2, 2, 1]
+    assert all(r["history"][0]["action"] == "queued" for page in pages for r in page)
+    assert len(review_queue.list_pending(database_url=queue)) == 5
+    assert review_queue.count_pending(database_url=queue) == 5

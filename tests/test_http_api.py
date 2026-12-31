@@ -350,3 +350,92 @@ def test_a_non_ascii_api_key_is_refused_not_an_error(client, monkeypatch):
     assert client.get("/schemas", headers={"X-API-Key": "sécret".encode("latin-1")}).status_code == 401
     assert client.get("/schemas", headers={"X-API-Key": "secret"}).status_code == 200
     assert client.get("/schemas", headers={"Authorization": "Bearer secret"}).status_code == 200
+
+
+# ---- review queue: pages and reviewers ------------------------------------------------------
+
+
+def _queue(n: int = 1) -> list[str]:
+    from tests.factories import make_result
+
+    return [review_queue.enqueue(make_result(document_id=f"doc_{i}"), ["check"]) for i in range(n)]
+
+
+def test_review_queue_is_paged_on_request(client):
+    ids = _queue(3)
+
+    page = client.get("/review-queue", params={"limit": 2, "offset": 1})
+
+    assert [task["document_id"] for task in page.json()] == ids[1:]
+    assert page.headers["X-Total-Count"] == "3"
+    assert len(client.get("/review-queue").json()) == 3
+    assert client.get("/review-queue", params={"limit": 0}).status_code == 422
+
+
+@pytest.fixture
+def reviewers(monkeypatch):
+    monkeypatch.setattr(config, "API_KEY", "shared")
+    monkeypatch.setattr(config, "REVIEWER_KEYS", "alice=key-a, bob=key-b")
+
+
+def test_the_journal_names_the_reviewer_the_key_belongs_to(client, reviewers):
+    [document_id] = _queue()
+
+    claimed = client.post(f"/review-queue/{document_id}/claim", json={"actor": "bob"}, headers={"X-API-Key": "key-a"})
+
+    assert claimed.status_code == 200
+    assert claimed.json()["lock_owner"] == "alice"
+    assert claimed.json()["history"][-1]["actor"] == "alice"
+
+
+def test_every_review_decision_uses_the_name_of_the_key(client, reviewers):
+    [document_id] = _queue()
+    alice = {"X-API-Key": "key-a"}
+    lock = client.post(f"/review-queue/{document_id}/claim", json={"actor": "x"}, headers=alice).json()["lock_token"]
+
+    client.patch(f"/review-queue/{document_id}", headers=alice,
+                 json={"status": "rejected", "actor": "bob", "lock_token": lock})
+    history = client.get(f"/review-queue/{document_id}", headers=alice).json()["history"]
+
+    assert {entry["actor"] for entry in history if entry["action"] != "queued"} == {"alice"}
+
+
+def test_a_shared_key_cannot_review_once_reviewers_have_their_own(client, reviewers):
+    [document_id] = _queue()
+    shared = {"X-API-Key": "shared"}
+
+    refused = client.post(f"/review-queue/{document_id}/claim", json={"actor": "alice"}, headers=shared)
+
+    assert refused.status_code == 403
+    assert refused.json()["error"]["code"] == "reviewer_key_required"
+    assert client.get("/review-queue", headers=shared).status_code == 200
+    assert client.get("/review-queue").status_code == 401
+
+
+def test_reviewer_keys_alone_close_the_api(client, monkeypatch):
+    monkeypatch.setattr(config, "REVIEWER_KEYS", "alice=key-a")
+
+    assert client.get("/schemas").status_code == 401
+    assert client.get("/schemas", headers={"X-API-Key": "key-a"}).status_code == 200
+    assert api.unauthenticated_exposure("0.0.0.0", no_auth=False) is None
+
+
+@pytest.mark.parametrize("value", ["s3cret", "=s3cret", "alice=,bob=s3cret", "alice=s3cret,bob=s3cret", "alice=s3cret,alice=b"])
+def test_malformed_reviewer_keys_stop_the_start_without_printing_them(monkeypatch, value):
+    monkeypatch.setattr(config, "REVIEWER_KEYS", value)
+
+    with pytest.raises(config.ConfigurationError) as error:
+        config.check()
+
+    assert "api.reviewer_keys" in str(error.value)
+    assert "s3cret" not in str(error.value)
+
+
+def test_expired_jobs_are_removed_when_the_server_starts(client, tmp_path, monkeypatch):
+    job_id = client.post("/jobs", files=_files(("a.txt", INVOICE))).json()["job_id"]
+    job = _wait(client, job_id)
+    job_store._write(job_store.Job.model_validate(job).model_copy(update={"updated_at": "2020-01-01T00:00:00+00:00"}))
+    monkeypatch.setattr(config, "JOB_RETENTION_DAYS", 30)
+
+    with TestClient(api.app) as restarted:
+        assert restarted.get(f"/jobs/{job_id}").status_code == 404

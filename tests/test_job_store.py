@@ -1,5 +1,7 @@
 """Durable HTTP jobs: one directory per job, idempotent creation, results in
 document order under the caller's filenames, uploads removed on request."""
+from datetime import datetime, timedelta, timezone
+
 import pytest
 
 from docket import job_store
@@ -65,3 +67,32 @@ def test_uploads_can_be_removed(tmp_path):
     job_store.remove_uploads(job.job_id)
     assert not job_store.uploads_dir(job.job_id).exists()
     assert job_store.get(job.job_id) is not None
+
+
+# ---- retention ---------------------------------------------------------------------
+
+
+def _job_aged(tmp_path, name: str, status: str, days: int):
+    job, _ = job_store.create([(name, _staged(tmp_path, name))], JobOptions())
+    stamp = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+    return job_store._write(job.model_copy(update={"status": status, "updated_at": stamp})).job_id
+
+
+def test_only_old_finished_jobs_are_removed(tmp_path):
+    old_done = _job_aged(tmp_path, "a.txt", "completed", 10)
+    old_failed = _job_aged(tmp_path, "b.txt", "failed", 10)
+    old_unfinished = _job_aged(tmp_path, "c.txt", "queued", 10)
+    recent = _job_aged(tmp_path, "d.txt", "completed", 2)
+
+    assert sorted(job_store.remove_expired(7)) == sorted([old_done, old_failed])
+
+    assert {job.job_id for job in job_store.all_jobs()} == {old_unfinished, recent}
+    assert not job_store.job_dir(old_done).exists()
+
+
+def test_jobs_are_kept_for_ever_unless_a_retention_is_set(tmp_path):
+    job_id = _job_aged(tmp_path, "a.txt", "completed", 5000)
+
+    assert job_store.config.JOB_RETENTION_DAYS == 0
+    assert job_store.remove_expired(0) == []
+    assert job_store.get(job_id) is not None
