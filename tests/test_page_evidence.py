@@ -4,7 +4,7 @@ import time
 import pytest
 
 from docket import verify
-from docket.validate import _named_month_dates
+from docket.validate.dates import _named_month_dates
 
 LINES = {
     "invoice_number": "Invoice no: INV-7",

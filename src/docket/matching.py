@@ -27,7 +27,8 @@ from .schemas import (
     MatchingStatus,
     MatchResult,
 )
-from .validate import _core_name, _isclose
+from .validate.numbers import _isclose
+from .validate.text import _core_name
 
 _Line = TypeVar("_Line", LineItem, WaybillItem)
 

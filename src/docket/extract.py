@@ -151,7 +151,7 @@ def _page_chunks(pages: list[str], limit: int) -> list[str]:
 
 
 def _date_instruction_for(text: str) -> str:
-    from .validate import _document_date_convention
+    from .validate.dates import _document_date_convention
 
     convention = _document_date_convention(text)
     if convention == "dmy":

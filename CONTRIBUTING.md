@@ -21,7 +21,7 @@ calls with `monkeypatch`, as the existing tests do.
 ## Pull requests
 
 - One change per PR, with a test that fails without it.
-- Keep `validate.py` deterministic: it must never call a model.
+- Keep the `validate` package deterministic: it must never call a model.
 - If you touch the HTTP API, regenerate the spec: `python scripts/export_openapi.py`
   (CI fails when `docs/openapi.json` is stale).
 - Add a line under `[Unreleased]` in `CHANGELOG.md` for anything user-visible.
@@ -34,7 +34,7 @@ calls with `monkeypatch`, as the existing tests do.
 Built-in schemas live in `src/docket/catalog/`: the Pydantic model in
 `models.py` (reuse the shared blocks in `common.py`), the registration —
 version, description, multilingual keywords, cited fields, validators,
-migrations — in `builtin.py`, business rules in `rules.py` (or `validate.py`
+migrations — in `builtin.py`, business rules in `rules.py` (or `validate/`
 for the original types), and TF-IDF example sentences in `corpus.py`. Add a
 fixture and expected extraction under `tests/fixtures/catalog/`; the catalog
 tests pick it up. Types specific to one business belong in a plugin

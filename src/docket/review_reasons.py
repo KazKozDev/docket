@@ -82,7 +82,7 @@ def key_field_confidence(result: DocumentResult) -> dict[str, float | None]:
     a name is matched fuzzily downstream anyway.
     """
     from . import catalog
-    from .validate import value_at
+    from .validate.text import value_at
 
     spec = catalog.get_schema(result.schema_id) if result.schema_id else None
     document = result.document
@@ -139,7 +139,7 @@ def _reconciled_amounts(result: DocumentResult) -> set[str]:
     them is already answered.
     """
     from . import catalog
-    from .validate import value_at
+    from .validate.text import value_at
 
     document = result.document
     spec = catalog.get_schema(result.schema_id) if result.schema_id else None

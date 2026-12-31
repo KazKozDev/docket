@@ -16,7 +16,7 @@ from .catalog import BankStatement, PurchaseOrder
 from .result import DocumentResult, DocumentStatus
 from .review_reasons import is_low_confidence_reason
 from .schemas import BankTransaction
-from .validate import _alnum
+from .validate.text import _alnum
 
 
 def corroborate(

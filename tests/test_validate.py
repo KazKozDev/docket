@@ -1357,7 +1357,7 @@ def test_a_ringgit_column_header_is_a_day_first_cue():
 
 def test_space_grouped_totals_match_their_cited_line():
     """A French or Polish invoice prints 12 261,98; that is one amount."""
-    from docket.validate import _check_cited_sources
+    from docket.validate.citations import _check_cited_sources
 
     invoice = flat_invoice(
         invoice_number="F-1", issue_date=date(2026, 3, 1), vendor_name="A", customer_name="B",
@@ -1485,7 +1485,7 @@ def test_a_misread_merchant_name_goes_to_review():
 
 
 def test_date_range_check_works_on_a_leap_day():
-    from docket.validate import _check_date_range
+    from docket.validate.dates import _check_date_range
 
     leap_day = date(2028, 2, 29)
     assert _check_date_range("issue_date", leap_day, max_years_ahead=1, today=leap_day) == []
@@ -1494,7 +1494,7 @@ def test_date_range_check_works_on_a_leap_day():
 
 @pytest.mark.parametrize("quote", ["Итого к оплате: 100,00", "Σύνολο: 100,00"])
 def test_cyrillic_and_greek_quotes_are_found_on_the_page(quote):
-    from docket.validate import _appears_in, _normalize
+    from docket.validate.text import _appears_in, _normalize
 
     assert _appears_in(quote.split(":")[0], _normalize(quote))
 

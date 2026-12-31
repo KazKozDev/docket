@@ -5,10 +5,9 @@ from .analysis import (
     CellHint,
     RawWord,
     TableHint,
-    build_page,
     cells_from_boxes,
-    text_only_page,
 )
+from .assemble import build_page, text_only_page
 from .locate import locate_all, locate_quote
 from .models import (
     BoundingBox,

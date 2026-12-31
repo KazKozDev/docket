@@ -67,7 +67,7 @@ def _field_matches(key: str, got, expected) -> bool:
     if _values_match(got, expected):
         return True
     if key.endswith("name") and isinstance(got, str) and isinstance(expected, str):
-        from docket.validate import _core_name
+        from docket.validate.text import _core_name
 
         return bool(_core_name(got)) and _core_name(got) == _core_name(expected)
     return False

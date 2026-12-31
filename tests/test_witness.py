@@ -318,7 +318,7 @@ def test_decimal_comma_amounts_make_ambiguous_dates_day_first():
     """Found by the OCR benchmark: a French credit note dated 03/09/2026
     (3 September) came back as 9 March — OCR was perfect, the only date was
     ambiguous, and nothing told the model the document is European."""
-    from docket.validate import _document_date_convention
+    from docket.validate.dates import _document_date_convention
 
     french = "[PAGE 1]\nAvoir n° AV-2026-031\nDate : 03/09/2026\nTotal TTC : 484,80 €"
     assert _document_date_convention(french) == "dmy"

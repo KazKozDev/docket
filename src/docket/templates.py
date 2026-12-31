@@ -239,7 +239,7 @@ def _coerce_item_attr(spec: SchemaSpec, attr: str, raw: str):
 
 
 def _convention(text: str) -> str | None:
-    from .validate import _document_date_convention
+    from .validate.dates import _document_date_convention
 
     return _document_date_convention(text)
 
