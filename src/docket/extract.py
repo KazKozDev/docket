@@ -49,13 +49,15 @@ Document chunk:
 _MERGE_PROMPT = """Merge the page-level candidates into one object matching the
 JSON Schema exactly. Prefer values with direct source citations. Preserve
 contradictions verbatim; never recalculate or silently correct a value.
-The source chunks follow each candidate — verify every merged value
-against them before accepting it.
+The candidates are in document order. Keep every row of every list, and keep
+each value's citation in field_locations, renumbering rows to match the
+merged lists. A chunk that could not be read comes as its source text
+instead: extract its values from there.
 
 JSON Schema:
 {schema}
 
-Page-level candidates with their source chunks:
+Page-level candidates:
 {candidates}
 """
 
@@ -117,6 +119,19 @@ def _validated_call(
     return None, attempt
 
 
+def _split_text(text: str, limit: int) -> list[str]:
+    """Pieces of at most `limit` characters, broken after a line, else after
+    a space, so an amount or a table row is not cut in two."""
+    pieces: list[str] = []
+    start = 0
+    while len(text) - start > limit:
+        window = text[start : start + limit]
+        cut = window.rfind("\n") + 1 or window.rfind(" ") + 1 or limit
+        pieces.append(window[:cut])
+        start += cut
+    return [*pieces, text[start:]] if text[start:] else pieces
+
+
 def _page_chunks(pages: list[str], limit: int) -> list[str]:
     chunks: list[str] = []
     current = ""
@@ -124,9 +139,7 @@ def _page_chunks(pages: list[str], limit: int) -> list[str]:
         marker = f"\n[PAGE {page_number}]\n"
         body_limit = max(1, limit - len(marker))
         body = page.strip()
-        pieces = [
-            marker + body[i : i + body_limit] for i in range(0, len(body), body_limit)
-        ] or [marker]
+        pieces = [marker + piece for piece in _split_text(body, body_limit)] or [marker]
         for piece in pieces:
             if current and len(current) + len(piece) > limit:
                 chunks.append(current)
@@ -197,8 +210,9 @@ def extract_pages(
                 "extraction of one chunk failed",
                 extra={"chunk": attempts, "chunks": len(chunks), "error_type": type(exc).__name__},
             )
-            candidate = {"_chunk_error": True}
-        candidates.append({"candidate": candidate, "source": chunk})
+            candidates.append({"unread_source": chunk})
+            continue
+        candidates.append({"candidate": candidate})
 
     candidate_text = json.dumps(candidates, ensure_ascii=False)
     prompt = _MERGE_PROMPT.format(

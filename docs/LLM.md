@@ -61,7 +61,9 @@ minimum. What the pipeline asks of a model:
 - Instruction following into a JSON object that matches a Pydantic schema,
   with a citation (the quoted line) for every field.
 - A context window that fits `DOCKET_EXTRACT_CHUNK_CHARS` (12,000 characters by
-  default) plus the schema; longer documents are chunked and merged.
+  default) plus the schema; longer documents are chunked and merged. The merge
+  request holds every extracted value with its quote, so a document with
+  hundreds of rows needs a larger window than one chunk does.
 - For vision: a multimodal model that transcribes digits exactly. It can
   still change digits to make totals add up, which is why its reading is
   checked against the OCR reading it overruled.
