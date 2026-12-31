@@ -8,6 +8,8 @@ Provides:
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Generic, TypeVar
 
 from .catalog.common import LineItem
 from .catalog.models import (
@@ -26,6 +28,197 @@ from .schemas import (
     MatchResult,
 )
 from .validate import _core_name, _isclose
+
+_Line = TypeVar("_Line", LineItem, WaybillItem)
+
+
+@dataclass(frozen=True)
+class _Group(Generic[_Line]):
+    """Every line of one document that is the same item."""
+
+    key: str
+    lines: tuple[_Line, ...]
+
+    @property
+    def quantity(self) -> float:
+        return sum(line.quantity for line in self.lines)
+
+
+def _key(text: str | None) -> str:
+    return (text or "").strip().lower()
+
+
+def _name_of(line: LineItem | WaybillItem) -> str:
+    return line.item_name if isinstance(line, WaybillItem) else line.description
+
+
+def _find(item: LineItem, lines: Sequence[_Line]) -> _Group[_Line] | None:
+    """The lines that are `item`: those with its SKU, else those with its
+    description. Lines sharing a SKU are one item, however they are split."""
+    sku = _key(item.sku)
+    same = [line for line in lines if sku and _key(line.sku) == sku]
+    if not same:
+        named = [line for line in lines if _key(_name_of(line)) == _key(item.description)]
+        # Two SKUs under one description are two items; the first one is meant.
+        same = [line for line in named if _key(line.sku) == _key(named[0].sku)]
+        if same and same[0].sku:
+            same = [line for line in lines if _key(line.sku) == _key(same[0].sku)]
+    if not same:
+        return None
+    return _Group(key=_key(same[0].sku) or _key(_name_of(same[0])), lines=tuple(same))
+
+
+def _exceeds(value: float, allowed: float, tolerance_pct: float) -> bool:
+    return value > allowed * (1.0 + tolerance_pct / 100.0) and not _isclose(value, allowed)
+
+
+def _billed_so_far(invoice: Invoice, lines: Sequence[_Line]) -> list[tuple[_Group[_Line] | None, float]]:
+    """For each invoice line, what it matches in `lines` and the quantity
+    billed for that item up to and including it. An item billed on two lines
+    is over-billed on the line where the sum passes the limit."""
+    billed: dict[str, float] = {}
+    out: list[tuple[_Group[_Line] | None, float]] = []
+    for item in invoice.line_items:
+        group = _find(item, lines)
+        if group is None:
+            out.append((None, item.quantity))
+            continue
+        total = billed.get(group.key, 0.0) + item.quantity
+        billed = {**billed, group.key: total}
+        out.append((group, total))
+    return out
+
+
+def _check_order_reference(invoice: Invoice, po: PurchaseOrder) -> list[Discrepancy]:
+    discrepancies: list[Discrepancy] = []
+    if invoice.purchase_order_number:
+        inv_po = invoice.purchase_order_number.strip().lower()
+        exp_po = po.po_number.strip().lower()
+        if inv_po != exp_po:
+            discrepancies.append(
+                Discrepancy(
+                    type=DiscrepancyType.PO_NUMBER_MISMATCH,
+                    field="purchase_order_number",
+                    expected=po.po_number,
+                    actual=invoice.purchase_order_number,
+                    severity="error",
+                    message=(
+                        f"Invoice PO reference '{invoice.purchase_order_number}' "
+                        f"does not match PO '{po.po_number}'"
+                    ),
+                )
+            )
+    return discrepancies
+
+
+def _check_order_currency(invoice: Invoice, po: PurchaseOrder) -> list[Discrepancy]:
+    discrepancies: list[Discrepancy] = []
+    if invoice.currency.upper() != po.currency.upper():
+        discrepancies.append(
+            Discrepancy(
+                type=DiscrepancyType.CURRENCY_MISMATCH,
+                field="currency",
+                expected=po.currency,
+                actual=invoice.currency,
+                severity="error",
+                message=f"Currency mismatch: invoice is {invoice.currency}, PO is {po.currency}",
+            )
+        )
+    return discrepancies
+
+
+def _check_lines_against_order(
+    invoice: Invoice, po: PurchaseOrder, *, price_tolerance_pct: float, qty_tolerance_pct: float
+) -> list[Discrepancy]:
+    """Every billed line was ordered, in that quantity and at that price."""
+    discrepancies: list[Discrepancy] = []
+    for idx, (item, (ordered, billed)) in enumerate(
+        zip(invoice.line_items, _billed_so_far(invoice, po.line_items), strict=True)
+    ):
+        if ordered is None:
+            discrepancies.append(
+                Discrepancy(
+                    type=DiscrepancyType.UNORDERED_ITEM,
+                    field=f"line_items[{idx}]",
+                    expected=None,
+                    actual=item.description,
+                    message=(
+                        f"Unordered item on invoice: '{item.description}' "
+                        f"(SKU: {item.sku or 'N/A'}) was not in PO {po.po_number}"
+                    ),
+                )
+            )
+            continue
+        if _exceeds(billed, ordered.quantity, qty_tolerance_pct):
+            discrepancies.append(
+                Discrepancy(
+                    type=DiscrepancyType.QUANTITY_OVERBILLING,
+                    field=f"line_items[{idx}].quantity",
+                    expected=ordered.quantity,
+                    actual=billed,
+                    difference=round(billed - ordered.quantity, 2),
+                    message=(
+                        f"Over-billing on '{item.description}': invoiced quantity {billed} "
+                        f"exceeds PO authorized quantity {ordered.quantity}"
+                    ),
+                )
+            )
+        # An item ordered at several prices may be billed at any of them.
+        price = max(line.unit_price for line in ordered.lines)
+        if _exceeds(item.unit_price, price, price_tolerance_pct):
+            discrepancies.append(
+                Discrepancy(
+                    type=DiscrepancyType.PRICE_VARIANCE,
+                    field=f"line_items[{idx}].unit_price",
+                    expected=price,
+                    actual=item.unit_price,
+                    difference=round(item.unit_price - price, 2),
+                    message=(
+                        f"Price variance on '{item.description}': invoiced unit price {item.unit_price:.2f} "
+                        f"exceeds PO unit price {price:.2f}"
+                    ),
+                )
+            )
+    return discrepancies
+
+
+def _check_lines_against_delivery(
+    invoice: Invoice, waybill: Waybill, *, qty_tolerance_pct: float
+) -> list[Discrepancy]:
+    """Nothing is billed beyond what was delivered."""
+    discrepancies: list[Discrepancy] = []
+    for idx, (item, (delivered, billed)) in enumerate(
+        zip(invoice.line_items, _billed_so_far(invoice, waybill.items), strict=True)
+    ):
+        if delivered is None:
+            discrepancies.append(
+                Discrepancy(
+                    type=DiscrepancyType.UNFULFILLED_BILLING,
+                    field=f"line_items[{idx}]",
+                    expected=0.0,
+                    actual=item.quantity,
+                    message=(
+                        f"Invoice bills for '{item.description}' (qty {item.quantity}), "
+                        f"but item was not received on Waybill {waybill.waybill_number}"
+                    ),
+                )
+            )
+        elif _exceeds(billed, delivered.quantity, qty_tolerance_pct):
+            diff = round(billed - delivered.quantity, 2)
+            discrepancies.append(
+                Discrepancy(
+                    type=DiscrepancyType.UNFULFILLED_BILLING,
+                    field=f"line_items[{idx}].quantity",
+                    expected=delivered.quantity,
+                    actual=billed,
+                    difference=diff,
+                    message=(
+                        f"Unfulfilled billing on '{item.description}': billed quantity {billed} "
+                        f"exceeds Waybill delivered quantity {delivered.quantity} by {diff}"
+                    ),
+                )
+            )
+    return discrepancies
 
 
 def match_invoice_to_po(
@@ -56,37 +249,8 @@ def match_invoice_to_po(
     """
     discrepancies: list[Discrepancy] = []
 
-    # 1. PO Number Check
-    if invoice.purchase_order_number:
-        inv_po = invoice.purchase_order_number.strip().lower()
-        exp_po = po.po_number.strip().lower()
-        if inv_po != exp_po:
-            discrepancies.append(
-                Discrepancy(
-                    type=DiscrepancyType.PO_NUMBER_MISMATCH,
-                    field="purchase_order_number",
-                    expected=po.po_number,
-                    actual=invoice.purchase_order_number,
-                    severity="error",
-                    message=(
-                        f"Invoice PO reference '{invoice.purchase_order_number}' "
-                        f"does not match PO '{po.po_number}'"
-                    ),
-                )
-            )
-
-    # 2. Currency Check
-    if invoice.currency.upper() != po.currency.upper():
-        discrepancies.append(
-            Discrepancy(
-                type=DiscrepancyType.CURRENCY_MISMATCH,
-                field="currency",
-                expected=po.currency,
-                actual=invoice.currency,
-                severity="error",
-                message=f"Currency mismatch: invoice is {invoice.currency}, PO is {po.currency}",
-            )
-        )
+    discrepancies.extend(_check_order_reference(invoice, po))
+    discrepancies.extend(_check_order_currency(invoice, po))
 
     # 3. Vendor and Customer Check
     if _core_name(invoice.seller.name) != _core_name(po.supplier.name):
@@ -120,77 +284,11 @@ def match_invoice_to_po(
         )
 
     # 4. Line Items Check
-    po_items_by_sku: dict[str, LineItem] = {}
-    po_items_by_desc: dict[str, LineItem] = {}
-    for item in po.line_items:
-        if item.sku:
-            po_items_by_sku[item.sku.strip().lower()] = item
-        po_items_by_desc[item.description.strip().lower()] = item
-
-    for idx, inv_item in enumerate(invoice.line_items):
-        po_match: LineItem | None = None
-        if inv_item.sku and inv_item.sku.strip().lower() in po_items_by_sku:
-            po_match = po_items_by_sku[inv_item.sku.strip().lower()]
-        elif inv_item.description.strip().lower() in po_items_by_desc:
-            po_match = po_items_by_desc[inv_item.description.strip().lower()]
-
-        if po_match is None:
-            discrepancies.append(
-                Discrepancy(
-                    type=DiscrepancyType.UNORDERED_ITEM,
-                    field=f"line_items[{idx}]",
-                    expected=None,
-                    actual=inv_item.description,
-                    severity="error",
-                    message=(
-                        f"Unordered item on invoice: '{inv_item.description}' "
-                        f"(SKU: {inv_item.sku or 'N/A'}) was not in PO {po.po_number}"
-                    ),
-                )
-            )
-            continue
-
-        # Quantity Check
-        max_allowed_qty = po_match.quantity * (1.0 + qty_tolerance_pct / 100.0)
-        if inv_item.quantity > max_allowed_qty and not _isclose(
-            inv_item.quantity, po_match.quantity
-        ):
-            diff = round(inv_item.quantity - po_match.quantity, 2)
-            discrepancies.append(
-                Discrepancy(
-                    type=DiscrepancyType.QUANTITY_OVERBILLING,
-                    field=f"line_items[{idx}].quantity",
-                    expected=po_match.quantity,
-                    actual=inv_item.quantity,
-                    difference=diff,
-                    severity="error",
-                    message=(
-                        f"Over-billing on '{inv_item.description}': invoiced quantity {inv_item.quantity} "
-                        f"exceeds PO authorized quantity {po_match.quantity}"
-                    ),
-                )
-            )
-
-        # Price Check
-        max_allowed_price = po_match.unit_price * (1.0 + price_tolerance_pct / 100.0)
-        if inv_item.unit_price > max_allowed_price and not _isclose(
-            inv_item.unit_price, po_match.unit_price
-        ):
-            diff = round(inv_item.unit_price - po_match.unit_price, 2)
-            discrepancies.append(
-                Discrepancy(
-                    type=DiscrepancyType.PRICE_VARIANCE,
-                    field=f"line_items[{idx}].unit_price",
-                    expected=po_match.unit_price,
-                    actual=inv_item.unit_price,
-                    difference=diff,
-                    severity="error",
-                    message=(
-                        f"Price variance on '{inv_item.description}': invoiced unit price {inv_item.unit_price:.2f} "
-                        f"exceeds PO unit price {po_match.unit_price:.2f}"
-                    ),
-                )
-            )
+    discrepancies.extend(
+        _check_lines_against_order(
+            invoice, po, price_tolerance_pct=price_tolerance_pct, qty_tolerance_pct=qty_tolerance_pct
+        )
+    )
 
     # 5. Total Amount Check
     if invoice.total_amount > po.total_amount and not _isclose(
@@ -512,7 +610,10 @@ def match_three_way(
     2. Fulfillment (Waybill vs Invoice): Quantities billed on Invoice do not exceed
        quantities received on Waybill (UNFULFILLED_BILLING).
     3. Pricing (PO vs Invoice): Invoiced unit prices match PO authorized pricing (PRICE_VARIANCE).
-    4. Ordering (PO vs Invoice): Invoice items were authorized on PO (UNORDERED_ITEM).
+    4. Ordering (PO vs Invoice): Invoice items and quantities were authorized on PO
+       (UNORDERED_ITEM, QUANTITY_OVERBILLING), under its number and in its currency
+       (PO_NUMBER_MISMATCH, CURRENCY_MISMATCH).
+    An item split over several lines is compared by the sum of its quantities.
 
     Args:
         po: Authorized purchase order.
@@ -526,7 +627,10 @@ def match_three_way(
     """
     discrepancies: list[Discrepancy] = []
 
-    # 1. Party Checks
+    discrepancies.extend(_check_order_reference(invoice, po))
+    discrepancies.extend(_check_order_currency(invoice, po))
+
+    # Party Checks
     po_vendor = _core_name(po.supplier.name)
     wb_shipper = _core_name(waybill.shipper_name)
     inv_vendor = _core_name(invoice.seller.name)
@@ -565,96 +669,13 @@ def match_three_way(
             )
         )
 
-    # 2. Map items by SKU and description
-    po_items: dict[str, LineItem] = {}
-    for item in po.line_items:
-        k = item.sku.strip().lower() if item.sku else item.description.strip().lower()
-        po_items[k] = item
-
-    wb_items: dict[str, WaybillItem] = {}
-    for wb_item in waybill.items:
-        k = wb_item.sku.strip().lower() if wb_item.sku else wb_item.item_name.strip().lower()
-        wb_items[k] = wb_item
-
-    # 3. Check Invoice items against Waybill (fulfillment) and PO (authorization & price)
-    for idx, inv_item in enumerate(invoice.line_items):
-        k = (
-            inv_item.sku.strip().lower()
-            if inv_item.sku
-            else inv_item.description.strip().lower()
+    # Lines
+    discrepancies.extend(
+        _check_lines_against_order(
+            invoice, po, price_tolerance_pct=price_tolerance_pct, qty_tolerance_pct=qty_tolerance_pct
         )
-
-        wb_match = wb_items.get(k)
-        po_match = po_items.get(k)
-
-        if wb_match is None:
-            discrepancies.append(
-                Discrepancy(
-                    type=DiscrepancyType.UNFULFILLED_BILLING,
-                    field=f"line_items[{idx}]",
-                    expected=0.0,
-                    actual=inv_item.quantity,
-                    severity="error",
-                    message=(
-                        f"Invoice bills for '{inv_item.description}' (qty {inv_item.quantity}), "
-                        f"but item was not received on Waybill {waybill.waybill_number}"
-                    ),
-                )
-            )
-        else:
-            max_allowed_qty = wb_match.quantity * (1.0 + qty_tolerance_pct / 100.0)
-            if inv_item.quantity > max_allowed_qty and not _isclose(
-                inv_item.quantity, wb_match.quantity
-            ):
-                diff = round(inv_item.quantity - wb_match.quantity, 2)
-                discrepancies.append(
-                    Discrepancy(
-                        type=DiscrepancyType.UNFULFILLED_BILLING,
-                        field=f"line_items[{idx}].quantity",
-                        expected=wb_match.quantity,
-                        actual=inv_item.quantity,
-                        difference=diff,
-                        severity="error",
-                        message=(
-                            f"Unfulfilled billing on '{inv_item.description}': billed quantity {inv_item.quantity} "
-                            f"exceeds Waybill delivered quantity {wb_match.quantity} by {diff}"
-                        ),
-                    )
-                )
-
-        if po_match is None:
-            discrepancies.append(
-                Discrepancy(
-                    type=DiscrepancyType.UNORDERED_ITEM,
-                    field=f"line_items[{idx}]",
-                    expected=None,
-                    actual=inv_item.description,
-                    severity="error",
-                    message=f"Unordered item on invoice: '{inv_item.description}' was not authorized on PO {po.po_number}",
-                )
-            )
-        else:
-            max_allowed_price = po_match.unit_price * (
-                1.0 + price_tolerance_pct / 100.0
-            )
-            if inv_item.unit_price > max_allowed_price and not _isclose(
-                inv_item.unit_price, po_match.unit_price
-            ):
-                diff = round(inv_item.unit_price - po_match.unit_price, 2)
-                discrepancies.append(
-                    Discrepancy(
-                        type=DiscrepancyType.PRICE_VARIANCE,
-                        field=f"line_items[{idx}].unit_price",
-                        expected=po_match.unit_price,
-                        actual=inv_item.unit_price,
-                        difference=diff,
-                        severity="error",
-                        message=(
-                            f"Price variance on '{inv_item.description}': billed unit price {inv_item.unit_price:.2f} "
-                            f"exceeds PO authorized price {po_match.unit_price:.2f}"
-                        ),
-                    )
-                )
+    )
+    discrepancies.extend(_check_lines_against_delivery(invoice, waybill, qty_tolerance_pct=qty_tolerance_pct))
 
     has_errors = any(d.severity == "error" for d in discrepancies)
     status = MatchingStatus.DISCREPANCY if has_errors else MatchingStatus.MATCHED

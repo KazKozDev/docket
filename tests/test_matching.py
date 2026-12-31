@@ -542,3 +542,95 @@ def test_match_three_way_price_variance_flagged():
     result = match_three_way(po, waybill, invoice)
     assert result.status == MatchingStatus.DISCREPANCY
     assert any(d.type == DiscrepancyType.PRICE_VARIANCE for d in result.discrepancies)
+
+
+# ---------------------------------------------------------------------------
+# Quantities spread over several lines, and the order behind a 3-way match
+# ---------------------------------------------------------------------------
+
+
+def _bolts(quantity: float, *, sku: str | None = "BOLT-01", unit_price: float = 2.0) -> LineItem:
+    return LineItem(sku=sku, description="Steel Bolts M8", quantity=quantity, unit_price=unit_price,
+                    total=quantity * unit_price)
+
+
+def _delivery(po, *quantities: float, sku: str | None = "BOLT-01") -> Waybill:
+    return Waybill(
+        waybill_number="WB-1",
+        waybill_date=date(2026, 2, 5),
+        shipper_name=po.supplier.name,
+        consignee_name=po.buyer.name,
+        items=[WaybillItem(sku=sku, item_name="Steel Bolts M8", quantity=q) for q in quantities],
+    )
+
+
+def _types(result) -> list[DiscrepancyType]:
+    return [d.type for d in result.discrepancies]
+
+
+def test_same_item_billed_on_two_lines_exceeds_the_order():
+    po = _make_po(items=[_bolts(10)], total_amount=100.0)
+    invoice = _make_invoice(items=[_bolts(10), _bolts(10)], total_amount=40.0)
+
+    result = match_invoice_to_po(invoice, po)
+
+    assert _types(result) == [DiscrepancyType.QUANTITY_OVERBILLING]
+    assert result.discrepancies[0].actual == 20
+
+
+def test_double_billing_is_seen_when_one_line_lacks_the_sku():
+    po = _make_po(items=[_bolts(10)], total_amount=100.0)
+    invoice = _make_invoice(items=[_bolts(10), _bolts(10, sku=None)], total_amount=40.0)
+
+    assert _types(match_invoice_to_po(invoice, po)) == [DiscrepancyType.QUANTITY_OVERBILLING]
+
+
+def test_order_split_over_two_lines_allows_their_sum():
+    po = _make_po(items=[_bolts(5), _bolts(5)], total_amount=20.0)
+    invoice = _make_invoice(items=[_bolts(10)], total_amount=20.0)
+
+    assert match_invoice_to_po(invoice, po).is_matched
+
+
+def test_three_way_same_item_billed_twice_is_flagged():
+    po = _make_po(items=[_bolts(10)], total_amount=20.0)
+    invoice = _make_invoice(items=[_bolts(10), _bolts(10)], total_amount=40.0)
+
+    found = _types(match_three_way(po, _delivery(po, 10), invoice))
+
+    assert DiscrepancyType.UNFULFILLED_BILLING in found
+    assert DiscrepancyType.QUANTITY_OVERBILLING in found
+
+
+def test_three_way_delivery_in_two_rows_covers_the_invoice():
+    po = _make_po(items=[_bolts(10)], total_amount=20.0)
+    invoice = _make_invoice(items=[_bolts(10)], total_amount=20.0)
+
+    assert match_three_way(po, _delivery(po, 5, 5), invoice).is_matched
+
+
+def test_three_way_delivery_without_a_sku_is_matched_by_description():
+    po = _make_po(items=[_bolts(10)], total_amount=20.0)
+    invoice = _make_invoice(items=[_bolts(10)], total_amount=20.0)
+
+    assert match_three_way(po, _delivery(po, 10, sku=None), invoice).is_matched
+
+
+def test_three_way_checks_order_number_currency_and_ordered_quantity():
+    po = _make_po(po_number="PO-1", items=[_bolts(5)], total_amount=10.0, currency="EUR")
+    invoice = _make_invoice(purchase_order_number="PO-2", items=[_bolts(10)], total_amount=20.0, currency="USD")
+
+    found = _types(match_three_way(po, _delivery(po, 10), invoice))
+
+    assert found == [
+        DiscrepancyType.PO_NUMBER_MISMATCH,
+        DiscrepancyType.CURRENCY_MISMATCH,
+        DiscrepancyType.QUANTITY_OVERBILLING,
+    ]
+
+
+def test_different_companies_in_japanese_do_not_match():
+    po = _make_po(vendor_name="株式会社大阪商事", items=[_bolts(10)], total_amount=20.0)
+    invoice = _make_invoice(vendor_name="株式会社東京商事", items=[_bolts(10)], total_amount=20.0)
+
+    assert _types(match_invoice_to_po(invoice, po)) == [DiscrepancyType.PARTY_MISMATCH]
