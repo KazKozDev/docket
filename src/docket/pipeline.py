@@ -131,7 +131,8 @@ def _resolve_sources(extracted: dict, acquisition: Acquisition) -> dict[str, Sou
     from .result import SourceRegion
 
     layout = acquisition.layout
-    witnesses = {p.page: p.witness for p in acquisition.report.pages if p.witness is not None}
+    unboxed = {p.page_number for p in layout.pages if not p.has_geometry}
+    witnesses = {p.page: p.witness for p in acquisition.report.pages if p.witness is not None and p.page in unboxed}
     citations = extracted.pop("field_locations", None) or {}
     sources: dict[str, SourceLocation] = {}
     for field, citation in citations.items():
@@ -188,7 +189,10 @@ def validate_extraction(
         instance,
         pages=layout.page_texts,
         witness_pages=acquisition.witness_pages,
-        vlm_unconfirmed=bool(unbacked) and not any(acquisition.witness_numbers),
+        second_readings=acquisition.second_readings,
+        vlm_unconfirmed=bool(unbacked) and not any(
+            numbers for page, numbers in zip(layout.pages, acquisition.witness_numbers, strict=False) if page in unbacked
+        ),
         spec=doc_type,
     )
 

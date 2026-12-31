@@ -122,6 +122,9 @@ SETTINGS: tuple[Setting, ...] = (
             "Primary OCR backend: tesseract, paddle, docling, auto (first installed) or a plugin name.", lower=True),
     Setting("OCR_FALLBACKS", "ocr.fallbacks", "DOCKET_OCR_FALLBACKS", "list", ["vlm"],
             "Backends tried in order when a page's reading is rejected (env: comma-separated).", lower=True),
+    Setting("OCR_SECOND_READING", "ocr.second_reading", "DOCKET_OCR_SECOND_READING", "str", None,
+            "An OCR engine that reads every scanned page again; a number or date the two read differently "
+            "goes to review. Unset: pages are read once.", optional=True, lower=True),
     Setting("OCR_LANGUAGES", "ocr.languages", "DOCKET_OCR_LANGUAGES", "list", ["en"],
             "ISO 639-1 language codes; each extra language slows Tesseract.", lower=True),
     Setting("OCR_MIN_CONFIDENCE", "ocr.min_confidence", "DOCKET_OCR_MIN_CONFIDENCE", "float", 0.60,
@@ -474,6 +477,7 @@ ENABLE_THINKING: bool
 LLM_CONCURRENCY: int
 OCR_BACKEND: str
 OCR_FALLBACKS: list[str]
+OCR_SECOND_READING: str | None
 OCR_LANGUAGES: list[str]
 OCR_MIN_CONFIDENCE: float
 OCR_DETECT_ROTATION: bool

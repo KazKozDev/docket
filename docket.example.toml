@@ -51,6 +51,10 @@
 # Backends tried in order when a page's reading is rejected (env: comma-separated). Env:
 # DOCKET_OCR_FALLBACKS.
 # fallbacks = ["vlm"]
+# An OCR engine that reads every scanned page again; a number or date the two read
+# differently goes to review. Unset: pages are read once. Env:
+# DOCKET_OCR_SECOND_READING.
+# second_reading = "paddle"
 # ISO 639-1 language codes; each extra language slows Tesseract. Env:
 # DOCKET_OCR_LANGUAGES.
 # languages = ["en"]

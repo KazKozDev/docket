@@ -31,6 +31,7 @@ from .roles import check_roles
 from .rows import check_lost_rows
 from .support import check_support
 from .waybill import validate_waybill
+from .witness import check_second_reading
 
 
 def validate(
@@ -39,6 +40,7 @@ def validate(
     *,
     pages: list[str] | None = None,
     witness_pages: list[str | None] | None = None,
+    second_readings: list[str | None] | None = None,
     vlm_unconfirmed: bool = False,
     spec: SchemaSpec | None = None,
 ) -> list[ValidationIssue]:
@@ -58,10 +60,14 @@ def validate(
     # used by extraction for every input format, including single images.
     if pages is not None:
         raw_text = "\n".join(f"[PAGE {number}]\n{text}" for number, text in enumerate(pages, 1))
+    if second_readings and witness_pages:  # one page is compared one way
+        witness_pages = [None if second else witness
+                         for witness, second in zip(witness_pages, second_readings, strict=True)]
     ctx = ValidationContext(
         raw_text=raw_text,
         pages=pages,
         witness_pages=witness_pages,
+        second_readings=second_readings,
         vlm_unconfirmed=vlm_unconfirmed,
     )
     issues: list[ValidationIssue] = []
@@ -80,6 +86,8 @@ def validate(
         issues.extend(check_identifiers_on_page(document, raw_text))
         issues.extend(check_roles(document, raw_text))
         issues.extend(check_lost_rows(document, spec.line_items, raw_text))
+        if second_readings:
+            issues.extend(check_second_reading(document, raw_text, second_readings))
         reported = {i.field for i in issues if i.severity == "error"}
         issues.extend(i for i in check_support(document, raw_text) if i.field not in reported)
     return issues

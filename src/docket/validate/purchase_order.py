@@ -32,8 +32,8 @@ def validate_purchase_order(po: PurchaseOrder, ctx: ValidationContext) -> list[V
                 severity="error",
             )
         )
-    issues.extend(_check_party_ids(po.supplier, "supplier"))
-    issues.extend(_check_party_ids(po.buyer, "buyer"))
+    issues.extend(_check_party_ids(po.supplier, "supplier", ctx.raw_text))
+    issues.extend(_check_party_ids(po.buyer, "buyer", ctx.raw_text))
 
     issues.extend(_check_date_range("po_date", po.po_date, max_years_ahead=1))
 

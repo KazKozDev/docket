@@ -53,6 +53,7 @@ class ValidationContext:
     raw_text: str | None = None
     pages: list[str] | None = None
     witness_pages: list[str | None] | None = None
+    second_readings: list[str | None] | None = None
     vlm_unconfirmed: bool = False
 
 

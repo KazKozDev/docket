@@ -2,11 +2,18 @@
 from __future__ import annotations
 
 import re
+from datetime import date
 
+from pydantic import BaseModel
+
+from .. import checksums
+from ..page_evidence import _IDENTIFIER_KINDS, _values
 from ..schemas import ValidationIssue
 from .citations import _citations_of
+from .dates import _convention_from_dates, _dates_in
 from .numbers import _amounts_on_line, _isclose
-from .text import _normalize
+from .support import _REFERENCES
+from .text import _alnum, _normalize
 
 
 def _digit_signature(value: float) -> str:
@@ -126,6 +133,94 @@ def _check_witness_contradicts(
                 severity=severity,
             )
         )
+    return issues
+
+
+# One misread digit in a short number, two in a long one.
+_DIGITS_PER_MISREAD = 8
+_MIN_DIGITS = 4
+
+
+def _misread_as(number: str, text: str, page: str) -> str | None:
+    """What `text` prints in place of the number: as long, and different only
+    in a digit or two. A number the page itself prints is another number."""
+    allowed = max(1, len(number) // _DIGITS_PER_MISREAD)
+    own = _alnum(page)
+    for cell in re.split(r"[|\n]", text):
+        glued = _alnum(cell)
+        for start in range(len(glued) - len(number) + 1):
+            window = glued[start : start + len(number)]
+            differing = [(a, b) for a, b in zip(number, window, strict=True) if a != b]
+            if differing and len(differing) <= allowed and all(a.isdigit() and b.isdigit() for a, b in differing) \
+                    and window not in own:
+                return window
+    return None
+
+
+def _date_misread_as(day: date, text: str, page: str) -> date | None:
+    """A date `text` prints that differs in the day, the month or the year
+    alone, and that the page does not print."""
+    read, own = (_dates_in(t, _convention_from_dates(t)) or set() for t in (text, page))
+    if day in read:
+        return None
+    return next((other for other in sorted(read - own) if sum(
+        a != b for a, b in zip((day.year, day.month, day.day), (other.year, other.month, other.day), strict=True)) == 1), None)
+
+
+def _amount_misread_as(amount: float, text: str, page: str) -> float | None:
+    """An amount `text` prints that differs from this one in a single digit
+    and that the page does not print. Lines are not compared: two engines
+    split one table row differently."""
+    read, own = (_amounts_on_line(t) for t in (text, page))
+    if any(_digit_signature(amount) == _digit_signature(other) for other in read):
+        return None
+    digits = f"{abs(amount):.2f}"
+    for other in dict.fromkeys(read):
+        shown = f"{abs(other):.2f}"
+        if len(shown) == len(digits) and sum(a != b for a, b in zip(digits, shown, strict=True)) == 1 \
+                and not any(_isclose(abs(other), abs(n)) for n in own):
+            return other
+    return None
+
+
+def _checked_by_digits(value: str) -> bool:
+    return checksums.validate_iban(value) or checksums.validate_vat(value) is True
+
+
+def _disagreement(field: str, stated: str, read: str) -> ValidationIssue:
+    return ValidationIssue(field=field, message=f"a second OCR reading of the page gives {read}, but {field} is "
+                                                f"{stated} — check against the original page")
+
+
+def check_second_reading(document: BaseModel, raw_text: str, readings: list[str | None]) -> list[ValidationIssue]:
+    """Amounts, numbers and dates the second engine read differently.
+
+    Only the configured second engine is asked. A reading that was rejected
+    for its quality misreads digits itself: on photographed receipts it
+    contradicted eleven values, ten of them right.
+    """
+    text = "\n".join(reading for reading in readings if reading)
+    if not text:
+        return []
+    cited = _citations_of(document)
+    issues: list[ValidationIssue] = []
+    for path, value, kind in _values(document):
+        if isinstance(value, date) and "[" not in path:
+            if other := _date_misread_as(value, text, raw_text):
+                issues.append(_disagreement(path, value.isoformat(), other.isoformat()))
+            continue
+        if isinstance(value, float):
+            if value and path in cited and (amount := _amount_misread_as(value, text, raw_text)) is not None:
+                issues.append(_disagreement(path, f"{value:.2f}", f"{amount:.2f}"))
+            continue
+        leaf = path.rsplit(".", 1)[-1]
+        if not isinstance(value, str) or not (kind in _IDENTIFIER_KINDS or leaf in _REFERENCES or leaf.endswith("_number")):
+            continue
+        number = _alnum(value)
+        if sum(c.isdigit() for c in number) < _MIN_DIGITS or number in _alnum(text) or _checked_by_digits(value):
+            continue
+        if misread := _misread_as(number, text, raw_text):
+            issues.append(_disagreement(path, repr(value), repr(misread)))
     return issues
 
 

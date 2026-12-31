@@ -8,7 +8,7 @@ from ..schemas import ValidationIssue
 from .citations import _check_cited_sources
 from .dates import _check_date_convention, _check_date_range
 from .numbers import _isclose
-from .tax_ids import _TAX_ID_RE, _bare_tax_number_ok
+from .tax_ids import _TAX_ID_RE, _bare_tax_number_ok, _tax_country
 from .witness import _check_witness_contradicts, _unconfirmed_vlm_issue
 
 # Cash rounding (to 0.05 in MY, CH, ...) between the total and what was paid.
@@ -19,13 +19,14 @@ def _error(field: str, message: str) -> ValidationIssue:
     return ValidationIssue(field=field, message=message)
 
 
-def _check_merchant_tax_id(rec: Receipt) -> list[ValidationIssue]:
+def _check_merchant_tax_id(rec: Receipt, raw_text: str | None) -> list[ValidationIssue]:
     value, field = rec.merchant_tax_id, "merchant_tax_id"
     if not value:
         return []
-    bare_verdict = _bare_tax_number_ok(value, rec.merchant_country)
+    country = _tax_country(value, rec.merchant_country, raw_text)
+    bare_verdict = _bare_tax_number_ok(value, country)
     if bare_verdict is False:
-        return [_error(field, f"{value!r} fails the {rec.merchant_country} tax number checksum or format")]
+        return [_error(field, f"{value!r} fails the {country} tax number checksum or format")]
     if bare_verdict:
         return []
     if checksums.is_vat_shaped(value):
@@ -177,7 +178,8 @@ def validate_receipt(rec: Receipt, ctx: ValidationContext) -> list[ValidationIss
     issues.extend(_check_date_range("transaction_date", rec.transaction_date, max_years_ahead=1))
     if ctx.raw_text:
         issues.extend(_check_date_convention([("transaction_date", rec.transaction_date)], ctx.raw_text))
-    for check in (_check_merchant_tax_id, _check_line_prices, _check_items_sum, _check_total, _check_payment):
+    issues.extend(_check_merchant_tax_id(rec, ctx.raw_text))
+    for check in (_check_line_prices, _check_items_sum, _check_total, _check_payment):
         issues.extend(check(rec))
     if ctx.raw_text is not None:
         issues.extend(_check_against_page(rec, ctx.raw_text, ctx.witness_pages))

@@ -13,7 +13,9 @@ For each page:
 Pages are decided independently, so a PDF mixing born-digital and scanned
 pages uses the text layer where it has one and OCR where it doesn't.
 
-When the accepted reading has no word geometry (the vision model), the most
+With `second_reading` set, that engine reads every page OCR or the vision
+model read, and its reading becomes the page's witness. Otherwise, when the
+accepted reading has no word geometry (the vision model), the most
 recent OCR reading that was overruled is kept as the page's `witness`: an
 independent transcript validation cross-checks the model's numbers against.
 
@@ -31,12 +33,16 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from .. import limits
+from ..errors import ConfigurationError
 from ..layout import DocumentLayout, PageLayout, text_only_page
+from ..logging_setup import get_logger
 from .base import BackendUnavailable, OcrBackend, OcrError, OcrSettings
 from .pdftext import PDFTextBackend, text_layer_problem
 from .registry import get_ocr_backend
 from .source import DocumentSource, PageSource, UnsupportedDocument
 from .witness import confident_amounts
+
+log = get_logger()
 
 BackendSpec = str | OcrBackend
 
@@ -60,6 +66,9 @@ class AcquisitionOptions(BaseModel):
     use_pdf_text: bool = True
     min_confidence: float = Field(default=0.60, ge=0.0, le=1.0)
     escalate: bool = False
+    second_reading: BackendSpec | None = Field(
+        default=None, description="An OCR engine that reads every OCR page again, to check the first reading."
+    )
     settings: OcrSettings = Field(default_factory=OcrSettings)
     max_pages: int | None = None
     max_pixels: int | None = None
@@ -67,7 +76,7 @@ class AcquisitionOptions(BaseModel):
 
 class Attempt(BaseModel):
     backend: str
-    outcome: Literal["accepted", "rejected", "unavailable", "failed"]
+    outcome: Literal["accepted", "rejected", "unavailable", "failed", "second_reading"]
     confidence: float | None = None
     reason: str | None = None
     seconds: float = 0.0
@@ -83,7 +92,11 @@ class PageAcquisition(BaseModel):
     attempts: list[Attempt] = Field(default_factory=list)
     witness: PageLayout | None = Field(
         default=None,
-        description="Independent OCR reading kept when the accepted one has no geometry (VLM).",
+        description="Independent OCR reading the accepted one is compared with: the second engine's, "
+        "else the overruled OCR reading of a page the vision model read.",
+    )
+    second_reading: bool = Field(
+        default=False, description="The witness comes from the configured second engine, not from a rejected reading."
     )
 
 
@@ -117,6 +130,11 @@ class Acquisition:
     @property
     def witness_pages(self) -> list[str | None]:
         return [p.witness.text if p.witness and p.witness.text.strip() else None for p in self.report.pages]
+
+    @property
+    def second_readings(self) -> list[str | None]:
+        """The second engine's text per page; None where it did not read one."""
+        return [p.witness.text if p.witness and p.second_reading else None for p in self.report.pages]
 
     @property
     def witness_numbers(self) -> list[list[float]]:
@@ -273,12 +291,55 @@ def _read_page(
     )
 
 
+def resolve_second_reading(options: AcquisitionOptions, primary: OcrBackend | None) -> OcrBackend | None:
+    """The second engine, checked before any page is read."""
+    if options.second_reading is None:
+        return None
+    backend = _instantiate(options.second_reading, options.settings)
+    if primary is not None and backend.name == primary.name:
+        raise ConfigurationError(f"the second reading must come from an engine that differs from the primary one, {primary.name!r}")
+    if not backend.capabilities.word_coordinates or "image" not in backend.capabilities.inputs:
+        raise ConfigurationError(f"{backend.name!r} cannot give a second reading: it is not an OCR engine")
+    backend.require_available()
+    return backend
+
+
+def _with_second_reading(
+    page: PageSource, record: PageAcquisition, backend: OcrBackend, min_confidence: float
+) -> PageAcquisition:
+    """Read the page once more. A second reading that fails or is too poor to
+    trust leaves the first one as it was, unchecked, and says so."""
+    if record.backend in (PDFTextBackend.name, "text", "none", backend.name):
+        return record
+    start = time.monotonic()
+    try:
+        with limits.slot("ocr"):
+            layout = backend.recognize_page(page)
+        problem = None if layout.text.strip() else "no text recognized"
+        if problem is None and layout.confidence is not None and layout.confidence < min_confidence:
+            problem = f"confidence {layout.confidence:.2f} < {min_confidence:.2f}"
+        confidence = layout.confidence
+    except Exception as exc:  # noqa: BLE001 - engines raise their own types; the page is already read
+        layout, confidence, problem = None, None, f"{type(exc).__name__}: {exc}"
+    attempt = Attempt(
+        backend=backend.name, outcome="failed" if problem else "second_reading", confidence=confidence,
+        reason=problem and f"second reading: {problem}", seconds=round(time.monotonic() - start, 3),
+    )
+    update: dict[str, object] = {"attempts": [*record.attempts, attempt]}
+    if problem:
+        log.warning("second reading failed", extra={"page": page.number, "backend": backend.name})
+    else:
+        update |= {"witness": layout, "second_reading": True}
+    return record.model_copy(update=update)
+
+
 def acquire(path: str | Path, options: AcquisitionOptions | None = None) -> Acquisition:
     """Read every page of a document into one DocumentLayout."""
     options = options or AcquisitionOptions()
     primary, fallbacks = resolve_chain(options)
     chain = ([primary] if primary is not None else []) + fallbacks
     pdf_text = PDFTextBackend(options.settings)
+    second = resolve_second_reading(options, primary)
 
     pages: list[PageLayout] = []
     records: list[PageAcquisition] = []
@@ -293,6 +354,8 @@ def acquire(path: str | Path, options: AcquisitionOptions | None = None) -> Acqu
         ) as source:
             for page in source.pages():
                 layout, record = _read_page(page, chain, options, pdf_text)
+                if second is not None:
+                    record = _with_second_reading(page, record, second, options.min_confidence)
                 if page.crop_quad is not None:
                     layout = layout.model_copy(update={"crop_quad": page.crop_quad})
                 pages.append(layout)
@@ -334,4 +397,5 @@ __all__ = [
     "PageAcquisition",
     "acquire",
     "resolve_chain",
+    "resolve_second_reading",
 ]

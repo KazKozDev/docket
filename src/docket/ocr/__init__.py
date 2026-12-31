@@ -10,6 +10,7 @@ from .acquire import (
     PageAcquisition,
     acquire,
     resolve_chain,
+    resolve_second_reading,
 )
 from .base import (
     BackendStatus,
@@ -59,5 +60,6 @@ __all__ = [
     "parse_languages",
     "register_ocr_backend",
     "resolve_chain",
+    "resolve_second_reading",
     "unregister_ocr_backend",
 ]

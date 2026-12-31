@@ -38,8 +38,8 @@ def validate_billing(inv, ctx: ValidationContext) -> list[ValidationIssue]:
     if ctx.raw_text:
         issues.extend(_check_due_date_on_page(inv, ctx.raw_text))
 
-    issues.extend(_check_party_ids(inv.seller, "seller"))
-    issues.extend(_check_party_ids(inv.buyer, "buyer"))
+    issues.extend(_check_party_ids(inv.seller, "seller", ctx.raw_text))
+    issues.extend(_check_party_ids(inv.buyer, "buyer", ctx.raw_text))
 
     account = inv.payment_account
     if account is not None and account.iban and not checksums.validate_iban(account.iban):

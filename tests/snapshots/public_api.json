@@ -51,6 +51,7 @@
       "docling_table_mode": {"annotation": "typing.Optional[typing.Literal['fast', 'accurate']]", "required": false},
       "dpi": {"annotation": "int | None", "required": false},
       "fallbacks": {"annotation": "list[str | docket.ocr.base.OcrBackend] | None", "required": false},
+      "second_reading": {"annotation": "str | docket.ocr.base.OcrBackend | None", "required": false},
       "languages": {"annotation": "list[str] | str | None", "required": false},
       "min_confidence": {"annotation": "float | None", "required": false},
       "paddle_model": {"annotation": "typing.Optional[typing.Literal['mobile', 'medium']]", "required": false},

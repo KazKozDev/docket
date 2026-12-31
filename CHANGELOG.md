@@ -28,6 +28,12 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 - Swapped parties are reported: a seller printed under "Bill to" or "Käufer", a
   shipper under "Consignee", a tax number that stands with the other party. A
   page without such labels is left alone.
+- `DOCKET_OCR_SECOND_READING` (`OcrOptions(second_reading=...)`) names an OCR
+  engine that reads every scanned page again. An amount, date or number the two
+  engines read differently sends the document to review. Off by default: with
+  PaddleOCR on a CPU it adds about 10 to 20 seconds a page.
+- A Portuguese tax number is checked by its check digit when the model gave no
+  country but the page shows a Portuguese address.
 
 ### Changed
 

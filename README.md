@@ -164,6 +164,7 @@ There is no default model or provider. Choose them in code, as above, or with en
 | `DOCKET_VISION_MODEL` | none | Model that re-reads pages OCR could not |
 | `DOCKET_OCR_LANGUAGES` | `en` | Languages on the scans, such as `en,de` |
 | `DOCKET_OCR_FALLBACKS` | `vlm` | Empty turns the vision model off |
+| `DOCKET_OCR_SECOND_READING` | none | A second OCR engine, such as `paddle`, that checks every scanned page. Slower |
 
 All settings, including the TOML file: [docket.example.toml](https://github.com/KazKozDev/docket/blob/master/docket.example.toml).
 

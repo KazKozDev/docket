@@ -3159,7 +3159,8 @@
               "accepted",
               "rejected",
               "unavailable",
-              "failed"
+              "failed",
+              "second_reading"
             ],
             "title": "Outcome"
           },
@@ -4223,7 +4224,13 @@
                 "type": "null"
               }
             ],
-            "description": "Independent OCR reading kept when the accepted one has no geometry (VLM)."
+            "description": "Independent OCR reading the accepted one is compared with: the second engine's, else the overruled OCR reading of a page the vision model read."
+          },
+          "second_reading": {
+            "type": "boolean",
+            "title": "Second Reading",
+            "description": "The witness comes from the configured second engine, not from a rejected reading.",
+            "default": false
           }
         },
         "type": "object",

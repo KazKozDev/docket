@@ -135,6 +135,12 @@ boxes (the vision model), the OCR reading it overruled is kept as the page's
 **witness**: validation cross-checks the model's numbers against it, and
 citations are located in it.
 
+With `DOCKET_OCR_SECOND_READING` set, that engine reads every page again that
+OCR or the vision model read, and its reading is the witness. Only this reading
+may contradict document numbers, tax numbers and dates. An overruled one was
+rejected for its quality: on photographed receipts it disagreed with eleven such
+values, and ten of them were right.
+
 Two escalations re-run the chain with every reading but the last backend's
 rejected: before extraction, when a cheap text model judges the OCR text
 garbled (`looks_garbled`); after validation, when OCR text passed its gate
@@ -376,6 +382,10 @@ Validation never calls a model. It executes deterministic arithmetic and mathema
 
 - **Citation grounding**: every numeric field — top-level and line-item (`_item_numeric_fields` keys every row value by schema path) — must be found on its cited line. A value the cited row actually implies also grounds: a derived unit price (4.98 / 2 = 2.49) or line total (2 × 58.50 = 117.00) counts only when both operands are printed on that row. A quantity of 1 is the implicit single item, not a fabricated amount. An item value contradicted by a garbled witness is a warning, not a blocker, when the rows close their own arithmetic (items sum to the stated subtotal under either coupon layout). A list cited element-wise (`parties_a[0]`) satisfies the requirement on the whole list.
 
+- **Support on the page** (`validate/support.py`): an optional reference or date printed nowhere is an error, other unprinted text a warning. Fields the model infers (country, category, risk factors) are left out; custom schemas get warnings only.
+- **Lost rows** (`validate/rows.py`): lines of the page's table that no extracted row cites, unless the rows add up to a printed total; with no rows at all, a table or priced lines that make up the document's amount.
+- **Party roles** (`validate/roles.py`): a name or tax number under the other party's label. Pages without labels are left alone, so a swap there still passes.
+- **Second reading** (`validate/witness.py`): amounts, dates and numbers the second engine read with a digit or two different.
 - **Totals & Line Items**: Verifies `subtotal + tax + shipping - discount == total_amount` and the other sums to the cent: `validate._isclose` allows an absolute difference of 0.01 (one rounding step of a printed two-decimal amount), whatever the size of the amount. A relative tolerance was used before; it let a 10.00 gap through on a 1,100 total. The EN 16931 rules downstream compare exact decimals, so a looser check here would only move the failure to export time.
 - **IBAN**: ISO 7064 MOD 97-10 check digits for all European nations and Brazil. Identifies non-IBAN systems (US, Canada) and requests routing numbers instead.
 - **VAT / Sales Tax**: Algorithmic check-digit verification across all 27 EU member states, the UK, Switzerland, and Norway.

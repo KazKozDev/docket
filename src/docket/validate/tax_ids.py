@@ -39,7 +39,23 @@ def _bare_tax_number_ok(value: str, country: str | None) -> bool | None:
     return checksums.validate_vat(prefixed)
 
 
-def _check_party_ids(party: Party | None, prefix: str) -> list[ValidationIssue]:
+# "1200-636 Lisboa": no other country writes a postal code as four and three
+# digits before a town.
+_PT_POSTAL_CODE_RE = re.compile(r"(?<![\d-])\d{4}\s?-\s?\d{3}(?![\d-])\s*[^\W\d_]")
+_PT_TAX_WORD_RE = re.compile(r"\b(?:nif|nipc|contribuinte|iva)\b", re.IGNORECASE)
+_TAX_LABEL_RE = re.compile(r"^\s*(?:nif|nipc|contribuinte)\W*", re.IGNORECASE)
+
+
+def _tax_country(value: str, country: str | None, raw_text: str | None) -> str | None:
+    """The country a bare number is checked for: the stated one, or Portugal
+    where the page shows it. Without a country no check digit applies, and a
+    misread number passed."""
+    if country or not raw_text or not re.fullmatch(r"[\d\s.]+", _TAX_LABEL_RE.sub("", value)):
+        return country
+    return "PT" if _PT_POSTAL_CODE_RE.search(raw_text) and _PT_TAX_WORD_RE.search(raw_text) else None
+
+
+def _check_party_ids(party: Party | None, prefix: str, raw_text: str | None = None) -> list[ValidationIssue]:
     """Checksums and formats of every tax identifier a party carries."""
     issues: list[ValidationIssue] = []
     if party is None:
@@ -68,12 +84,14 @@ def _check_party_ids(party: Party | None, prefix: str) -> list[ValidationIssue]:
                     )
                 )
             continue
-        verdict = _bare_tax_number_ok(value, tax.country_code)
+        registered = tax.scheme in ("company_registration", "other")
+        country = tax.country_code if registered else _tax_country(value, tax.country_code, raw_text)
+        verdict = _bare_tax_number_ok(value, country)
         if verdict is not None:
-            assert tax.country_code is not None  # a verdict needs a country
+            assert country is not None  # a verdict needs a country
             if verdict is False:
                 issues.append(ValidationIssue(
-                    field=field, message=f"{value!r} fails the {tax.country_code.upper()} tax number checksum"))
+                    field=field, message=f"{value!r} fails the {country.upper()} tax number checksum"))
             continue
         tax_ok, scheme = checksums.validate_tax_id(value)
         if tax_ok is False:

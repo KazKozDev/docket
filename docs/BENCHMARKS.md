@@ -230,9 +230,26 @@ Most of the 14 are merchant names, 10 of them. Many of those are the
 labels' shop sign against the legal name docket reads, so the count
 overstates the errors. The rest are wrong NIFs (5) and receipt numbers (4).
 
-The NIF check needs `merchant_country`, which these results predate: the
-model had no such field when they were extracted. How much it catches is
-therefore not measured yet.
+Checks added later were replayed on the same saved results. A NIF is now
+checked even when the model gives no country, and a date must be printed on the
+slip: 34 receipts go to review and 16 pass, 11 of them with a wrong field. No
+fully right receipt was sent to review by the change.
+
+Planting one error at a time in saved results that had passed shows what the
+checks see:
+
+| planted error | caught before | caught now |
+|---|---|---|
+| seller and buyer swapped | 0 of 27 | 22 of 27 |
+| their tax numbers swapped | 0 of 6 | 6 of 6 |
+| invented order number | 0 of 26 | 26 of 26 |
+| invented payment reference | 0 of 25 | 25 of 25 |
+| every line item lost | 0 of 45 | 25 of 43 |
+
+`DOCKET_OCR_SECOND_READING=paddle` was tried on 35 scans that Tesseract had
+read. PaddleOCR contradicted four values, all four really wrong. With one digit
+of a total, document number or tax number changed in the page text, it caught 37
+of 38.
 
 A held-out set of 50 other receipts (`--offset 10`) was stopped after 33
 documents to save model quota. Of those 33, 2 were classified as invoices,

@@ -32,6 +32,7 @@ from .ocr import (
     OcrSettings,
     parse_languages,
     resolve_chain,
+    resolve_second_reading,
 )
 from .ocr.preprocess import Preprocessor
 
@@ -46,6 +47,11 @@ class OcrOptions(BaseModel):
     )
     fallbacks: list[BackendSpec] | None = Field(
         default=None, description="Backends tried in order when a page's reading is rejected. Env: DOCKET_OCR_FALLBACKS."
+    )
+    second_reading: BackendSpec | None = Field(
+        default=None,
+        description="An OCR engine that reads every scanned page again, to check the first reading. "
+        "Env: DOCKET_OCR_SECOND_READING.",
     )
     languages: list[str] | str | None = Field(
         default=None, description="ISO 639-1 codes. Env: DOCKET_OCR_LANGUAGES."
@@ -179,6 +185,7 @@ def resolve(options: ProcessOptions | None = None) -> ResolvedOptions:
     acquisition = AcquisitionOptions(
         backend=_pick(ocr.backend, config.OCR_BACKEND),
         fallbacks=list(_pick(ocr.fallbacks, config.OCR_FALLBACKS)),
+        second_reading=_pick(ocr.second_reading, config.OCR_SECOND_READING),
         use_pdf_text=ocr.use_pdf_text,
         min_confidence=_pick(ocr.min_confidence, config.OCR_MIN_CONFIDENCE),
         settings=settings,
@@ -194,7 +201,8 @@ def resolve(options: ProcessOptions | None = None) -> ResolvedOptions:
     with use_backend(llm):  # the vlm backend checks the vision model of this one
         primary, fallbacks = resolve_chain(acquisition)
     acquisition = acquisition.model_copy(
-        update={"backend": primary if primary is not None else "auto", "fallbacks": fallbacks}
+        update={"backend": primary if primary is not None else "auto", "fallbacks": fallbacks,
+                "second_reading": resolve_second_reading(acquisition, primary)}
     )
 
     doc_type = catalog.resolve(
