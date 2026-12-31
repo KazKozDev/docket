@@ -29,3 +29,22 @@ def test_runtime_license_check_rejects_copyleft_only():
         {"Name": "bad", "Version": "2", "License": "GNU LGPL v3"},
     ]
     assert violations(report) == ["bad 2: GNU LGPL v3"]
+
+
+_BUNDLED = "Copyright (c) SciPy Developers.\n All rights reserved.\n\n Name: libquadmath\n License: LGPL-2.1-or-later\n"
+
+
+def test_a_notice_about_a_bundled_library_is_not_the_package_licence():
+    """scipy puts its whole licence file, bundled notices included, in the
+    metadata field; its declared licence is the classifier before it."""
+    assert violations([{"Name": "scipy", "Version": "1", "License": "BSD License; " + _BUNDLED}]) == []
+
+
+def test_a_full_licence_text_is_searched_when_nothing_is_declared():
+    package = {"Name": "bad", "Version": "1", "License": "Copyright X\n\nunder the GNU General Public License\n"}
+    assert len(violations([package])) == 1
+
+
+def test_a_declared_copyleft_licence_is_rejected_whatever_text_follows():
+    package = {"Name": "bad", "Version": "1", "License": "MIT License; LGPL-3.0; Copyright X\nAll rights reserved\n"}
+    assert len(violations([package])) == 1

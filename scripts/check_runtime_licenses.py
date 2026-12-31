@@ -14,11 +14,21 @@ FORBIDDEN = re.compile(
 TOOLS = {"pip", "pip-licenses", "prettytable", "setuptools", "wcwidth"}
 
 
+def declared(license_field: str) -> str:
+    """The licence a package declares. Some put the whole licence file in the
+    field, with notices for bundled libraries; pip-licenses then prints the
+    classifiers first, "; "-separated, and the text last. Without classifiers
+    the text is all there is, so all of it counts."""
+    first_line, newline, _ = license_field.partition("\n")
+    names = first_line.split("; ")
+    return "; ".join(names[:-1]) if newline and len(names) > 1 else license_field
+
+
 def violations(packages: list[dict[str, str]]) -> list[str]:
     return [
         f"{item['Name']} {item['Version']}: {item.get('License', 'UNKNOWN')}"
         for item in packages
-        if item["Name"].lower() not in TOOLS and FORBIDDEN.search(item.get("License", ""))
+        if item["Name"].lower() not in TOOLS and FORBIDDEN.search(declared(item.get("License", "")))
     ]
 
 
