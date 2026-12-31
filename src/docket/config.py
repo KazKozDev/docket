@@ -108,8 +108,9 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("LLM_HOSTED_TIMEOUT_S", "llm.hosted_timeout_s", "DOCKET_LLM_HOSTED_TIMEOUT_S", "float", 60.0,
             "Timeout for one request to a hosted model (Ollama cloud, a remote OpenAI-compatible API); "
             "local models keep their longer timeouts.", minimum=1),
-    Setting("LLM_RETRIES", "llm.retries", "DOCKET_LLM_RETRIES", "int", 2,
-            "Retries after 429/5xx or a connection error, and after a timeout for hosted models.",
+    Setting("LLM_RETRIES", "llm.retries", "DOCKET_LLM_RETRIES", "int", 5,
+            "Retries after 429/5xx or a connection error, and after a timeout for hosted models. The waits "
+            "double from 2 s, so the default outlasts a one-minute rate limit.",
             minimum=0, maximum=10),
     # Reasoning models spend output tokens deliberating before a transcription
     # that needs none.

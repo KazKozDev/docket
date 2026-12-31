@@ -48,6 +48,12 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 
 ### Fixed
 
+- A rate limit or an overloaded provider no longer uses up every attempt in
+  seconds. `DOCKET_LLM_RETRIES` is now 5 (was 2) and the waits double from 2 s,
+  which outlasts a one-minute limit. Extraction does not repeat a request the
+  provider refused or that ran out of retries, and it pauses before repeating
+  one that failed for another reason.
+- A part of a long document that failed is asked for again on its own.
 - An IBAN, account number or tax number that is not printed in the document
   now sends it to review. A valid check digit was enough before, so another
   company's IBAN could reach an e-invoice export.

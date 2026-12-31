@@ -2,6 +2,7 @@ from datetime import date
 
 from docket import extract as extract_module
 from docket.catalog import Invoice
+from docket.llm_client import LLMError, LLMRequestError
 
 
 def _invoice_payload() -> dict:
@@ -294,3 +295,43 @@ def test_the_model_cannot_replace_a_value_a_chunk_cited(monkeypatch):
     assert len(merges) == 1  # no chunk gave the issue date
     assert document.issue_date == date(2026, 1, 1)
     assert document.total_amount == 20.0
+
+
+def _answers(monkeypatch, outcomes: list) -> list[str]:
+    """Play the outcomes back, one per call; returns the prompts as they come."""
+    prompts: list[str] = []
+
+    def fake_chat(prompt, **kwargs):
+        prompts.append(prompt)
+        outcome = outcomes.pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(extract_module, "chat_json", fake_chat)
+    monkeypatch.setattr(extract_module.config, "EXTRACT_CHUNK_CHARS", 1000)
+    return prompts
+
+
+def test_a_failed_chunk_is_asked_again_on_its_own(monkeypatch):
+    prompts = _answers(monkeypatch, [
+        _chunk_answer([1, 2], **FIRST), LLMError("not valid JSON"), _chunk_answer([3, 4], **LAST)])
+    document, attempts = extract_module.extract_pages(["x" * 900, "y" * 900], Invoice, max_retries=1)
+
+    assert len(document.line_items) == 4 and attempts == 3
+    assert prompts[1] == prompts[2]
+
+
+def test_a_provider_that_is_down_ends_the_document_at_once(monkeypatch):
+    prompts = _answers(monkeypatch, [LLMRequestError("401", status=401)])
+    assert extract_module.extract_pages(["x" * 900] * 3, Invoice, max_retries=2) == (None, 1)
+    assert len(prompts) == 1
+
+
+def test_a_chunk_the_provider_refuses_does_not_cost_the_others(monkeypatch):
+    prompts = _answers(monkeypatch, [
+        LLMRequestError("too long", status=413), _chunk_answer([3, 4], **LAST), {**FIRST, **LAST}])
+    document, attempts = extract_module.extract_pages(["LOST " * 180, "y" * 900], Invoice, max_retries=2)
+
+    assert document is not None and attempts == 3
+    assert "LOST" in prompts[-1]

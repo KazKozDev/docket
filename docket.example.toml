@@ -37,8 +37,9 @@
 # DOCKET_LLM_HOSTED_TIMEOUT_S.
 # hosted_timeout_s = 60.0
 # Retries after 429/5xx or a connection error, and after a timeout for hosted
-# models. Env: DOCKET_LLM_RETRIES.
-# retries = 2
+# models. The waits double from 2 s, so the default outlasts a one-minute rate
+# limit. Env: DOCKET_LLM_RETRIES.
+# retries = 5
 # Let reasoning models think before answering. Env: DOCKET_ENABLE_THINKING.
 # enable_thinking = false
 # Process-wide limit on simultaneous LLM requests. Env: DOCKET_LLM_CONCURRENCY.

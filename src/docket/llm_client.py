@@ -45,6 +45,25 @@ class LLMError(RuntimeError):
     pass
 
 
+class LLMRequestError(LLMError):
+    """The provider refused the request, or did not take it in any of the
+    retries: sending it again now would fail too. `status` is the HTTP status,
+    None when no answer came."""
+
+    def __init__(self, message: str, *, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
+
+    @property
+    def about_this_prompt(self) -> bool:
+        """Another prompt may still go through (too long, refused content)."""
+        return self.status in (400, 413, 422)
+
+
+class LLMAnswerError(LLMError):
+    """The model answered, but not with one JSON object."""
+
+
 @dataclass
 class LLMReply:
     """A model's answer and the token counts its provider reported, if any."""
@@ -319,10 +338,10 @@ def chat_json(prompt: str, *, timeout: float = 120.0, schema: dict | None = None
         )
         parsed = json.loads(fenced.group(1) if fenced else content)
         if not isinstance(parsed, dict):
-            raise LLMError("Model returned JSON that is not an object")
+            raise LLMAnswerError("Model returned JSON that is not an object")
         return parsed
     except json.JSONDecodeError as exc:
-        raise LLMError(f"Model did not return valid JSON: {content[:200]!r}") from exc
+        raise LLMAnswerError(f"Model did not return valid JSON: {content[:200]!r}") from exc
 
 
 def vision_transcribe(image: bytes, *, mime: str = "image/png", timeout: float | None = None) -> str:
@@ -402,7 +421,7 @@ class OllamaBackend:
         try:
             resp = _post(f"{self.host}/api/chat", hosted=_cloud_model(model), json=payload, timeout=timeout)
         except httpx.HTTPError as exc:
-            raise LLMError(f"Ollama request failed: {exc}") from exc
+            raise _request_error("Ollama", exc, hosted=_cloud_model(model)) from exc
         body = resp.json()
         return LLMReply(body["message"]["content"], body.get("prompt_eval_count"), body.get("eval_count"))
 
@@ -525,9 +544,9 @@ class OpenAICompatibleBackend:
         except httpx.HTTPStatusError as exc:
             if exc.response.status_code in (400, 422) and (response_format or {}).get("type") == "json_schema":
                 raise _SchemaRejected from exc
-            raise LLMError(f"LLM request failed: {exc}") from exc
+            raise _request_error("LLM", exc, hosted=self.hosted) from exc
         except httpx.HTTPError as exc:
-            raise LLMError(f"LLM request failed: {exc}") from exc
+            raise _request_error("LLM", exc, hosted=self.hosted) from exc
         except (KeyError, IndexError, ValueError) as exc:
             raise LLMError(f"Unexpected LLM response shape: {exc}") from exc
 
@@ -539,8 +558,10 @@ class OpenAICompatibleBackend:
 # retried after one: a laptop can honestly need minutes for a dense page.
 _RETRY_STATUS = {429, 500, 502, 503, 504}
 _BACKOFF_S = 2.0
-# A Retry-After longer than this is not waited out: the document fails with
-# the provider's error instead of holding a worker for minutes.
+# A local server that refuses connections is not overloaded, it is not running.
+_LOCAL_CONNECT_RETRIES = 2
+# The longest single wait. A longer Retry-After is not waited out: the
+# document fails with the provider's error instead of holding a worker.
 _MAX_RETRY_AFTER_S = 60.0
 
 
@@ -562,7 +583,22 @@ def _retry_delay(attempt: int, resp: httpx.Response | None = None) -> float:
                 seconds = None
         if seconds is not None:
             return min(max(seconds, 0.0), _MAX_RETRY_AFTER_S)
-    return _BACKOFF_S * (2 ** attempt) * random.uniform(0.5, 1.5)
+    return min(_BACKOFF_S * (2 ** attempt) * random.uniform(0.5, 1.5), _MAX_RETRY_AFTER_S)
+
+
+def pause_before_retry(attempt: int) -> None:
+    """Wait after failed attempt `attempt`, counted from 0."""
+    time.sleep(_retry_delay(attempt))
+
+
+def _request_error(provider: str, exc: httpx.HTTPError, *, hosted: bool) -> LLMError:
+    message = f"{provider} request failed: {exc}"
+    if isinstance(exc, httpx.HTTPStatusError):
+        return LLMRequestError(message, status=exc.response.status_code)
+    # A local model that timed out was asked once, and may only have been loading.
+    if isinstance(exc, httpx.TimeoutException) and not hosted:
+        return LLMError(message)
+    return LLMRequestError(message)
 
 
 def _cloud_model(model: str) -> bool:
@@ -578,7 +614,8 @@ def _hosted_url(base_url: str) -> bool:
 def _post(url: str, *, hosted: bool, json: dict, timeout: float, headers: dict | None = None) -> httpx.Response:
     """POST with the stall handling above: hosted models get a short timeout
     and retries on timeouts too; every model is retried on 429/5xx and
-    connection errors."""
+    connection errors. The caller's LLM slot is held through the waits, so a
+    throttled provider is not sent the next document's request meanwhile."""
     if hosted:
         timeout = min(timeout, config.LLM_HOSTED_TIMEOUT_S)
     attempts = config.LLM_RETRIES + 1
@@ -595,7 +632,7 @@ def _post(url: str, *, hosted: bool, json: dict, timeout: float, headers: dict |
             if not hosted or last:
                 raise
         except httpx.TransportError:
-            if last:
+            if last or (not hosted and attempt >= _LOCAL_CONNECT_RETRIES):
                 raise
         time.sleep(_retry_delay(attempt))
     raise AssertionError("unreachable")

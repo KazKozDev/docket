@@ -7,6 +7,8 @@ import httpx
 import pytest
 
 from docket import config, llm_client
+from docket.catalog import Invoice
+from docket.extract import extract_pages
 
 
 class _Server:
@@ -117,3 +119,61 @@ def test_provider_token_counts_are_recorded(server):
     assert (llm_client.usage.input_tokens, llm_client.usage.output_tokens) == (50, 5)
     assert llm_client.usage.models == ["qwen3:8b"]
 
+
+
+def test_the_default_retries_outlast_a_one_minute_rate_limit(monkeypatch):
+    monkeypatch.setattr(llm_client, "_BACKOFF_S", 2.0)
+    monkeypatch.setattr(llm_client.random, "uniform", lambda low, high: 1.0)
+    retries = next(s.default for s in config.SETTINGS if s.name == "LLM_RETRIES")
+    waits = [llm_client._retry_delay(attempt) for attempt in range(retries)]
+    assert 60 <= sum(waits) <= 90
+    assert llm_client._retry_delay(9) <= llm_client._MAX_RETRY_AFTER_S
+
+
+@pytest.mark.parametrize("outcomes, model", [
+    ([429, 429, 429], "qwen3:8b"),
+    ([401], "qwen3:8b"),
+    ([httpx.ConnectError("down")] * 3, "qwen3:8b"),
+    ([httpx.ReadTimeout("stalled")] * 3, "gemma4:31b-cloud"),
+])
+def test_a_request_that_was_refused_or_retried_is_not_sent_again_by_extraction(server, outcomes, model):
+    fake = server(*outcomes, 200, model=model)
+    instance, attempts = extract_pages(["INVOICE INV-7"], Invoice)
+    assert instance is None and attempts == 1
+    assert len(fake.timeouts) == len(outcomes)
+
+
+def test_a_slow_local_model_gets_another_attempt_from_extraction(server):
+    # The first request may only have waited for the model to load.
+    fake = server(httpx.ReadTimeout("loading"), 401)
+    assert extract_pages(["INVOICE INV-7"], Invoice) == (None, 2)
+    assert len(fake.timeouts) == 2
+
+
+def test_extraction_waits_after_a_failed_request_but_not_after_a_bad_answer(monkeypatch):
+    waits = []
+    monkeypatch.setattr(llm_client.time, "sleep", waits.append)
+    monkeypatch.setattr(llm_client, "_BACKOFF_S", 2.0)
+    monkeypatch.setattr(llm_client.random, "uniform", lambda low, high: 1.0)
+    outcomes = [RuntimeError("busy"), "not json", RuntimeError("busy")]
+
+    class Own:
+        text_model, vision_model = "own", ""
+
+        def generate_json(self, prompt, *, schema, timeout):
+            outcome = outcomes.pop(0)
+            if isinstance(outcome, Exception):
+                raise outcome
+            return llm_client.LLMReply(outcome)
+
+    with llm_client.use_backend(Own()):
+        assert extract_pages(["INVOICE INV-7"], Invoice, max_retries=2) == (None, 3)
+    assert waits == [2.0]
+
+
+def test_a_local_server_that_is_not_running_is_given_up_on_soon(monkeypatch, server):
+    fake = server(*[httpx.ConnectError("refused")] * 6)
+    monkeypatch.setattr(config, "LLM_RETRIES", 5)
+    with pytest.raises(llm_client.LLMRequestError):
+        llm_client.chat_json("x")
+    assert len(fake.timeouts) == 3

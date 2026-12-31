@@ -17,7 +17,14 @@ os.environ.update({
 import pytest
 
 from docket import export as export_module
+from docket import llm_client
 from docket.catalog import Invoice, Receipt
+
+
+@pytest.fixture(autouse=True)
+def no_retry_pauses(monkeypatch):
+    """Stubbed failures are retried at once."""
+    monkeypatch.setattr(llm_client, "_BACKOFF_S", 0.0)
 
 
 @pytest.fixture

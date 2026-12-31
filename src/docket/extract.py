@@ -7,7 +7,7 @@ from collections.abc import Callable
 from pydantic import BaseModel, ValidationError
 
 from . import chunk_merge, config
-from .llm_client import chat_json
+from .llm_client import LLMAnswerError, LLMRequestError, chat_json, pause_before_retry
 from .logging_setup import get_logger
 
 log = get_logger()
@@ -81,6 +81,18 @@ Fix only the validation problem. Respond with one JSON object matching this sche
 """
 
 
+def _ask_again(exc: Exception, attempt: int, max_retries: int) -> bool:
+    """Whether failed attempt `attempt` gets another, after a pause if it was
+    the request that failed. A provider's refusal is final: its own retries
+    are already used up."""
+    log.warning("extraction request failed", extra={"attempt": attempt, "error_type": type(exc).__name__})
+    if attempt > max_retries or isinstance(exc, LLMRequestError):
+        return False
+    if not isinstance(exc, LLMAnswerError):
+        pause_before_retry(attempt - 1)
+    return True
+
+
 def _validated_call(
     prompt: str,
     source_text: str,
@@ -99,11 +111,7 @@ def _validated_call(
         try:
             raw = chat_json(prompt, schema=schema)
         except Exception as exc:  # noqa: BLE001 — any model failure is one failed attempt, retried below
-            log.warning(
-                "extraction request failed",
-                extra={"attempt": attempt, "error_type": type(exc).__name__},
-            )
-            if attempt > max_retries:
+            if not _ask_again(exc, attempt, max_retries):
                 return None, attempt
             continue
         try:
@@ -223,6 +231,21 @@ def _date_instruction_for(text: str) -> str:
     )
 
 
+def _read_chunk(prompt: str, schema: dict, max_retries: int) -> tuple[dict | None, int]:
+    """One chunk's answer, None if it could not be had, and the attempts it
+    took. Raises LLMRequestError when the provider would refuse any chunk."""
+    attempt = 0
+    while True:
+        attempt += 1
+        try:
+            return chat_json(prompt, schema=schema), attempt
+        except Exception as exc:
+            if isinstance(exc, LLMRequestError) and not exc.about_this_prompt:
+                raise
+            if not _ask_again(exc, attempt, max_retries):
+                return None, attempt
+
+
 def extract_pages(
     pages: list[str],
     model_cls: type[BaseModel],
@@ -247,23 +270,18 @@ def extract_pages(
     candidates: list[dict] = []
     attempts = 0
     for chunk, header in zip(chunks, _table_headers(chunks), strict=True):
-        attempts += 1
+        prompt = _PARTIAL_PROMPT.format(
+            schema=json.dumps(partial_schema, ensure_ascii=False), text=chunk,
+            table_note=_TABLE_NOTE.format(header=header) if header else "",
+        )
         try:
-            candidate = chat_json(
-                _PARTIAL_PROMPT.format(
-                    schema=json.dumps(partial_schema, ensure_ascii=False), text=chunk,
-                    table_note=_TABLE_NOTE.format(header=header) if header else "",
-                ),
-                schema=partial_schema,
-            )
-        except Exception as exc:  # noqa: BLE001 — one failed chunk must not lose the others
-            log.warning(
-                "extraction of one chunk failed",
-                extra={"chunk": attempts, "chunks": len(chunks), "error_type": type(exc).__name__},
-            )
-            candidates.append({"unread_source": chunk})
-            continue
-        candidates.append({"candidate": candidate})
+            candidate, tries = _read_chunk(prompt, partial_schema, max_retries)
+        except LLMRequestError as exc:
+            log.warning("extraction stopped: the provider does not answer",
+                        extra={"chunks": len(chunks), "status": exc.status})
+            return None, attempts + 1
+        attempts += tries
+        candidates.append({"unread_source": chunk} if candidate is None else {"candidate": candidate})
 
     instance, merge_attempts = _merge(candidates, model_cls, schema, max_retries=max_retries)
     return instance, attempts + merge_attempts
