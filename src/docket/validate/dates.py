@@ -141,9 +141,14 @@ def _dates_in(text: str, order: str | None) -> set[date] | None:
 
 def _loosely_printed(day: date, raw_text: str) -> bool:
     """Whether the page may print the day in a form `_dates_in` does not
-    read: "17-Apr-26", "20260417", or a month name in another language. A
-    month name that is known and different is not a match."""
+    read: "17-Apr-26", "20260417", "2026 04 17" or "17 04-2026" as OCR
+    spaces them, or a month name in another language. A month name that is
+    known and different is not a match."""
     if day.strftime("%Y%m%d") in raw_text or day.strftime("%d%m%Y") in raw_text:
+        return True
+    gap, year, month, number = r"[ .\-/]{1,3}", str(day.year), f"0?{day.month}", f"0?{day.day}"
+    orders = ((year, month, number), (number, month, year), (month, number, year))
+    if any(re.search(rf"(?<!\d){gap.join(order)}(?!\d)", raw_text) for order in orders):
         return True
     pattern = rf"(?<!\d)0?{day.day}[\s.\-/]+([^\W\d_]+)[\s.\-/]+(?:de\s+)?(?:{day.year}|{day.year % 100:02d})(?!\d)"
     words = re.findall(pattern, raw_text.lower())

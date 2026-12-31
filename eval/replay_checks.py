@@ -7,7 +7,8 @@ with its page text. This script takes those extractions as they are and
 recomputes two things the model has no part in:
 
 - the deterministic checks, by passing each extraction and its pages to
-  `docket.verify()`; review reasons that are not validation errors
+  the checks together with the second OCR reading the run kept of each page;
+  review reasons that are not validation errors
   (classification or OCR confidence) are kept from the run;
 - the grading, against the expected.json files as they are now.
 
@@ -26,7 +27,8 @@ sys.path.insert(0, str(ROOT / "eval"))
 
 from metrics import field_accuracy
 
-from docket import DocumentResult, verify
+from docket import DocumentResult, catalog
+from docket.validate import validate
 
 
 def replay(run_path: Path, dataset: Path) -> dict:
@@ -43,8 +45,11 @@ def replay(run_path: Path, dataset: Path) -> dict:
             if result.document is not None and result.layout is not None:
                 doc = result.extracted | {"field_locations": {
                     k: {"page": v.page, "quote": v.quote} for k, v in result.field_sources.items()}}
-                checked = verify(doc, [p.text for p in result.layout.pages], document_type=result.document_type)
-                reasons += [r for r in checked.review_reasons if r.startswith("validation error")]
+                spec = catalog.get_schema(result.document_type)
+                witnesses = [p.witness.text if p.witness else None for p in result.ocr.pages] if result.ocr else None
+                issues = validate(spec.model.model_validate(doc), pages=[p.text for p in result.layout.pages],
+                                  witness_pages=witnesses, spec=spec)
+                reasons += [f"validation error: {i.field} — {i.message}" for i in issues if i.severity == "error"]
             correct, total, mismatches = field_accuracy(result.extracted if classified else None, expected)
             rows.append({
                 "config": config, "document": row["document"], "status": result.status.value,

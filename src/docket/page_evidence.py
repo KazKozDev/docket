@@ -62,13 +62,14 @@ _MARK_AT_AMOUNT_RE = re.compile(
 
 
 def _values(value: object, path: str = "", kind: str | None = None) -> Iterator[tuple[str, object, str | None]]:
-    """(path, value, `pii` mark) of every single value in the document."""
+    """(path, value, `pii` mark) of every single value the document was given;
+    a schema's own default is not a reading of the page."""
     if isinstance(value, list):
         for index, item in enumerate(value):
             yield from _values(item, f"{path}[{index}]", kind)
     elif isinstance(value, BaseModel):
         for name, field in type(value).model_fields.items():
-            if name == "field_locations":
+            if name == "field_locations" or name not in value.model_fields_set:
                 continue
             extra = field.json_schema_extra
             mark = extra.get("pii") if isinstance(extra, dict) else None

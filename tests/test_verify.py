@@ -14,6 +14,7 @@ Avenida Diagonal 120, Barcelona
 Factura INV-2026-001
 Fecha: 15/09/2026  Vencimiento: 15/10/2026
 Pedido: PO-9988
+Referencia de pago: REF-INV-001
 Consulting Services 10 x 100,00 = 1.000,00
 Software License 1 x 500,00 = 500,00
 Base imponible: 1.500,00

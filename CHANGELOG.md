@@ -18,6 +18,10 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 - `DOCKET_JOB_RETENTION_DAYS` deletes finished HTTP jobs and their results
   after that many days. The default, 0, keeps them.
 - The review page works on a server with API keys: it asks for the key.
+- Optional fields are compared with the page too. An order number, a payment or
+  buyer reference, a BIC or a date that is printed nowhere sends the document to
+  review; other text (terms, addresses, phone numbers) gives a warning. Custom
+  schemas only get warnings.
 
 ### Changed
 
