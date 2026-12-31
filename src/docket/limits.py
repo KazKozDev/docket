@@ -9,8 +9,8 @@ at the document level, so a batch with 8 workers still sends at most
 from __future__ import annotations
 
 import threading
-from collections.abc import Iterator
-from contextlib import contextmanager
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager
 
 from . import config
 
@@ -18,6 +18,13 @@ _lock = threading.Lock()
 _slots: dict[str, tuple[int, threading.BoundedSemaphore]] = {}
 _active: dict[str, int] = {}
 _peak: dict[str, int] = {}
+_delegate: Callable[[str], AbstractContextManager[None]] | None = None
+
+
+def use_slots_of(delegate: Callable[[str], AbstractContextManager[None]] | None) -> None:
+    """Take slots from `delegate` instead: a worker process has its parent's."""
+    global _delegate
+    _delegate = delegate
 
 
 def _semaphore(name: str, size: int) -> threading.BoundedSemaphore:
@@ -32,6 +39,10 @@ def _semaphore(name: str, size: int) -> threading.BoundedSemaphore:
 @contextmanager
 def slot(name: str) -> Iterator[None]:
     """Hold one of the `name` slots ("llm" or "ocr") for the duration."""
+    if _delegate is not None:
+        with _delegate(name):
+            yield
+        return
     size = config.LLM_CONCURRENCY if name == "llm" else config.OCR_CONCURRENCY
     semaphore = _semaphore(name, size)
     with semaphore:
@@ -55,4 +66,4 @@ def reset_peaks() -> None:
         _peak.clear()
 
 
-__all__ = ["peak", "reset_peaks", "slot"]
+__all__ = ["peak", "reset_peaks", "slot", "use_slots_of"]

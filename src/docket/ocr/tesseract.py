@@ -17,6 +17,7 @@ import shutil
 import pytesseract
 from PIL import Image
 
+from .. import config
 from ..layout import PageLayout, RawWord, build_page
 from .base import BackendStatus, Capabilities, OcrBackend, OcrError
 from .deskew import deskew_image
@@ -138,8 +139,8 @@ class TesseractBackend(OcrBackend):
         """Clockwise degrees that make the page upright, per Tesseract OSD.
         OSD refuses pages with too little text; those are read as they are."""
         try:
-            osd = pytesseract.image_to_osd(image, config="--psm 0")
-        except pytesseract.TesseractError:
+            osd = pytesseract.image_to_osd(image, config="--psm 0", timeout=config.TESSERACT_TIMEOUT_S)
+        except RuntimeError:  # TesseractError, or out of time
             return 0
         match = _ROTATE.search(osd)
         return int(match.group(1)) % 360 if match else 0
@@ -184,8 +185,9 @@ class TesseractBackend(OcrBackend):
                 lang="+".join(tesseract_codes(self.settings.languages)),
                 config=f"--psm {self.settings.tesseract_psm}",
                 output_type=pytesseract.Output.DICT,
+                timeout=config.TESSERACT_TIMEOUT_S,
             )
-        except pytesseract.TesseractError as exc:
+        except RuntimeError as exc:  # TesseractError, or out of time
             raise OcrError(f"tesseract failed on page {page_number}: {exc}") from exc
 
 

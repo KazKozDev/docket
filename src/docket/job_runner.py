@@ -1,0 +1,167 @@
+"""Runs the HTTP server's jobs: a bounded number at once, each by one process.
+
+`running()` spans the server's life. It takes up the jobs an earlier run left
+unfinished, and keeps looking for more: a job whose server process died is
+picked up by another one that shares the jobs folder. When the server stops,
+documents being read are dropped and their jobs stay unfinished.
+"""
+from __future__ import annotations
+
+import asyncio
+import threading
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager, suppress
+from pathlib import Path
+
+from starlette.concurrency import run_in_threadpool
+
+from . import config, job_store
+from .batch import BatchOptions, iter_batch
+from .isolation import WorkersStopped
+from .job_store import Job, JobCounts
+from .logging_setup import get_logger
+from .options import ResolvedOptions, resolve
+from .pipeline import failed_document
+from .result import DocumentResult, DocumentStatus
+from .server_work import ServerWork, process_options
+
+log = get_logger()
+
+_RESCAN_S = 30.0
+_MAX_STARTS = 3
+_suspects = threading.Lock()
+_work = ServerWork()
+_slots = asyncio.Semaphore(config.MAX_CONCURRENT_JOBS)
+_active: dict[str, asyncio.Task] = {}
+
+
+def slots() -> asyncio.Semaphore:
+    """Held while a job, or a document sent to /process, is being processed."""
+    return _slots
+
+
+def work() -> ServerWork:
+    return _work
+
+
+def _remove_expired_jobs() -> None:
+    try:
+        removed = job_store.remove_expired(config.JOB_RETENTION_DAYS)
+    except (OSError, ValueError):
+        # Old files that cannot be deleted must not stop new work.
+        log.exception("removing expired jobs failed")
+        return
+    if removed:
+        log.info("expired jobs removed", extra={"jobs": len(removed)})
+
+
+def _process(job: Job, path: Path, resolved: ResolvedOptions) -> DocumentResult:
+    """One document of a job, unless the server keeps dying with it. One that
+    was cut short before is suspect and runs apart from other suspects, so
+    that only the one to blame uses up its starts."""
+    if not job_store.starts(job.job_id, path.name):
+        return _process_counted(job, path, resolved)
+    with _suspects:
+        if job_store.starts(job.job_id, path.name) >= _MAX_STARTS:
+            return failed_document(
+                path, resolved, code="server_crashed",
+                message=f"given up: the server stopped {_MAX_STARTS} times while reading this document",
+            )
+        return _process_counted(job, path, resolved)
+
+
+def _process_counted(job: Job, path: Path, resolved: ResolvedOptions) -> DocumentResult:
+    job_store.record_start(job.job_id, path.name)
+    try:
+        return _work.process(path, job.options, resolved)
+    finally:  # not reached when the server dies
+        job_store.record_end(job.job_id, path.name)
+
+
+def _run_batch(job: Job) -> None:
+    resolved = resolve(process_options(job.options))
+    batch = BatchOptions(workers=config.BATCH_WORKERS, checkpoint=job_store.results_path(job.job_id))
+    counts = JobCounts(total=job.counts.total)
+    results = iter_batch(
+        job_store.document_paths(job), resolved, batch, run=lambda path, options: _process(job, path, options)
+    )
+    for _index, _path, result, _resumed in results:
+        counts = _counted(counts, result)
+        job_store.update(job.job_id, counts=counts)
+
+
+def _counted(counts: JobCounts, result: DocumentResult | None) -> JobCounts:
+    outcome = {DocumentStatus.FAILED: "failed", DocumentStatus.NEEDS_REVIEW: "needs_review"}.get(
+        result.status if result else DocumentStatus.FAILED, "succeeded")
+    return counts.model_copy(update={"done": counts.done + 1, outcome: getattr(counts, outcome) + 1})
+
+
+def _run_claimed(job_id: str) -> Job | None:
+    """Run a job to its end, unless another process has it or had it. The
+    claim is held by this thread, so it lasts as long as the work does."""
+    if job_store.get(job_id) is None:
+        return None
+    with job_store.claim(job_id) as mine:
+        job = job_store.get(job_id)
+        if not mine or _work.stopping or job is None or job.status in ("completed", "failed"):
+            return job
+        job = job_store.update(job_id, status="running", error=None)
+        try:
+            _run_batch(job)
+        except WorkersStopped:
+            return job  # still unfinished, with its files: the next server resumes it
+        except Exception as exc:
+            log.exception("job failed", extra={"job_id": job_id})
+            job = job_store.update(job_id, status="failed", error=f"{type(exc).__name__}: {exc}")
+        else:
+            job = job_store.update(job_id, status="completed")
+        job_store.remove_uploads(job_id)
+    _remove_expired_jobs()
+    return job
+
+
+async def _run_job(job_id: str) -> Job | None:
+    async with _slots:
+        return await run_in_threadpool(_run_claimed, job_id)
+
+
+def schedule(job_id: str) -> asyncio.Task:
+    existing = _active.get(job_id)
+    if existing is not None and not existing.done():
+        return existing
+    task = asyncio.create_task(_run_job(job_id))
+    _active[job_id] = task
+    task.add_done_callback(lambda _t: _active.pop(job_id, None))
+    return task
+
+
+async def _pick_up_jobs() -> None:
+    """Schedule every unfinished job, now and from time to time. One that
+    another process is running is found claimed and left alone."""
+    while True:
+        try:
+            for job in await run_in_threadpool(job_store.unfinished):
+                schedule(job.job_id)
+        except OSError:
+            log.exception("looking for unfinished jobs failed")
+        await asyncio.sleep(_RESCAN_S)
+
+
+@asynccontextmanager
+async def running() -> AsyncIterator[None]:
+    global _slots, _work
+    _work = ServerWork()
+    _slots = asyncio.Semaphore(config.MAX_CONCURRENT_JOBS)
+    await run_in_threadpool(_remove_expired_jobs)
+    pickup = asyncio.create_task(_pick_up_jobs())
+    try:
+        yield
+    finally:
+        pickup.cancel()
+        with suppress(asyncio.CancelledError):
+            await pickup
+        await run_in_threadpool(_work.close)
+        await asyncio.gather(*_active.values(), return_exceptions=True)
+
+
+__all__ = ["running", "schedule", "slots", "work"]

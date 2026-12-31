@@ -27,6 +27,7 @@ from sqlalchemy import (
 )
 from sqlalchemy import update as sql_update
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import DBAPIError
 
 from . import config
 from .result import DocumentResult
@@ -80,7 +81,10 @@ def _engine(database_url: str | None = None) -> Engine:
             if url.startswith("sqlite:///"):
                 Path(url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
             engine = create_engine(url, future=True, pool_pre_ping=True)
-            _METADATA.create_all(engine)
+            try:
+                _METADATA.create_all(engine)
+            except DBAPIError:  # another process created them at the same moment
+                _METADATA.create_all(engine)
             _ENGINES[url] = engine
         return engine
 

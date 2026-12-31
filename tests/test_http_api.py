@@ -11,8 +11,11 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from docket import api, config, job_store, review_queue
+from docket import api, config, job_runner, job_store, review_queue
 from docket import extract as extract_module
+from docket.isolation import WorkersStopped
+from docket.options import resolve
+from docket.server_work import process_options
 
 INVOICE = (
     "INVOICE\nInvoice no: INV-7\nDate: 2026-03-02\nFrom: Acme GmbH\nTo: Beta SA\n"
@@ -228,14 +231,14 @@ def test_restarted_job_resumes_without_redoing_finished_documents(client, tmp_pa
     job, _ = job_store.create(staged, job_store.JobOptions(document_type="invoice"))
     first = job_store.document_paths(job)[0]
     # The server died after finishing the first document.
-    done = pipeline.process_document(first, api.resolve(api._process_options(job.options)))
+    done = pipeline.process_document(first, resolve(process_options(job.options)))
     job_store.results_path(job.job_id).write_text(done.model_dump_json() + "\n")
     job_store.update(job.job_id, status="running")
 
     processed = []
     real = pipeline.process_document
-    monkeypatch.setattr("docket.batch.process_document", lambda p, o: processed.append(p.name) or real(p, o))
-    finished = asyncio.run(api._run_job(job.job_id))
+    monkeypatch.setattr("docket.server_work.process_document", lambda p, o: processed.append(p.name) or real(p, o))
+    finished = asyncio.run(job_runner._run_job(job.job_id))
     assert finished.status == "completed"
     assert processed == ["00001.txt", "00002.txt"]
     assert [r.source for _, r in job_store.results(finished)] == ["doc0.txt", "doc1.txt", "doc2.txt"]
@@ -307,28 +310,48 @@ def test_api_refuses_to_serve_openly_beyond_loopback(monkeypatch, host, key, no_
 # ---- robustness ---------------------------------------------------------------------------
 
 
-def test_a_cancelled_job_keeps_its_uploads_for_the_restart(tmp_path, monkeypatch):
-    """Server shutdown cancels the task; the job stays unfinished and is
-    resumed on the next start, so its files must still be there."""
-    import asyncio
+def test_a_stopped_server_keeps_the_uploads_of_an_unfinished_job(client, monkeypatch):
+    """The job stays unfinished and is resumed on the next start, so its files
+    must still be there. The documents not begun yet are not begun."""
+    started = []
 
-    monkeypatch.setattr(config, "JOBS_DIR", tmp_path / "jobs")
-    monkeypatch.setattr(api, "_run_batch", lambda job: time.sleep(0.2))
-    upload = tmp_path / "a.txt"
-    upload.write_text("x")
-    job, _ = job_store.create([("a.txt", upload)], job_store.JobOptions())
+    def slow(path, _options):
+        started.append(path)
+        time.sleep(0.3)
+        raise WorkersStopped("killed with its worker")
 
-    async def cancel_midway():
-        monkeypatch.setattr(api, "_job_slots", asyncio.Semaphore(1))
-        task = asyncio.create_task(api._run_job(job.job_id))
-        await asyncio.sleep(0.05)
-        task.cancel()
-        with pytest.raises(asyncio.CancelledError):
-            await task
+    monkeypatch.setattr("docket.server_work.process_document", slow)
+    monkeypatch.setattr(config, "BATCH_WORKERS", 1)
+    files = [("files", (f"{n}.txt", INVOICE.encode())) for n in range(3)]
+    job_id = client.post("/jobs", files=files).json()["job_id"]
+    deadline = time.monotonic() + 10
+    while not started:
+        assert time.monotonic() < deadline
+        time.sleep(0.01)
+    client.__exit__(None, None, None)
 
-    asyncio.run(cancel_midway())
-    assert [j.job_id for j in job_store.unfinished()] == [job.job_id]
+    [job] = job_store.unfinished()
+    assert job.job_id == job_id and len(started) == 1
     assert all(path.exists() for path in job_store.document_paths(job))
+    assert job_store.starts(job_id, "00000.txt") == 0  # stopping is not a crash
+
+
+def test_a_document_the_server_keeps_dying_with_is_given_up(client, monkeypatch):
+    staged = []
+    for name in ("fatal.txt", "fine.txt"):
+        path = job_store.incoming_dir() / name
+        path.write_text(INVOICE)
+        staged.append((name, path))
+    job, _ = job_store.create(staged, job_store.JobOptions(document_type="invoice"))
+    for _ in range(3):
+        job_store.record_start(job.job_id, "00000.txt")
+    job_store.record_start(job.job_id, "00001.txt")  # was being read when the server died
+
+    done = job_runner._run_claimed(job.job_id)
+    fatal, fine = [result for _, result in job_store.results(done)]
+    assert (fatal.error.code, fatal.status) == ("server_crashed", "failed") and fatal.document_id.startswith("doc_")
+    assert fine.status == "succeeded"
+    assert (done.status, done.counts.done, done.counts.failed) == ("completed", 2, 1)
 
 
 @pytest.mark.parametrize("name", ["scan.png", "scan.pdf"])
@@ -439,3 +462,13 @@ def test_expired_jobs_are_removed_when_the_server_starts(client, tmp_path, monke
 
     with TestClient(api.app) as restarted:
         assert restarted.get(f"/jobs/{job_id}").status_code == 404
+
+
+def test_an_unexpected_error_fails_its_document_not_the_job(client, monkeypatch):
+    def broken(path, _options):
+        raise KeyError("a bug")
+
+    monkeypatch.setattr("docket.server_work.process_document", broken)
+    job = _wait(client, client.post("/jobs", files=[("files", ("a.txt", INVOICE.encode()))]).json()["job_id"])
+    assert (job["status"], job["counts"]["failed"]) == ("completed", 1)
+    assert client.get(f"/jobs/{job['job_id']}/results/0").json()["error"]["code"] == "internal_error"

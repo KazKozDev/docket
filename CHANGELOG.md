@@ -33,6 +33,17 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
   engines read differently sends the document to review. Off by default: with
   PaddleOCR on a CPU it adds about 5 to 20 seconds a page, and as much again when
   the vision model has to re-read the document.
+- The HTTP server reads documents in worker processes
+  (`DOCKET_WORKER_PROCESSES`, 4 by default). A document that crashes its OCR
+  engine or PDF library, or takes longer than `DOCKET_DOCUMENT_TIMEOUT_S` (one
+  hour by default), fails with `worker_crashed` or `timeout`, and the server and
+  the other documents go on. A worker takes about 135 MB plus the OCR models it
+  loads. Set `DOCKET_WORKER_PROCESSES=0` if your code registers schemas or OCR
+  backends itself.
+- Several API processes on one machine can share a jobs folder. Each job is run
+  by one of them, and another takes over the jobs of one that died.
+- `DOCKET_TESSERACT_TIMEOUT_S` (300) ends a Tesseract run that hangs, in the
+  library and the CLI too.
 - A Portuguese tax number is checked by its check digit when the model gave no
   country but the receipt, or that party of an invoice, has a Portuguese address.
 
@@ -54,6 +65,10 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
   provider refused or that ran out of retries, and it pauses before repeating
   one that failed for another reason.
 - A part of a long document that failed is asked for again on its own.
+- A document that brings the server down on every restart is given up after three
+  times, with the error `server_crashed`.
+- Stopping the server no longer waits for the documents of running jobs. The jobs
+  resume on the next start.
 - An IBAN, account number or tax number that is not printed in the document
   now sends it to review. A valid check digit was enough before, so another
   company's IBAN could reach an e-invoice export.

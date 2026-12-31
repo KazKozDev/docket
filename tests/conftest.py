@@ -12,6 +12,7 @@ os.environ.update({
     "DOCKET_TEXT_MODEL": "test-text-model",
     "DOCKET_VISION_MODEL": "test-vision-model",
     "DOCKET_LLM_RETRIES": "0",
+    "DOCKET_WORKER_PROCESSES": "0",  # stubs do not reach another process
 })
 
 import pytest

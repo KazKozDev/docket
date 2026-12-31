@@ -277,6 +277,31 @@ suffix is kept — and are checked against per-file, per-job and page limits
 before a job exists; anything rejected is deleted. Callers choose schemas by
 registered id only. `DOCKET_MAX_CONCURRENT_JOBS` jobs run at once.
 
+**Worker processes** (`isolation.py`, `server_work.py`). The server reads
+documents in up to `DOCKET_WORKER_PROCESSES` processes, because native code (OCR
+engines, PDFium, Saxon) that crashes takes its process down and native code that
+hangs can only be stopped by killing it. A worker is a new interpreter, kept for
+the next document, and is sent the settings, a path and the job's options. If it
+dies or runs past `DOCKET_DOCUMENT_TIMEOUT_S`, its process group is killed,
+Tesseract included, and the document fails with `worker_crashed` or `timeout`;
+the others go on. Counting and drawing PDF pages and e-invoice validation use two
+more workers. The LLM and OCR limits stay in the server: a worker asks for a slot
+over its pipe, and a dead one loses its slots. Schemas and OCR backends
+registered in code, not through entry points, need `DOCKET_WORKER_PROCESSES=0`.
+The library, the CLI and the desktop app do not use workers.
+
+**A document that brings the whole server down**, by using up the memory for
+example, is counted in `starts/` before it is read. After three starts without
+an end it fails with `server_crashed` instead of being read again. A normal stop
+does not count.
+
+**Several servers** may share `DOCKET_JOBS_DIR` on one machine. A job is run by
+the process that holds the lock on its `claim.lock`; the system releases the lock
+when that process dies, and the others look for unfinished jobs every 30 seconds.
+Creating and removing jobs takes a lock on the folder, so one `Idempotency-Key`
+makes one job. File locks are not reliable on network file systems. The
+concurrency limits and worker counts are per server process.
+
 ---
 
 ### Configuration

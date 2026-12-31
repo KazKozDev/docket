@@ -30,8 +30,11 @@ turn LLM output into authoritative financial, legal or identity data.
 ## Integrator responsibilities
 
 Run document processing with OS-level CPU, memory and wall-clock limits suited
-to the deployment. Isolate OCR and PDF native libraries when processing hostile
-multi-tenant uploads. Apply authentication, authorization, rate limits, malware
+to the deployment. The HTTP server reads documents in worker processes, so a
+crash or a hang costs one document. That is not a sandbox: a worker has the
+server's rights and no memory limit. The library, the CLI and the desktop app run
+native code in their own process. Isolate it further for hostile multi-tenant
+uploads. Apply authentication, authorization, rate limits, malware
 scanning and retention rules around the HTTP service and its job directory.
 `DOCKET_JOB_RETENTION_DAYS` deletes finished jobs; copies of reviewed documents
 and the review database are yours to clean up.

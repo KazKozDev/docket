@@ -23,7 +23,6 @@ Run with `docket-api` (`pip install "docket-idp[api]"`) or
 """
 from __future__ import annotations
 
-import asyncio
 import io
 import secrets
 from collections.abc import Iterator
@@ -40,8 +39,7 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import __version__, catalog, config, job_store, review_queue
-from .batch import BatchOptions, process_batch
+from . import __version__, catalog, config, job_runner, job_store, review_queue
 from .catalog import SchemaError, SchemaInfo
 from .einvoice import (
     EInvoiceUnavailable,
@@ -49,16 +47,15 @@ from .einvoice import (
     EInvoiceValidationResult,
     Profile,
 )
-from .einvoice import validate_einvoice as run_einvoice_validation
 from .errors import ConfigurationError
 from .export import list_exporters, tabular
+from .isolation import WorkerError, WorkersStopped
 from .job_store import Job, JobOptions
 from .logging_setup import configure, get_logger
 from .ocr import SUPPORTED_SUFFIXES, list_ocr_backends
-from .options import OcrOptions, ProcessOptions, resolve
-from .pdf import page_count, render_page
-from .pipeline import process_document
-from .result import DocumentResult, DocumentStatus
+from .options import resolve
+from .result import DocumentResult
+from .server_work import process_options
 
 configure()
 log = get_logger()
@@ -99,14 +96,10 @@ _REVIEW_ERRORS: dict[int | str, dict[str, Any]] = {
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    global _job_slots
     # Invalid settings stop the server before it accepts a request.
     config.check()
-    _job_slots = asyncio.Semaphore(config.MAX_CONCURRENT_JOBS)
-    _remove_expired_jobs()
-    for job in job_store.unfinished():
-        _schedule(job.job_id)
-    yield
+    async with job_runner.running():
+        yield
 
 
 app = FastAPI(
@@ -128,9 +121,6 @@ app.add_middleware(
 def review_workbench() -> FileResponse:
     return FileResponse(Path(__file__).with_name("static") / "review.html", media_type="text/html")
 
-_job_slots = asyncio.Semaphore(config.MAX_CONCURRENT_JOBS)
-_active: dict[str, asyncio.Task] = {}
-
 
 def _error(status: int, code: str, message: str) -> JSONResponse:
     return JSONResponse(status_code=status, content={"error": {"code": code, "message": message}})
@@ -149,6 +139,16 @@ async def _einvoice_unavailable(_request: Request, exc: EInvoiceUnavailable) -> 
 @app.exception_handler(ConfigurationError)
 async def _configuration_error(_request: Request, exc: ConfigurationError) -> JSONResponse:
     return _error(422, "invalid_options", str(exc))
+
+
+@app.exception_handler(WorkersStopped)
+async def _stopping(_request: Request, _exc: WorkersStopped) -> JSONResponse:
+    return _error(503, "stopping", "the server is stopping; send the request again")
+
+
+@app.exception_handler(WorkerError)
+async def _worker_lost(_request: Request, exc: WorkerError) -> JSONResponse:
+    return _error(422, "unreadable_file", f"the file could not be processed: {exc}")
 
 
 @app.exception_handler(RequestValidationError)
@@ -223,7 +223,9 @@ async def _stage(file: UploadFile, budget: list[int]) -> Path:
             raise ApiError(400, "empty_file", f"{file.filename!r} is empty")
         if suffix == ".pdf":
             try:
-                pages = await run_in_threadpool(page_count, path)
+                pages = await run_in_threadpool(job_runner.work().page_count, path)
+            except WorkersStopped:
+                raise
             except Exception as exc:
                 raise ApiError(400, "unreadable_pdf", f"{file.filename!r} is not a readable PDF") from exc
             if pages > config.MAX_PDF_PAGES:
@@ -270,16 +272,6 @@ def _job_options(
     )
 
 
-def _process_options(options: JobOptions) -> ProcessOptions:
-    return ProcessOptions(
-        ocr=OcrOptions(backend=options.ocr_backend, fallbacks=list(options.ocr_fallbacks) if options.ocr_fallbacks is not None else None,
-                       languages=options.ocr_languages),
-        document_type=options.document_type,
-        schema_version=options.schema_version,
-        include_layout=options.include_layout,
-    )
-
-
 # Form fields shared by /process and /jobs.
 DocumentTypeForm = Form(default=None, description="Registered schema id; skips classification.")
 SchemaVersionForm = Form(default=None, description="Registered version of document_type.")
@@ -290,75 +282,6 @@ IncludeLayoutForm = Form(default=None, description="Keep page layouts in results
 
 
 # ---- jobs ------------------------------------------------------------------------
-
-
-def _remove_expired_jobs() -> None:
-    try:
-        removed = job_store.remove_expired(config.JOB_RETENTION_DAYS)
-    except (OSError, ValueError):
-        # Old files that cannot be deleted must not stop new work.
-        log.exception("removing expired jobs failed")
-        return
-    if removed:
-        log.info("expired jobs removed", extra={"jobs": len(removed)})
-
-
-def _run_batch(job: Job) -> None:
-    resolved = resolve(_process_options(job.options))
-    counts = job.counts.model_copy(update={"done": 0, "succeeded": 0, "needs_review": 0, "failed": 0})
-
-    def progress(_index: int, result: DocumentResult) -> None:
-        counts.done += 1
-        if result.status == DocumentStatus.FAILED:
-            counts.failed += 1
-        elif result.status == DocumentStatus.NEEDS_REVIEW:
-            counts.needs_review += 1
-        else:
-            counts.succeeded += 1
-        job_store.update(job.job_id, counts=counts)
-
-    process_batch(
-        job_store.document_paths(job),
-        resolved,
-        BatchOptions(
-            workers=config.BATCH_WORKERS,
-            checkpoint=job_store.results_path(job.job_id),
-            keep_results=False,
-        ),
-        on_result=progress,
-    )
-
-
-async def _run_job(job_id: str) -> Job:
-    job = job_store.get(job_id)
-    if job is None:
-        raise KeyError(job_id)
-    if job.status in ("completed", "failed"):
-        return job
-    async with _job_slots:
-        job = job_store.update(job_id, status="running", error=None)
-        try:
-            await run_in_threadpool(_run_batch, job)
-        except Exception as exc:
-            log.exception("job failed", extra={"job_id": job_id})
-            job = job_store.update(job_id, status="failed", error=f"{type(exc).__name__}: {exc}")
-        else:
-            job = job_store.update(job_id, status="completed")
-        # Not in a `finally`: a shutdown cancels this task with the job still
-        # unfinished, and the restart resumes it from these files.
-        job_store.remove_uploads(job_id)
-        await run_in_threadpool(_remove_expired_jobs)
-        return job
-
-
-def _schedule(job_id: str) -> asyncio.Task:
-    existing = _active.get(job_id)
-    if existing is not None and not existing.done():
-        return existing
-    task = asyncio.create_task(_run_job(job_id))
-    _active[job_id] = task
-    task.add_done_callback(lambda _t: _active.pop(job_id, None))
-    return task
 
 
 def _job(job_id: str) -> Job:
@@ -388,11 +311,11 @@ async def process_upload(
 ) -> DocumentResult:
     """Process one document and wait for the result."""
     options = _job_options(document_type, schema_version, ocr_backend, ocr_fallbacks, ocr_languages, include_layout)
-    resolved = resolve(_process_options(options))  # 422 before the upload is stored
+    resolved = resolve(process_options(options))  # 422 before the upload is stored
     [(filename, path)] = await _stage_all([file])
     try:
-        async with _job_slots:
-            result = await run_in_threadpool(process_document, path, resolved)
+        async with job_runner.slots():
+            result = await run_in_threadpool(job_runner.work().process, path, options, resolved)
     finally:
         path.unlink(missing_ok=True)
     return result.model_copy(update={"source": filename})
@@ -412,11 +335,11 @@ async def create_job(
     """Queue documents for processing; poll `GET /jobs/{job_id}`. The same
     Idempotency-Key returns the existing job instead of a new one."""
     options = _job_options(document_type, schema_version, ocr_backend, ocr_fallbacks, ocr_languages, include_layout)
-    resolve(_process_options(options))
+    resolve(process_options(options))
     staged = await _stage_all(files)
     job, created = job_store.create(staged, options, idempotency_key=idempotency_key)
     if created or job.status in ("queued", "running"):
-        _schedule(job.job_id)
+        job_runner.schedule(job.job_id)
     return job
 
 
@@ -507,7 +430,7 @@ async def validate_einvoice_upload(
         raise ApiError(413, "file_too_large", f"{file.filename!r} exceeds {config.MAX_FILE_BYTES} bytes")
     if not data:
         raise ApiError(400, "empty_file", f"{file.filename!r} is empty")
-    return await run_in_threadpool(run_einvoice_validation, data, EInvoiceValidationOptions(profile=profile))
+    return await run_in_threadpool(job_runner.work().validate_einvoice, data, EInvoiceValidationOptions(profile=profile))
 
 
 @app.get("/schemas", response_model=list[SchemaInfo], dependencies=[Depends(require_api_key)])
@@ -636,11 +559,10 @@ def get_review_page(document_id: str, page: int) -> Response:
         if page != 1:
             raise ApiError(404, "page_not_found", "page not found")
         return FileResponse(path)
-    if not 1 <= page <= page_count(path):
+    work = job_runner.work()
+    if not 1 <= page <= work.page_count(path):
         raise ApiError(404, "page_not_found", "page not found")
-    output = io.BytesIO()
-    render_page(path, page - 1, _REVIEW_PAGE_DPI).save(output, format="PNG")
-    return Response(output.getvalue(), media_type="image/png")
+    return Response(work.page_png(path, page - 1, _REVIEW_PAGE_DPI), media_type="image/png")
 
 
 @app.post("/review-queue/{document_id}/claim", responses=_REVIEW_ERRORS)

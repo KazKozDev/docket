@@ -143,6 +143,8 @@ SETTINGS: tuple[Setting, ...] = (
             "Resolution PDF pages are rendered at for OCR.", minimum=72, maximum=600),
     Setting("TESSERACT_PSM", "ocr.tesseract_psm", "DOCKET_TESSERACT_PSM", "int", 3,
             "Tesseract page-segmentation mode (3 automatic; 6 can suit dense tables).", minimum=0, maximum=13),
+    Setting("TESSERACT_TIMEOUT_S", "ocr.tesseract_timeout_s", "DOCKET_TESSERACT_TIMEOUT_S", "float", 300.0,
+            "Longest run of Tesseract on one page, seconds; 0: no limit.", minimum=0),
     Setting("OCR_CONCURRENCY", "ocr.concurrency", "DOCKET_OCR_CONCURRENCY", "int", _cpu_half(),
             "Process-wide limit on simultaneously running OCR engines (default: half the CPUs).",
             minimum=1, maximum=256),
@@ -199,6 +201,13 @@ SETTINGS: tuple[Setting, ...] = (
             "Largest total upload of one HTTP job.", minimum=1),
     Setting("MAX_CONCURRENT_JOBS", "api.max_concurrent_jobs", "DOCKET_MAX_CONCURRENT_JOBS", "int", 2,
             "HTTP jobs processed at once; the rest wait.", minimum=1, maximum=64),
+    Setting("WORKER_PROCESSES", "api.worker_processes", "DOCKET_WORKER_PROCESSES", "int", 4,
+            "Processes the HTTP server reads documents in, one document each. A document that crashes or "
+            "hangs its process fails alone. 0 reads them in the server process: needed when your code "
+            "registers schemas or OCR backends itself.", minimum=0, maximum=64),
+    Setting("DOCUMENT_TIMEOUT_S", "api.document_timeout_s", "DOCKET_DOCUMENT_TIMEOUT_S", "float", 3600.0,
+            "Longest time the HTTP server spends on one document, seconds, waits for a free model or OCR "
+            "slot aside. 0: no limit. Needs worker processes.", minimum=0),
     Setting("API_KEY", "api.key", "DOCKET_API_KEY", "secret", None,
             "Bearer token the HTTP API requires when set.", optional=True),
     Setting("REVIEWER_KEYS", "api.reviewer_keys", "DOCKET_REVIEWER_KEYS", "secret", None,
@@ -487,6 +496,7 @@ OCR_CROP_PHOTOS: bool
 OCR_MIN_TEXT_HEIGHT: float
 OCR_DPI: int
 TESSERACT_PSM: int
+TESSERACT_TIMEOUT_S: float
 OCR_CONCURRENCY: int
 OCR_QUALITY_CHECK: bool
 OCR_QUALITY_MIN_CONFIDENCE: float
@@ -511,6 +521,8 @@ BATCH_WORKERS: int
 MAX_BATCH_FILES: int
 MAX_BATCH_BYTES: int
 MAX_CONCURRENT_JOBS: int
+WORKER_PROCESSES: int
+DOCUMENT_TIMEOUT_S: float
 API_KEY: str | None
 REVIEWER_KEYS: str | None
 API_CORS_ORIGINS: list[str]

@@ -4,17 +4,22 @@
         job.json         metadata, options, per-document index, counts
         results.jsonl    finished DocumentResults (the batch checkpoint)
         uploads/         the uploaded files, deleted when the job finishes
+        starts/          how often each unfinished document was started
 
 A job is a batch of one or more uploaded documents. Results are appended as
 each document finishes, so a restarted server resumes a job where it
 stopped (the batch engine skips documents already in results.jsonl) and
 nothing but job.json is ever rewritten.
+
+Several server processes on one machine can share the folder: a job is run by
+whoever holds its `claim`, and jobs are created and removed one at a time.
 """
 from __future__ import annotations
 
 import shutil
 import threading
 from collections.abc import Iterator
+from contextlib import contextmanager, suppress
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
@@ -22,7 +27,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
-from . import config
+from . import config, file_lock
 from .batch import read_results
 from .result import DocumentResult
 
@@ -98,6 +103,23 @@ def incoming_dir() -> Path:
     return path
 
 
+@contextmanager
+def _store_lock() -> Iterator[None]:
+    """One creation or removal at a time, across threads and processes."""
+    root().mkdir(parents=True, exist_ok=True)
+    with _LOCK, file_lock.lock(root() / ".lock"):
+        yield
+
+
+@contextmanager
+def claim(job_id: str) -> Iterator[bool]:
+    """The right to run a job, for the block; yields False when somebody else
+    holds it. A process that dies loses its claims. Read the job again after
+    claiming it: its last owner may have finished it."""
+    with file_lock.try_lock(job_dir(job_id) / "claim.lock") as mine:
+        yield mine
+
+
 def _write(job: Job) -> Job:
     path = job_dir(job.job_id) / "job.json"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -120,7 +142,7 @@ def create(
     """Move staged uploads into a new job. Returns (job, created); with a
     known idempotency key the existing job comes back and the staged files
     are discarded."""
-    with _LOCK:
+    with _store_lock():
         if idempotency_key:
             existing = find_by_key(idempotency_key)
             if existing is not None:
@@ -153,9 +175,10 @@ def get(job_id: str) -> Job | None:
         path = job_dir(job_id) / "job.json"
     except KeyError:
         return None
-    if not path.exists():
+    try:
+        return Job.model_validate_json(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
         return None
-    return Job.model_validate_json(path.read_text(encoding="utf-8"))
 
 
 def update(job_id: str, **changes) -> Job:
@@ -174,7 +197,7 @@ def all_jobs() -> list[Job]:
     for path in sorted(root().glob("job_*/job.json")):
         try:
             jobs.append(Job.model_validate_json(path.read_text(encoding="utf-8")))
-        except ValueError:
+        except (FileNotFoundError, ValueError):  # removed meanwhile, or not a job
             continue
     return jobs
 
@@ -203,18 +226,44 @@ def remove_expired(days: int) -> list[str]:
     if days <= 0:
         return []
     limit = datetime.now(timezone.utc) - timedelta(days=days)
-    with _LOCK:
+    with _store_lock():
         expired = [
             job.job_id for job in all_jobs()
             if job.status in ("completed", "failed") and datetime.fromisoformat(job.updated_at) < limit
         ]
         for job_id in expired:
-            shutil.rmtree(job_dir(job_id))
+            with suppress(FileNotFoundError):
+                shutil.rmtree(job_dir(job_id))
     return expired
 
 
+def _starts_path(job_id: str, stored_as: str) -> Path:
+    return job_dir(job_id) / "starts" / stored_as
+
+
+def starts(job_id: str, stored_as: str) -> int:
+    """How often this document was started without coming to an end: each time,
+    the server died with it."""
+    try:
+        return int(_starts_path(job_id, stored_as).read_text(encoding="ascii"))
+    except (FileNotFoundError, ValueError):
+        return 0
+
+
+def record_start(job_id: str, stored_as: str) -> None:
+    path = _starts_path(job_id, stored_as)
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(str(starts(job_id, stored_as) + 1), encoding="ascii")
+
+
+def record_end(job_id: str, stored_as: str) -> None:
+    """The document came to an end, or was stopped on purpose."""
+    _starts_path(job_id, stored_as).unlink(missing_ok=True)
+
+
 def remove_uploads(job_id: str) -> None:
-    shutil.rmtree(uploads_dir(job_id), ignore_errors=True)
+    for leftover in (uploads_dir(job_id), job_dir(job_id) / "starts"):
+        shutil.rmtree(leftover, ignore_errors=True)
 
 
 __all__ = [
@@ -223,14 +272,18 @@ __all__ = [
     "JobDocument",
     "JobOptions",
     "all_jobs",
+    "claim",
     "create",
     "document_paths",
     "get",
     "incoming_dir",
+    "record_end",
+    "record_start",
     "remove_expired",
     "remove_uploads",
     "results",
     "results_path",
+    "starts",
     "unfinished",
     "update",
 ]

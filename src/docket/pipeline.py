@@ -316,6 +316,15 @@ def _failed(path: Path, document_id: str, stage: str, code: str, exc: Exception)
     )
 
 
+def failed_document(path: Path, options: ResolvedOptions, *, code: str, message: str) -> DocumentResult:
+    """The result of a document whose processing ended without one."""
+    try:
+        document_id = document_id_for(path)
+    except OSError:
+        document_id = f"missing:{path.name}"
+    return review(_failed(path, document_id, "pipeline", code, RuntimeError(message)), options)
+
+
 def _slim(result: DocumentResult) -> DocumentResult:
     """Drop page layouts and OCR witnesses; field locations stay."""
     report = result.ocr
@@ -437,6 +446,7 @@ __all__ = [
     "StageCallback",
     "document_id_for",
     "extract",
+    "failed_document",
     "process_document",
     "review",
     "select_schema",

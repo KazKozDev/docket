@@ -78,6 +78,9 @@
 # Tesseract page-segmentation mode (3 automatic; 6 can suit dense tables). Env:
 # DOCKET_TESSERACT_PSM.
 # tesseract_psm = 3
+# Longest run of Tesseract on one page, seconds; 0: no limit. Env:
+# DOCKET_TESSERACT_TIMEOUT_S.
+# tesseract_timeout_s = 300.0
 # Process-wide limit on simultaneously running OCR engines (default: half the CPUs).
 # Env: DOCKET_OCR_CONCURRENCY.
 # concurrency = 4  # default: half the CPUs
@@ -153,6 +156,15 @@
 # max_batch_bytes = 209715200
 # HTTP jobs processed at once; the rest wait. Env: DOCKET_MAX_CONCURRENT_JOBS.
 # max_concurrent_jobs = 2
+# Processes the HTTP server reads documents in, one document each. A document
+# that crashes or hangs its process fails alone. 0 reads them in the server
+# process: needed when your code registers schemas or OCR backends itself. Env:
+# DOCKET_WORKER_PROCESSES.
+# worker_processes = 4
+# Longest time the HTTP server spends on one document, seconds, waits for a free
+# model or OCR slot aside. 0: no limit. Needs worker processes. Env:
+# DOCKET_DOCUMENT_TIMEOUT_S.
+# document_timeout_s = 3600.0
 # Bearer token the HTTP API requires when set. Env: DOCKET_API_KEY.
 # key = ""  # unset
 # One API key per reviewer, as name=key,name=key. The review history then names the

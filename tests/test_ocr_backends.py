@@ -362,3 +362,22 @@ def test_backend_object_passes_straight_through_the_pipeline(tmp_path, monkeypat
         ProcessOptions(ocr=OcrOptions(backend=_EchoBackend(), fallbacks=[]), review=ReviewOptions(enqueue=False)),
     )
     assert captured["text"] == "echo"
+
+
+def test_tesseract_that_runs_out_of_time_fails_the_page(tmp_path, monkeypatch):
+    from PIL import Image
+
+    from docket import config
+    from docket.ocr.base import OcrError, OcrSettings
+    from docket.ocr.tesseract import TesseractBackend
+
+    program = tmp_path / "tesseract"
+    program.write_text("#!/bin/sh\nexec sleep 30\n")
+    program.chmod(0o755)
+    monkeypatch.setattr("pytesseract.pytesseract.tesseract_cmd", str(program))
+    monkeypatch.setattr(config, "TESSERACT_TIMEOUT_S", 0.3)
+    backend = TesseractBackend(OcrSettings())
+    image = Image.new("RGB", (50, 50), "white")
+    assert backend._rotation(image) == 0
+    with pytest.raises(OcrError, match="page 1"):
+        backend._read(image, 1)
