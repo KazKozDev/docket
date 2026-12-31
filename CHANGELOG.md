@@ -62,6 +62,8 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 
 ### Fixed
 
+- A worker process that is killed, for example over a document that hangs, no
+  longer leaves images of the page in the temporary folder.
 - The review queue is tested on PostgreSQL, and what failed there works: a plain
   `postgresql://` URL uses the driver docket installs (psycopg 3), and a task is
   no longer lost because its text holds a NUL character, a number is not finite

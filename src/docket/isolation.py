@@ -9,7 +9,8 @@ A worker is started from scratch, never forked: the server has threads. It is
 kept for the next call, so an engine loads its models once. Parent and worker
 talk over two pipes. A worker leads its own process group, so killing the
 group also ends the Tesseract it was waiting for, and it ends itself when the
-pipe from its parent closes.
+pipe from its parent closes. Its temporary files, which hold customers' pages, are
+in a folder of its own that is deleted with it.
 
 The model and OCR limits (`docket.limits`) stay with the parent: a worker asks
 for a slot over the pipe, so the limits hold across workers and a killed one
@@ -20,10 +21,12 @@ from __future__ import annotations
 import os
 import pickle
 import queue
+import shutil
 import signal
 import struct
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -93,12 +96,13 @@ def _portable(exc: Exception) -> Exception:
     return copy if type(copy) is type(exc) else RuntimeError(f"{type(exc).__name__}: {exc}")
 
 
-def _end_with_parent() -> NoReturn:
+def _end_with_parent(temporary: str) -> NoReturn:
+    shutil.rmtree(temporary, ignore_errors=True)
     os.killpg(os.getpgrp(), signal.SIGKILL)
     raise SystemExit(1)
 
 
-def serve(read_fd: int, write_fd: int) -> None:
+def serve(read_fd: int, write_fd: int, temporary: str) -> None:
     """The worker's main loop."""
     inbox: queue.SimpleQueue[tuple] = queue.SimpleQueue()
     requests, replies = os.fdopen(read_fd, "rb"), os.fdopen(write_fd, "wb")
@@ -109,7 +113,7 @@ def serve(read_fd: int, write_fd: int) -> None:
             try:
                 inbox.put(_receive(requests))
             except _Gone:
-                _end_with_parent()
+                _end_with_parent(temporary)
 
     @contextmanager
     def slot_from_parent(name: str) -> Iterator[None]:
@@ -172,17 +176,20 @@ class _Deadline:
 
 class _Worker:
     def __init__(self) -> None:
+        self._temporary = tempfile.mkdtemp(prefix="docket-worker-")
         their_read, our_write = os.pipe()
         our_read, their_write = os.pipe()
-        program = f"import sys; sys.path[:] = {sys.path!r}; from docket.isolation import serve; serve({their_read}, {their_write})"
+        program = f"import sys; sys.path[:] = {sys.path!r}; from docket.isolation import serve; serve({their_read}, {their_write}, {self._temporary!r})"
         try:
             self._process = subprocess.Popen(
                 [sys.executable, "-c", program], stdin=subprocess.DEVNULL,
                 pass_fds=(their_read, their_write), start_new_session=True,
+                env={**os.environ, "TMPDIR": self._temporary},
             )
         except BaseException:
             os.close(our_write)
             os.close(our_read)
+            shutil.rmtree(self._temporary, ignore_errors=True)
             raise
         finally:
             os.close(their_read)
@@ -208,6 +215,7 @@ class _Worker:
         for stream in (self._requests, self._replies):
             with suppress(OSError):
                 stream.close()
+        shutil.rmtree(self._temporary, ignore_errors=True)
         return code
 
     def call(self, function: Callable, args: tuple, deadline: _Deadline) -> tuple[bool, Any]:

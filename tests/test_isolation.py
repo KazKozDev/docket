@@ -6,8 +6,10 @@ import os
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
+from pathlib import Path
 
 import pytest
 
@@ -139,3 +141,32 @@ def test_a_worker_ends_when_its_parent_is_killed(tmp_path):
     parent.kill()
     parent.wait()
     _until(lambda: not any(_alive(int(p)) for p in marker.read_text().split()))
+
+
+@pytest.mark.parametrize("ending, error", [("crash", WorkerCrashed), ("hang", WorkerTimeout)])
+def test_a_killed_worker_leaves_no_temporary_files(monkeypatch, tmp_path, pool, ending, error):
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    pool.call(calls.add, 1, 1)
+    with pytest.raises(error):
+        pool.call(calls.leave_a_file_and, ending, timeout=2)
+    assert list(tmp_path.rglob("page_*")) == []
+
+
+def test_closing_the_pool_leaves_no_temporary_files(monkeypatch, tmp_path, pool):
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    page = pool.call(calls.leave_a_file_and, "return")
+    assert tmp_path in Path(page).parents
+    pool.close()
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_worker_whose_server_was_killed_removes_its_temporary_files(tmp_path):
+    program = (f"import sys, time; sys.path[:] = {sys.path!r}\n"
+               "from docket.isolation import WorkerPool\nfrom tests import isolated_calls as calls\n"
+               "print(WorkerPool(1).call(calls.leave_a_file_and, 'return'), flush=True); time.sleep(300)")
+    server = subprocess.Popen([sys.executable, "-c", program], stdout=subprocess.PIPE, text=True,
+                              env={**os.environ, "TMPDIR": str(tmp_path)})
+    assert tmp_path in Path(server.stdout.readline().strip()).parents
+    server.kill()
+    server.wait()
+    _until(lambda: list(tmp_path.iterdir()) == [])

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -59,3 +60,14 @@ def hold_slot(name: str, seconds: float, *, marker: str | None = None):
 def crash_holding(name: str):
     with limits.slot(name):
         os.abort()
+
+
+def leave_a_file_and(ending: str):
+    """Writes a temporary file, as pytesseract does with a page, and dies or hangs."""
+    with tempfile.NamedTemporaryFile(prefix="page_", delete=False) as page:
+        page.write(b"a customer's document")
+    if ending == "crash":
+        os.abort()
+    if ending == "hang":
+        time.sleep(300)
+    return page.name
