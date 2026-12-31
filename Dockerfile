@@ -26,8 +26,9 @@ RUN pip install --no-cache-dir ".[api]"
 RUN useradd --create-home --uid 1000 docket && mkdir -p /app/data && chown docket /app/data
 USER docket
 
-# Point at Ollama on the host by default; for an OpenAI-compatible provider set
-# DOCKET_LLM_PROVIDER=openai, DOCKET_LLM_BASE_URL and DOCKET_LLM_API_KEY.
+# Choose a provider at run time: DOCKET_LLM_PROVIDER=openai with
+# DOCKET_LLM_BASE_URL and DOCKET_LLM_API_KEY, or DOCKET_LLM_PROVIDER=ollama,
+# which then looks for Ollama on the host.
 ENV OLLAMA_HOST=http://host.docker.internal:11434 \
     PYTHONUNBUFFERED=1
 

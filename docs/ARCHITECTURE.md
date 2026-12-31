@@ -29,7 +29,7 @@ Docket converts unstructured or semi-structured documents (invoices, credit note
 +---------------------------------------------------------------------------------------+
 |                              Structured Extraction Tier                               |
 |   - Versioned schema catalog: 9 built-in Pydantic schemas + registered ones           |
-|   - JSON Schema contract enforcement via local Ollama LLM                             |
+|   - JSON Schema contract enforcement via the chosen language model                    |
 |   - Verbatim Source Citations (field_sources / field_locations)                       |
 +---------------------------------------------------------------------------------------+
                                            |

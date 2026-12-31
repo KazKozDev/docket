@@ -2,15 +2,15 @@
 
 Docket needs a text model for classification (when the rules and TF-IDF tiers
 aren't confident) and extraction, and a vision model if the `vlm` OCR fallback
-is on. It ships no model and picks none: until `DOCKET_TEXT_MODEL` is set,
-`process_document` raises `ConfigurationError` (CLI exit code 3).
+is on. It ships no model and favours no provider: until you pass a backend, or
+set `DOCKET_LLM_PROVIDER` and `DOCKET_TEXT_MODEL`, `process_document` raises `ConfigurationError` (CLI exit code 3).
 
 A model runs wherever you run it. Docket talks to it one of three ways:
 
 | Backend | Talks to | Structured output |
 |---|---|---|
-| `OllamaBackend` (`DOCKET_LLM_PROVIDER=ollama`, default) | Ollama's `/api/chat`, local or `:cloud` | JSON Schema through `format`; `:cloud` models get JSON mode |
 | `OpenAICompatibleBackend` (`DOCKET_LLM_PROVIDER=openai`) | any `/v1/chat/completions`: vLLM, llama.cpp `llama-server`, LM Studio, LocalAI, hosted APIs | `response_format: json_schema`; `json_object` where the server refuses it |
+| `OllamaBackend` (`DOCKET_LLM_PROVIDER=ollama`) | Ollama's `/api/chat`, local or `:cloud` | JSON Schema through `format`; `:cloud` models get JSON mode |
 | your own `LLMBackend` | anything | whatever your runtime has |
 
 Extraction always puts the schema in the prompt and validates the answer, so
@@ -18,14 +18,6 @@ structured output is not required. It matters most with small local models,
 which break JSON far more often without constrained decoding.
 
 ## Local recipes
-
-Ollama:
-
-```bash
-ollama pull <text-model>
-ollama pull <vision-model>        # only for the vlm fallback
-export DOCKET_TEXT_MODEL=<text-model> DOCKET_VISION_MODEL=<vision-model>
-```
 
 vLLM (one model per server; start a second one for vision):
 
@@ -44,6 +36,14 @@ export DOCKET_TEXT_MODEL=model
 ```
 
 LM Studio serves at `http://localhost:1234/v1` the same way.
+
+Ollama:
+
+```bash
+ollama pull <text-model>
+ollama pull <vision-model>        # only for the vlm fallback
+export DOCKET_LLM_PROVIDER=ollama DOCKET_TEXT_MODEL=<text-model> DOCKET_VISION_MODEL=<vision-model>
+```
 
 `DOCKET_LLM_API_KEY` is sent when set; a local server usually needs none. A
 server on `localhost`, `127.0.0.1` or `::1` keeps the long local timeouts; any

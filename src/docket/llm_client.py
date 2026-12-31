@@ -36,6 +36,7 @@ from typing import Protocol, runtime_checkable
 import httpx
 
 from . import config, limits
+from .errors import ConfigurationError
 
 log = logging.getLogger("docket")
 
@@ -207,16 +208,16 @@ def _trace(name: str, model: str, input_: object, output: object, start: float) 
 
 
 def list_models(*, vision_only: bool = False, timeout: float = 10.0) -> list[str]:
-    """Model names this Ollama server can serve for the pipeline's work, sorted.
+    """Model names the chosen provider can serve for the pipeline's work, sorted.
 
-    Filtered on the capabilities `/api/tags` reports, not on name-guessing:
+    For Ollama, filtered on the capabilities `/api/tags` reports, not on name-guessing:
     every model offered must do `completion` (which excludes embedding-only
     models like bge-m3 that would fail the moment they were picked), and the
     vision list additionally requires `vision` — obvious for
     "granite3.2-vision", not at all obvious for "ministral-3".
 
-    Returns an empty list if Ollama isn't reachable; callers should treat
-    that as "offer no choices", not as an error worth crashing a UI over.
+    Returns an empty list if the server isn't reachable or no provider was
+    chosen; callers should treat that as "offer no choices", not as an error worth crashing a UI over.
     """
     if config.LLM_PROVIDER == "openai":
         # /models reports no capabilities, so every model is offered as-is.
@@ -227,6 +228,8 @@ def list_models(*, vision_only: bool = False, timeout: float = 10.0) -> list[str
             return sorted(m["id"] for m in resp.json().get("data", []))
         except (httpx.HTTPError, ValueError, KeyError):
             return []
+    if config.LLM_PROVIDER != "ollama":
+        return []
     try:
         resp = httpx.get(f"{config.OLLAMA_HOST}/api/tags", timeout=timeout)
         resp.raise_for_status()
@@ -254,8 +257,16 @@ _backend_var: ContextVar[LLMBackend | None] = ContextVar("docket_llm_backend", d
 def default_backend() -> LLMBackend:
     """The built-in backend `config.LLM_PROVIDER` names. It reads its host,
     models and key from `config` at call time, so a UI that writes a picked
-    model to `config.TEXT_MODEL` changes the next call."""
-    return OpenAICompatibleBackend() if config.LLM_PROVIDER == "openai" else OllamaBackend()
+    model to `config.TEXT_MODEL` changes the next call. Raises
+    ConfigurationError when no provider was chosen."""
+    if config.LLM_PROVIDER == "openai":
+        return OpenAICompatibleBackend()
+    if config.LLM_PROVIDER == "ollama":
+        return OllamaBackend()
+    raise ConfigurationError(
+        "no model provider: set DOCKET_LLM_PROVIDER to 'openai' (any OpenAI-compatible server, local "
+        "or hosted) or 'ollama', or pass ProcessOptions(llm=...)"
+    )
 
 
 def current_backend() -> LLMBackend:

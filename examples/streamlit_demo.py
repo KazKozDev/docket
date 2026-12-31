@@ -43,7 +43,7 @@ def _pdf_preview(path: str, mtime: float) -> tuple[list, int]:
 st.set_page_config(page_title="docket", layout="wide")
 
 st.title("docket")
-st.caption("Extract, classify and validate structured data from business documents — runs on Ollama or any OpenAI-compatible API.")
+st.caption("Extract, classify and validate structured data from business documents — runs on any OpenAI-compatible API or Ollama.")
 
 # The model pickers below write straight back to `config`. Every call site
 # reads `config.TEXT_MODEL` / `config.VISION_MODEL` at call time, so a
@@ -82,8 +82,8 @@ with st.sidebar:
 
     if not text_models:
         st.warning(
-            f"No models found — is Ollama running at {config.OLLAMA_HOST}? "
-            f"Falling back to the configured defaults."
+            "No models found — is DOCKET_LLM_PROVIDER set and its server running? "
+            "Falling back to the configured models."
         )
         st.code(f"text:   {config.TEXT_MODEL}\nvision: {config.VISION_MODEL}", language=None)
     else:

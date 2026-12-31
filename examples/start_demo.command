@@ -11,6 +11,8 @@ cd "$(dirname "$0")/.." || exit 1  # repository root
 API_PORT=8000
 UI_PORT=8501
 OLLAMA_PORT=11434
+# This launcher runs Ollama; a provider chosen in the environment or .env wins.
+grep -qs '^DOCKET_LLM_PROVIDER=.' .env || export DOCKET_LLM_PROVIDER="${DOCKET_LLM_PROVIDER:-ollama}"
 PIDS=()
 
 say() { printf "\033[1;36m==>\033[0m %s\n" "$1"; }

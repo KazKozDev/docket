@@ -1,6 +1,7 @@
 # Run the docket API against Mistral (EU-hosted, GDPR-friendly).
 #   MISTRAL_API_KEY=... DOCKET_API_KEY=... docker compose -f examples/docker-compose.yml up
-# For a fully local setup, drop the DOCKET_LLM_* lines and run Ollama on the host.
+# For a fully local setup, point DOCKET_LLM_BASE_URL at your own server, or set
+# DOCKET_LLM_PROVIDER to ollama and run Ollama on the host.
 services:
   docket:
     image: ghcr.io/kazkozdev/docket:latest

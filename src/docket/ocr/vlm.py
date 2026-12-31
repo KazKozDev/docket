@@ -8,6 +8,7 @@ an independent witness (see acquire.py and validate.py).
 """
 from __future__ import annotations
 
+from ..errors import ConfigurationError
 from ..layout import PageLayout, text_only_page
 from ..llm_client import LLMError, current_backend, vision_transcribe
 from .base import BackendStatus, Capabilities, OcrBackend, OcrError
@@ -29,7 +30,10 @@ class VlmBackend(OcrBackend):
     def availability(self) -> BackendStatus:
         # Reachability costs a network round trip, so it is found out on the
         # first page; here only the configuration is checked.
-        backend = current_backend()
+        try:
+            backend = current_backend()
+        except ConfigurationError as exc:
+            return BackendStatus(name=self.name, available=False, reason=str(exc))
         if not backend.vision_model:
             return BackendStatus(
                 name=self.name,

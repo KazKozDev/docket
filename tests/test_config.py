@@ -70,7 +70,8 @@ def test_arguments_override_everything(tmp_path):
     from docket.options import resolve
 
     write(tmp_path / "docket.toml", '[ocr]\nlanguages = ["fr"]\nfallbacks = []\n[layout]\ninclude = false\n')
-    config.configure(environ={"DOCKET_OCR_LANGUAGES": "de", "DOCKET_TEXT_MODEL": "m"}, discover=True)
+    config.configure(
+        environ={"DOCKET_OCR_LANGUAGES": "de", "DOCKET_LLM_PROVIDER": "openai", "DOCKET_TEXT_MODEL": "m"}, discover=True)
     assert config.OCR_LANGUAGES == ["de"]  # env beats the file
     assert resolve(ProcessOptions()).acquisition.settings.languages == ["de"]
     assert resolve(ProcessOptions()).include_layout is False  # from the file
@@ -104,7 +105,7 @@ def test_relative_paths_are_relative_to_the_file(tmp_path):
         ({"DOCKET_BATCH_WORKERS": "0"}, "must be at least 1"),
         ({"DOCKET_OCR_MIN_CONFIDENCE": "1.5"}, "must be at most 1"),
         ({"DOCKET_PADDLE_TABLES": "maybe"}, "expected true or false"),
-        ({"DOCKET_LLM_PROVIDER": "anthropic"}, "expected one of ollama, openai"),
+        ({"DOCKET_LLM_PROVIDER": "anthropic"}, "expected one of openai, ollama"),
         ({"DOCKET_PADDLE_MODEL": "large"}, "expected one of mobile, medium"),
         ({"DOCKET_TESSERACT_PSM": "14"}, "must be at most 13"),
     ],

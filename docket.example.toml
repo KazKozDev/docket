@@ -5,9 +5,10 @@
 # `docket config show` prints the effective values and where each came from.
 
 [llm]
-# 'ollama' (local or cloud Ollama) or 'openai' (any OpenAI-compatible Chat Completions
-# API: Mistral, OpenAI, Azure OpenAI, vLLM, LM Studio). Env: DOCKET_LLM_PROVIDER.
-# provider = "ollama"
+# Required unless a backend is passed in code: 'openai' (any OpenAI-compatible Chat
+# Completions API: vLLM, llama.cpp, LM Studio, Mistral, OpenAI, Azure OpenAI) or
+# 'ollama' (local or cloud Ollama). Env: DOCKET_LLM_PROVIDER.
+# provider = ""  # unset
 # Ollama server URL. Env: OLLAMA_HOST.
 # ollama_host = "http://localhost:11434"
 # Base URL of the OpenAI-compatible API. Env: DOCKET_LLM_BASE_URL.

@@ -73,9 +73,12 @@ def _cpu_half() -> int:
 
 SETTINGS: tuple[Setting, ...] = (
     # ---- LLM -----------------------------------------------------------------------
-    Setting("LLM_PROVIDER", "llm.provider", "DOCKET_LLM_PROVIDER", "choice", "ollama",
-            "'ollama' (local or cloud Ollama) or 'openai' (any OpenAI-compatible Chat Completions API: "
-            "Mistral, OpenAI, Azure OpenAI, vLLM, LM Studio).", choices=("ollama", "openai"), lower=True),
+    # No default provider, for the same reason there is no default model below:
+    # where documents are sent is the user's choice.
+    Setting("LLM_PROVIDER", "llm.provider", "DOCKET_LLM_PROVIDER", "choice", None,
+            "Required unless a backend is passed in code: 'openai' (any OpenAI-compatible Chat Completions "
+            "API: vLLM, llama.cpp, LM Studio, Mistral, OpenAI, Azure OpenAI) or 'ollama' (local or cloud "
+            "Ollama).", choices=("openai", "ollama"), optional=True, lower=True),
     Setting("OLLAMA_HOST", "llm.ollama_host", "OLLAMA_HOST", "str", "http://localhost:11434",
             "Ollama server URL."),
     Setting("LLM_BASE_URL", "llm.base_url", "DOCKET_LLM_BASE_URL", "str", "https://api.openai.com/v1",
@@ -411,7 +414,7 @@ SOURCES: dict[str, str] = {}
 ERRORS: list[str] = []
 CONFIG_FILE: Path | None = None
 
-LLM_PROVIDER: str
+LLM_PROVIDER: str | None
 OLLAMA_HOST: str
 LLM_BASE_URL: str
 LLM_API_KEY: str | None

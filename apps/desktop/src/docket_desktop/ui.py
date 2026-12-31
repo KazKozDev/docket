@@ -247,9 +247,10 @@ class SettingsDialog(QDialog):
         form.setHorizontalSpacing(20)
         form.setVerticalSpacing(11)
         self.provider = SettingsComboBox()
-        self.provider.addItems(["ollama", "openai"])
+        self.provider.addItems(["openai", "ollama"])
+        self.provider.setPlaceholderText("Choose a provider")
         self.provider.setMinimumWidth(180)
-        self.provider.setCurrentText(str(settings.value("provider", config.LLM_PROVIDER)))
+        self.provider.setCurrentIndex(self.provider.findText(str(settings.value("provider", config.LLM_PROVIDER) or "")))
         self.text_model = QLineEdit(str(settings.value("text_model", config.TEXT_MODEL)))
         self.vision_model = QLineEdit(str(settings.value("vision_model", config.VISION_MODEL)))
         self.base_url = QLineEdit(str(settings.value("base_url", config.LLM_BASE_URL)))
@@ -332,20 +333,26 @@ class SettingsDialog(QDialog):
         outer.addWidget(buttons)
 
     def _update_provider_fields(self) -> None:
-        is_openai = self.provider.currentText() == "openai"
+        provider = self.provider.currentText()
+        is_openai, is_ollama = provider == "openai", provider == "ollama"
         self.provider_hint.setText(
             "Documents are sent to the selected API endpoint. The key is stored in the system keychain."
             if is_openai else
             "Ollama :cloud models send documents to a remote service. Local models stay on this computer."
+            if is_ollama else
+            "Choose where documents are read: an OpenAI-compatible server, local or hosted, or Ollama."
         )
         for widget, visible in ((self.base_url, is_openai), (self.api_key, is_openai),
-                                (self.ollama_host, not is_openai)):
+                                (self.ollama_host, is_ollama)):
             widget.setVisible(visible)
             label = self._provider_form.labelForField(widget)
             if label is not None:
                 label.setVisible(visible)
 
     def accept(self) -> None:
+        if not self.provider.currentText():
+            QMessageBox.warning(self, "Missing provider", "Choose a model provider.")
+            return
         if not self.text_model.text().strip() or not self.vision_model.text().strip():
             QMessageBox.warning(self, "Missing model", "Enter both model names.")
             return

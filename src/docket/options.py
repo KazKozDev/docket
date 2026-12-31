@@ -118,7 +118,7 @@ class ProcessOptions(BaseModel):
     review: ReviewOptions = Field(default_factory=ReviewOptions)
     llm: LLMBackend | None = Field(
         default=None,
-        description="The language model backend: docket.OllamaBackend, docket.OpenAICompatibleBackend or "
+        description="The language model backend: docket.OpenAICompatibleBackend, docket.OllamaBackend or "
         "your own LLMBackend. Env: DOCKET_LLM_PROVIDER and the model settings.",
     )
 
@@ -188,7 +188,7 @@ def resolve(options: ProcessOptions | None = None) -> ResolvedOptions:
     llm = options.llm or default_backend()
     if not llm.text_model:
         raise ConfigurationError(
-            "no text model: set DOCKET_TEXT_MODEL (with Ollama, a model you have pulled) "
+            "no text model: set DOCKET_TEXT_MODEL to a model your provider serves, "
             "or pass ProcessOptions(llm=...)"
         )
     with use_backend(llm):  # the vlm backend checks the vision model of this one

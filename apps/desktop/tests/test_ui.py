@@ -190,6 +190,10 @@ def test_settings_show_only_the_selected_provider_fields(tmp_path):
     dialog = SettingsDialog(window, settings)
     dialog.show()
     app.processEvents()
+    assert dialog.provider.currentText() == ""  # nothing chosen for the user
+    assert not dialog.ollama_host.isVisible() and not dialog.api_key.isVisible()
+    dialog.provider.setCurrentText("ollama")
+    app.processEvents()
     assert dialog.ollama_host.isVisible()
     assert not dialog.api_key.isVisible()
     assert dialog.text_model.width() > 300
