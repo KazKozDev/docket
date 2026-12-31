@@ -230,15 +230,18 @@ def test_llm_calls_are_bounded_across_workers(options, invoices, monkeypatch):
     assert batch.metrics.llm_input_tokens == 1000 and batch.metrics.llm_unreported_calls == 0
 
 
-def test_no_temporary_files_are_left(options, invoices, tmp_path):
+def test_no_temporary_files_are_left(options, invoices, tmp_path, monkeypatch):
     import tempfile
 
+    # Its own temp directory: other programs write to the system one.
+    temp_dir = tmp_path / "tmp"
+    temp_dir.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(temp_dir))
     paths = invoices(4)
     before_in = sorted(p.name for p in (tmp_path / "in").iterdir())
-    before_tmp = set(Path(tempfile.gettempdir()).iterdir())
     process_batch(paths, options, BatchOptions(workers=2))
     assert sorted(p.name for p in (tmp_path / "in").iterdir()) == before_in
-    assert set(Path(tempfile.gettempdir()).iterdir()) - before_tmp == set()
+    assert list(temp_dir.iterdir()) == []
 
 
 # ---- metrics and resume ----------------------------------------------------------------
