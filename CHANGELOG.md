@@ -22,6 +22,10 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
   buyer reference, a BIC or a date that is printed nowhere sends the document to
   review; other text (terms, addresses, phone numbers) gives a warning. Custom
   schemas only get warnings.
+- A party's name taken from the other party's column is reported: a contact
+  person printed among the seller's details, away from the buyer's address, no
+  longer passes as the buyer. This needs word positions, so it works on OCR and
+  PDF text, not on pages read by the vision model or in `docket.verify()`.
 - Rows left out of a table are reported when no total gives them away: a
   waybill without totals, or an invoice whose rows were all lost. Waybill
   quantities and weights are compared with the lines they cite.

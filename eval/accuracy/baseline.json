@@ -59,12 +59,6 @@
    "wrong_but_passed": {
     "zf_Facture_UE_BASICWL.pdf": [
      "due_date"
-    ],
-    "zf_MustangGnuaccountingBeispielRE-20190610_507.pdf": [
-     "buyer.name"
-    ],
-    "zf_MustangGnuaccountingBeispielRE-20201121_508.pdf": [
-     "buyer.name"
     ]
    },
    "right_but_reviewed": [
@@ -130,14 +124,7 @@
   },
   "zugferd_scan": {
    "documents": 28,
-   "wrong_but_passed": {
-    "zf_MustangGnuaccountingBeispielRE-20190610_507.pdf": [
-     "buyer.name"
-    ],
-    "zf_MustangGnuaccountingBeispielRE-20201121_508.pdf": [
-     "buyer.name"
-    ]
-   },
+   "wrong_but_passed": {},
    "right_but_reviewed": [
     "zf_EN16931_1_Teilrechnung.pdf",
     "zf_EN16931_2_Teilrechnung.pdf",

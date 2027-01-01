@@ -188,6 +188,7 @@ def validate_extraction(
     return validate(
         instance,
         pages=layout.page_texts,
+        page_layouts=layout.pages,
         witness_pages=acquisition.witness_pages,
         second_readings=acquisition.second_readings,
         vlm_unconfirmed=bool(unbacked) and not any(

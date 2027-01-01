@@ -9,6 +9,7 @@ free of any LLM call.
 from __future__ import annotations
 
 from ..catalog.registry import SchemaSpec, ValidationContext
+from ..layout.models import PageLayout
 from ..page_evidence import (
     check_currency,
     check_finite_numbers,
@@ -23,6 +24,7 @@ from .citations import (
     _check_material_locations,
     _check_name_legibility,
 )
+from .columns import check_party_columns
 from .contract import assess_contract_risks, validate_contract
 from .dates import _check_cited_dates
 from .purchase_order import validate_purchase_order
@@ -39,6 +41,7 @@ def validate(
     raw_text: str | None = None,
     *,
     pages: list[str] | None = None,
+    page_layouts: list[PageLayout] | None = None,
     witness_pages: list[str | None] | None = None,
     second_readings: list[str | None] | None = None,
     vlm_unconfirmed: bool = False,
@@ -48,7 +51,8 @@ def validate(
 
     `spec` is the schema the document was extracted with; when omitted it is
     looked up by the document's model. Citation checks run for the spec's
-    cited fields, then each of its validators.
+    cited fields, then each of its validators. `page_layouts` adds the checks
+    that need to know where on the page a value stands.
     """
     from ..catalog import for_model
 
@@ -85,6 +89,7 @@ def validate(
     if raw_text:
         issues.extend(check_identifiers_on_page(document, raw_text))
         issues.extend(check_roles(document, raw_text))
+        issues.extend(check_party_columns(document, page_layouts or []))
         issues.extend(check_lost_rows(document, spec.line_items, raw_text))
         if second_readings:
             issues.extend(check_second_reading(document, raw_text, second_readings))
