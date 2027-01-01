@@ -333,7 +333,9 @@ async def create_job(
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ) -> Job:
     """Queue documents for processing; poll `GET /jobs/{job_id}`. The same
-    Idempotency-Key returns the existing job instead of a new one."""
+    Idempotency-Key, or without one the same files and options, return the
+    existing job instead of a new one. To read the same files again, send a new
+    key: documents seen before then carry `duplicate_of`."""
     options = _job_options(document_type, schema_version, ocr_backend, ocr_fallbacks, ocr_languages, include_layout)
     resolve(process_options(options))
     staged = await _stage_all(files)

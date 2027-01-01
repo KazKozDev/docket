@@ -44,6 +44,10 @@
 # enable_thinking = false
 # Process-wide limit on simultaneous LLM requests. Env: DOCKET_LLM_CONCURRENCY.
 # concurrency = 4
+# What your provider charges per million tokens, as
+# model=input/output,model=input/output. Each result then states the cost of its
+# model calls, in the currency of these prices. Env: DOCKET_LLM_PRICES.
+# prices = ""  # unset
 
 [ocr]
 # Primary OCR backend: tesseract, paddle, auto (first installed) or a plugin name. Env:
@@ -179,6 +183,12 @@
 # Delete finished HTTP jobs and their results after this many days; 0 keeps them.
 # Env: DOCKET_JOB_RETENTION_DAYS.
 # job_retention_days = 0
+# Address the HTTP server posts to when a job ends: status, counts and file names,
+# no extracted data. Env: DOCKET_WEBHOOK_URL.
+# webhook_url = ""  # unset
+# Signs each webhook: X-Docket-Signature is the HMAC-SHA256 of its timestamp, a dot
+# and its body. Env: DOCKET_WEBHOOK_SECRET.
+# webhook_secret = ""  # unset
 
 [einvoice]
 # Your own copy of the validation artifacts (default: the one in the package). Env:

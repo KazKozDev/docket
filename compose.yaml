@@ -1,0 +1,28 @@
+# docket's HTTP API on one server. How to run, update, back up and restore it:
+# docs/DEPLOYMENT.md
+services:
+  docket:
+    build: .
+    image: docket:local
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DOCKET_API_KEY: ${DOCKET_API_KEY:?set it in .env}
+      DOCKET_REVIEW_QUEUE_ENABLED: "true"
+      # Everything to back up is under /app/data.
+      DOCKET_JOBS_DIR: /app/data/jobs
+      DOCKET_REVIEW_DATABASE_URL: sqlite:////app/data/review.db
+      DOCKET_REVIEW_DOCUMENTS: /app/data/review_documents
+    ports:
+      # This machine only: put a reverse proxy with TLS in front.
+      - "127.0.0.1:${DOCKET_PORT:-8000}:8000"
+    volumes:
+      - data:/app/data
+    extra_hosts:
+      # A model server on this machine, on Linux too.
+      - "host.docker.internal:host-gateway"
+    # Running documents are put back in the queue on a normal stop.
+    stop_grace_period: 30s
+
+volumes:
+  data:

@@ -172,7 +172,7 @@
     "/jobs": {
       "post": {
         "summary": "Create Job",
-        "description": "Queue documents for processing; poll `GET /jobs/{job_id}`. The same\nIdempotency-Key returns the existing job instead of a new one.",
+        "description": "Queue documents for processing; poll `GET /jobs/{job_id}`. The same\nIdempotency-Key, or without one the same files and options, return the\nexisting job instead of a new one. To read the same files again, send a new\nkey: documents seen before then carry `duplicate_of`.",
         "operationId": "create_job_jobs_post",
         "parameters": [
           {
@@ -3529,6 +3529,24 @@
         "type": "object",
         "title": "DocumentLayout"
       },
+      "DocumentRef": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "index"
+        ],
+        "title": "DocumentRef"
+      },
       "DocumentResult": {
         "properties": {
           "source": {
@@ -3948,6 +3966,17 @@
               }
             ],
             "title": "Error"
+          },
+          "webhook": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WebhookDelivery"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None when no webhook was set as the job ended."
           }
         },
         "type": "object",
@@ -4006,6 +4035,29 @@
           "size": {
             "type": "integer",
             "title": "Size"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256",
+            "description": "Of the file's bytes; None in jobs of older versions."
+          },
+          "duplicate_of": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The earliest stored document with the same bytes: it may be booked already."
           }
         },
         "type": "object",
@@ -4432,6 +4484,18 @@
             "title": "Llm Estimated Tokens",
             "description": "Characters / 4 over every call, reported or not.",
             "default": 0
+          },
+          "llm_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Cost",
+            "description": "Cost of the model calls at the prices in DOCKET_LLM_PRICES, in their currency. None when a model has no price there or a call reported no token counts."
           },
           "extract_attempts": {
             "type": "integer",
@@ -5065,6 +5129,35 @@
           "message"
         ],
         "title": "ValidationIssue"
+      },
+      "WebhookDelivery": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "sent",
+              "failed"
+            ],
+            "title": "Status",
+            "default": "pending"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts",
+            "default": 0
+          },
+          "next_attempt_at": {
+            "type": "string",
+            "title": "Next Attempt At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "next_attempt_at"
+        ],
+        "title": "WebhookDelivery",
+        "description": "Whether the end of the job was announced (see webhooks.py)."
       },
       "WordToken": {
         "properties": {

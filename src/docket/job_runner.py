@@ -17,7 +17,7 @@ from pathlib import Path
 
 from starlette.concurrency import run_in_threadpool
 
-from . import config, job_store
+from . import config, job_store, webhooks
 from .batch import Checkpoint
 from .isolation import WorkersStopped
 from .job_store import Job, JobCounts
@@ -136,9 +136,9 @@ def _run_claimed(job_id: str) -> Job | None:
             return job  # still unfinished, with its files: the next server resumes it
         except Exception as exc:
             log.exception("job failed", extra={"job_id": job_id})
-            job = job_store.update(job_id, status="failed", error=f"{type(exc).__name__}: {exc}")
+            job = job_store.update(job_id, status="failed", error=f"{type(exc).__name__}: {exc}", webhook=webhooks.due())
         else:
-            job = job_store.update(job_id, status="completed")
+            job = job_store.update(job_id, status="completed", webhook=webhooks.due())
         job_store.remove_uploads(job_id)
     _remove_expired_jobs()
     return job
@@ -146,7 +146,9 @@ def _run_claimed(job_id: str) -> Job | None:
 
 async def _run_job(job_id: str) -> Job | None:
     async with _slots:
-        return await run_in_threadpool(_run_claimed, job_id)
+        job = await run_in_threadpool(_run_claimed, job_id)
+    await run_in_threadpool(webhooks.deliver, job_id)  # a slow receiver holds up no job
+    return job
 
 
 def schedule(job_id: str) -> asyncio.Task:
@@ -160,12 +162,14 @@ def schedule(job_id: str) -> asyncio.Task:
 
 
 async def _pick_up_jobs() -> None:
-    """Schedule every unfinished job, now and from time to time. One that
+    """Schedule every unfinished job, and every one whose webhook is still to
+    be sent, now and from time to time. One that
     another process is running is found claimed and left alone."""
     while True:
         try:
-            for job in await run_in_threadpool(job_store.unfinished):
-                schedule(job.job_id)
+            jobs = await run_in_threadpool(job_store.all_jobs)
+            for job_id in [*(j.job_id for j in jobs if j.status in ("queued", "running")), *webhooks.waiting(jobs)]:
+                schedule(job_id)
         except OSError:
             log.exception("looking for unfinished jobs failed")
         await asyncio.sleep(_RESCAN_S)

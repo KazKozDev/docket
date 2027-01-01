@@ -106,6 +106,13 @@ class ProcessingMetrics(BaseModel):
         default=0, description="Calls whose provider reported no token counts; not in the two sums above."
     )
     llm_estimated_tokens: int = Field(default=0, description="Characters / 4 over every call, reported or not.")
+    llm_cost: float | None = Field(
+        default=None,
+        description=(
+            "Cost of the model calls at the prices in DOCKET_LLM_PRICES, in their currency. None when a model "
+            "has no price there or a call reported no token counts."
+        ),
+    )
     extract_attempts: int = 0
     escalated_to_vlm: bool = Field(
         default=False,

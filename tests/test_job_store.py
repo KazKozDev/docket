@@ -73,7 +73,7 @@ def test_uploads_can_be_removed(tmp_path):
 
 
 def _job_aged(tmp_path, name: str, status: str, days: int):
-    job, _ = job_store.create([(name, _staged(tmp_path, name))], JobOptions())
+    job, _ = job_store.create([(name, _staged(tmp_path, name, content=name))], JobOptions())
     stamp = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
     return job_store._write(job.model_copy(update={"status": status, "updated_at": stamp})).job_id
 

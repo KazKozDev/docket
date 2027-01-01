@@ -74,6 +74,7 @@
       "escalated_to_vlm": {"annotation": "bool", "required": false},
       "extract_attempts": {"annotation": "int", "required": false},
       "llm_calls": {"annotation": "int", "required": false},
+      "llm_cost": {"annotation": "float | None", "required": false},
       "llm_estimated_tokens": {"annotation": "int", "required": false},
       "llm_input_tokens": {"annotation": "int", "required": false},
       "llm_models": {"annotation": "list[str]", "required": false},

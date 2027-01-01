@@ -32,12 +32,14 @@ before touching a document.
 """
 from __future__ import annotations
 
+import math
 import os
 import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 
@@ -118,6 +120,10 @@ SETTINGS: tuple[Setting, ...] = (
             "Let reasoning models think before answering."),
     Setting("LLM_CONCURRENCY", "llm.concurrency", "DOCKET_LLM_CONCURRENCY", "int", 4,
             "Process-wide limit on simultaneous LLM requests.", minimum=1, maximum=256),
+    # No built-in prices: they change, and differ by contract.
+    Setting("LLM_PRICES", "llm.prices", "DOCKET_LLM_PRICES", "str", None,
+            "What your provider charges per million tokens, as model=input/output,model=input/output. Each result "
+            "then states the cost of its model calls, in the currency of these prices.", optional=True),
     # ---- OCR -----------------------------------------------------------------------
     Setting("OCR_BACKEND", "ocr.backend", "DOCKET_OCR_BACKEND", "str", "auto",
             "Primary OCR backend: tesseract, paddle, docling, auto (first installed) or a plugin name.", lower=True),
@@ -219,6 +225,12 @@ SETTINGS: tuple[Setting, ...] = (
             "One directory per HTTP job: metadata, results, uploads until done."),
     Setting("JOB_RETENTION_DAYS", "api.job_retention_days", "DOCKET_JOB_RETENTION_DAYS", "int", 0,
             "Delete finished HTTP jobs and their results after this many days; 0 keeps them.", minimum=0),
+    Setting("WEBHOOK_URL", "api.webhook_url", "DOCKET_WEBHOOK_URL", "secret", None,
+            "Address the HTTP server posts to when a job ends: status, counts and file names, no extracted data.",
+            optional=True),
+    Setting("WEBHOOK_SECRET", "api.webhook_secret", "DOCKET_WEBHOOK_SECRET", "secret", None,
+            "Signs each webhook: X-Docket-Signature is the HMAC-SHA256 of its timestamp, a dot and its body.",
+            optional=True),
     # ---- e-invoices ------------------------------------------------------------------
     Setting("EINVOICE_RESOURCES", "einvoice.resources", "DOCKET_EINVOICE_RESOURCES", "path", None,
             "Your own copy of the validation artifacts (default: the one in the package).", optional=True),
@@ -402,6 +414,24 @@ def reviewer_keys() -> dict[str, str]:
     return dict(zip(keys, names, strict=True))
 
 
+def llm_prices() -> dict[str, tuple[float, float]]:
+    """Input and output price per million tokens of each model in LLM_PRICES.
+    Raises ValueError."""
+    prices: dict[str, tuple[float, float]] = {}
+    for entry in (globals()["LLM_PRICES"] or "").split(","):
+        if not entry.strip():
+            continue
+        model, _, pair = (part.strip() for part in entry.rpartition("="))  # a model's name may hold : and /
+        try:
+            read, written = (float(price) for price in pair.split("/"))
+        except ValueError:
+            raise ValueError("expected model=input/output,model=input/output") from None
+        if not model or model in prices or not all(0 <= price < math.inf for price in (read, written)):
+            raise ValueError("every model needs one pair of prices, not below 0")
+        prices[model] = (read, written)
+    return prices
+
+
 def _semantic_errors() -> list[str]:
     """Checks beyond one value's type, on the current values. Run by check(),
     not at import: the language table lives in docket.ocr, which imports this
@@ -417,6 +447,13 @@ def _semantic_errors() -> list[str]:
         reviewer_keys()
     except ValueError as exc:
         errors.append(f"api.reviewer_keys ({SOURCES.get('REVIEWER_KEYS', 'default')}): {exc}")
+    try:
+        llm_prices()
+    except ValueError as exc:
+        errors.append(f"llm.prices ({SOURCES.get('LLM_PRICES', 'default')}): {exc}")
+    url = urlsplit(globals()["WEBHOOK_URL"] or "http://unset")
+    if url.scheme not in ("http", "https") or not url.hostname:
+        errors.append(f"api.webhook_url ({SOURCES.get('WEBHOOK_URL', 'default')}): expected an http:// or https:// address")
     device = globals()["PADDLE_DEVICE"]
     if not (device in ("cpu", "gpu") or (device.startswith("gpu:") and device[4:].isdigit())):
         errors.append(f"paddle.device ({SOURCES.get('PADDLE_DEVICE', 'default')}) = {device!r}: "
@@ -485,6 +522,7 @@ LLM_HOSTED_TIMEOUT_S: float
 LLM_RETRIES: int
 ENABLE_THINKING: bool
 LLM_CONCURRENCY: int
+LLM_PRICES: str | None
 OCR_BACKEND: str
 OCR_FALLBACKS: list[str]
 OCR_SECOND_READING: str | None
@@ -528,6 +566,8 @@ REVIEWER_KEYS: str | None
 API_CORS_ORIGINS: list[str]
 JOBS_DIR: Path
 JOB_RETENTION_DAYS: int
+WEBHOOK_URL: str | None
+WEBHOOK_SECRET: str | None
 EINVOICE_RESOURCES: Path | None
 EINVOICE_DOWNLOADS: Path | None
 CLOUD_EQUIVALENT_USD_PER_1M_TOKENS: float

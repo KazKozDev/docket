@@ -49,7 +49,7 @@ RESULT_COLUMNS: tuple[str, ...] = (
     "validation_warning_count",
     "error_code",
     "error_message",
-) + SUMMARY_COLUMNS
+) + SUMMARY_COLUMNS + ("llm_cost",)
 
 ITEM_COLUMNS: tuple[str, ...] = ("document_id", "source", "schema_id", "line_no") + LINE_ITEM_COLUMNS
 
@@ -109,6 +109,7 @@ def result_row(result: DocumentResult) -> dict[str, object]:
     for column in SUMMARY_COLUMNS:
         path = spec.summary.get(column) if spec else None
         row[column] = _at(result.extracted, path) if path and result.extracted else None
+    row["llm_cost"] = result.metrics.llm_cost
     return {k: _cell(v) for k, v in row.items()}
 
 

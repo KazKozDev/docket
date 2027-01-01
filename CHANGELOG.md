@@ -12,6 +12,15 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 
 ### Added
 
+- `DOCKET_WEBHOOK_URL`: the HTTP server posts a message there when a job ends, with
+  its status, counts and file names. It is signed with `DOCKET_WEBHOOK_SECRET`, tried
+  again when it is refused, and survives a restart.
+- `DOCKET_LLM_PRICES` gives the price of each model. Results then state the cost of
+  their model calls in `metrics.llm_cost`, and `results.csv` has a column for it.
+- Documents of an HTTP job have a `sha256`, and `duplicate_of` when the same file was
+  sent before.
+- `compose.yaml` and `docs/DEPLOYMENT.md`: running docket on a server, backing it up
+  and restoring it. CI goes through all of it.
 - `DOCKET_REVIEWER_KEYS` gives every reviewer an API key of their own. The
   review history then names the owner of the key instead of the `actor` the
   client sent, and the shared `DOCKET_API_KEY` can no longer decide a review.
@@ -76,6 +85,9 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
   loads. An application that registers schemas, validators, vendor templates or
   OCR backends in code must set `DOCKET_WORKER_PROCESSES=0`; the server refuses to
   start otherwise.
+- **Breaking:** `POST /jobs` with the same files and options as an earlier job returns
+  that job, where it used to read the files again. A job with a failure does not
+  count. Send a new `Idempotency-Key` to read the files again.
 - HTTP jobs store each result as soon as it is ready. One slow document no longer
   holds back the results after it.
 - **Breaking:** there is no default model provider any more; it was Ollama. Set

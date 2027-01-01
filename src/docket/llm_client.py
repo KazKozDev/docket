@@ -111,6 +111,8 @@ class _Usage:
     output_tokens: int = 0
     unreported_calls: int = 0
     models: list[str] = field(default_factory=list)
+    # Reported (input, output) tokens of each model: their prices differ.
+    tokens: dict[str, tuple[int, int]] = field(default_factory=dict)
     # The provider refused a request or never took it in all its retries: this
     # document's other requests get one attempt each, not a minute of waiting.
     gave_up: bool = False
@@ -123,10 +125,21 @@ class _Usage:
         if reply is not None and reply.input_tokens is not None and reply.output_tokens is not None:
             self.input_tokens += reply.input_tokens
             self.output_tokens += reply.output_tokens
+            read, written = self.tokens.get(model or "", (0, 0))
+            self.tokens = {**self.tokens, model or "": (read + reply.input_tokens, written + reply.output_tokens)}
         else:
             self.unreported_calls += 1
         if model and model not in self.models:
             self.models.append(model)
+
+    def cost(self) -> float | None:
+        """At the prices in the settings; None unless every call is counted
+        and priced, since part of a cost would pass for all of it."""
+        prices = config.llm_prices()
+        if not prices or self.unreported_calls or not set(self.tokens) <= set(prices):
+            return None
+        return sum(read * prices[model][0] + written * prices[model][1]
+                   for model, (read, written) in self.tokens.items()) / 1_000_000
 
     def snapshot(self) -> dict:
         return {
@@ -182,6 +195,9 @@ class _ContextUsage:
 
     def note_provider(self, *, gave_up: bool) -> None:
         self._current().gave_up = gave_up
+
+    def cost(self) -> float | None:
+        return self._current().cost()
 
     def reset(self) -> None:
         _usage_var.set(_Usage())

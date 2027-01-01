@@ -300,8 +300,10 @@ does not count.
 **Several servers** may share `DOCKET_JOBS_DIR` on one machine. A job is run by
 the process that holds the lock on its `claim.lock`; the system releases the lock
 when that process dies, and the others look for unfinished jobs every 30 seconds.
-Creating and removing jobs takes a lock on the folder, so one `Idempotency-Key`
-makes one job. File locks are not reliable on network file systems. The
+Creating and removing jobs takes a lock on the folder, so one `Idempotency-Key`,
+or the same files sent twice without one, makes one job. The end of a job is
+announced from the same record: `webhooks.py` keeps what is still to be sent in
+`job.json`, under the job's claim. File locks are not reliable on network file systems. The
 concurrency limits and worker counts are per server process.
 
 ---
