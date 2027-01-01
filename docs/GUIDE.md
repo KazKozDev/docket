@@ -39,9 +39,42 @@ if total is not None:
 
 The model has to quote its sources. Without the quoted lines, docket sends the document to review, so try your model on your own documents first.
 
+## Check the output of another parser
+
+`verify()` runs only the checks, without a model. Pass the fields, the quoted lines and the text of the page. Here the receipt says 18.08 and the parser 18.80:
+
+```python
+from docket import verify
+
+page = "Corner Cafe\n2026-01-15\nTotal 18.08 EUR"
+
+receipt = {
+    "merchant_name": "Corner Cafe",
+    "transaction_date": "2026-01-15",
+    "total_amount": 18.80,
+    "currency": "EUR",
+    "field_locations": {
+        "merchant_name": {"page": 1, "quote": "Corner Cafe"},
+        "transaction_date": {"page": 1, "quote": "2026-01-15"},
+        "total_amount": {"page": 1, "quote": "Total 18.08 EUR"},
+    },
+}
+
+result = verify(receipt, page, document_type="receipt")
+print(result.status.value)
+print(result.review_reasons[0])
+```
+
+```text
+needs_review
+validation error: total_amount — cited line 'Total 18.08 EUR' states 18.08, but total_amount=18.80
+```
+
+With `18.08` the status is `succeeded`.
+
 ## Extract your own fields with a Pydantic model
 
-Pass a model instead of using a built-in document type. This continues the example above:
+Pass a model instead of using a built-in document type. This uses the `model` from the start of this page:
 
 ```python
 from pydantic import BaseModel
