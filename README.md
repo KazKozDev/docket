@@ -174,7 +174,7 @@ All settings, including the TOML file: [docket.example.toml](https://github.com/
 
 ## Limitations
 
-- **`succeeded` is not a guarantee.** On 33 photographed Portuguese receipts docket had not been tuned on, 8 of the 14 that passed without review had a wrong field. The checks have since been improved on those same receipts and on 28 sample European PDFs, where none of the 6 that pass is wrong now. New documents have not been measured yet. A misread name that is copied faithfully from the page passes too. See the [benchmarks](https://github.com/KazKozDev/docket/blob/master/docs/BENCHMARKS.md).
+- **`succeeded` is not a guarantee.** On 17 photographed Portuguese receipts docket had not seen, 2 of the 8 that passed without review had a wrong field (8 of 14 on an earlier set, before the checks were improved). All 17 totals were right. Of 28 sample European PDFs, none of the 6 that pass is wrong, but the checks were improved on them. A misread name that is copied faithfully from the page passes too. See the [benchmarks](https://github.com/KazKozDev/docket/blob/master/docs/BENCHMARKS.md).
 - **Phone photos of receipts are harder.** On 50 other receipts, 48 totals were right and 38 documents went to review, 12 of them with nothing wrong.
 - **The model has to quote its sources.** On a two-page test invoice, `gemma4:31b-mlx` got the amounts right but returned no quotes, so docket sent the invoice to review. Try your model on your own documents first.
 - **Facturae output is not checked** against the official Spanish schema.

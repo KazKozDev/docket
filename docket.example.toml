@@ -6,22 +6,29 @@
 
 [llm]
 # Required unless a backend is passed in code: 'openai' (any OpenAI-compatible Chat
-# Completions API: vLLM, llama.cpp, LM Studio, Mistral, OpenAI, Azure OpenAI) or
-# 'ollama' (local or cloud Ollama). Env: DOCKET_LLM_PROVIDER.
+# Completions API: vLLM, llama.cpp, LM Studio, Mistral, OpenAI, Azure OpenAI),
+# 'ollama' (local or cloud Ollama), 'omlx' (oMLX on Apple Silicon) or 'deepseek'
+# (DeepSeek's own API). Env: DOCKET_LLM_PROVIDER.
 # provider = ""  # unset
 # Ollama server URL. Env: OLLAMA_HOST.
 # ollama_host = "http://localhost:11434"
+# oMLX server URL. Env: DOCKET_OMLX_HOST.
+# omlx_host = "http://localhost:8000"
 # Base URL of the OpenAI-compatible API. Env: DOCKET_LLM_BASE_URL.
 # base_url = "https://api.openai.com/v1"
-# API key for the OpenAI-compatible API. Env: DOCKET_LLM_API_KEY.
+# API key for the OpenAI-compatible API, for DeepSeek, or for oMLX when it asks for
+# one. Env: DOCKET_LLM_API_KEY.
 # api_key = ""  # unset
+# API key for the deepseek provider when the one above is not set. Env:
+# DEEPSEEK_API_KEY.
+# deepseek_api_key = ""  # unset
 # Model for classification and extraction (required). Env: DOCKET_TEXT_MODEL.
 # text_model = ""
 # Model that reads page images (the vlm OCR backend); empty makes vlm unavailable.
 # Env: DOCKET_VISION_MODEL.
 # vision_model = ""
-# openai provider: 'json_schema' sends the extraction schema for constrained decoding
-# (falling back to 'json_object' where the server refuses it); 'json_object' never
+# openai and omlx providers: 'json_schema' sends the extraction schema for constrained
+# decoding (falling back to 'json_object' where the server refuses it); 'json_object' never
 # sends it. Env: DOCKET_LLM_STRUCTURED_OUTPUT.
 # structured_output = "json_schema"
 # Extra attempts when the model's output fails the schema. Env:
@@ -30,6 +37,8 @@
 # Longest text sent in one extraction call; longer documents are chunked. Env:
 # DOCKET_EXTRACT_CHUNK_CHARS.
 # extract_chunk_chars = 12000
+# Timeout for one text request to a local model, seconds. Env: DOCKET_LLM_TIMEOUT_S.
+# timeout_s = 600.0
 # Timeout for one vision-model page, seconds. Env: DOCKET_VISION_TIMEOUT_S.
 # vision_timeout_s = 300.0
 # Timeout for one request to a hosted model (Ollama cloud, a remote

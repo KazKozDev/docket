@@ -247,7 +247,7 @@ class SettingsDialog(QDialog):
         form.setHorizontalSpacing(20)
         form.setVerticalSpacing(11)
         self.provider = SettingsComboBox()
-        self.provider.addItems(["openai", "ollama"])
+        self.provider.addItems(["openai", "ollama", "omlx", "deepseek"])
         self.provider.setPlaceholderText("Choose a provider")
         self.provider.setMinimumWidth(180)
         self.provider.setCurrentIndex(self.provider.findText(str(settings.value("provider", config.LLM_PROVIDER) or "")))
@@ -255,6 +255,7 @@ class SettingsDialog(QDialog):
         self.vision_model = QLineEdit(str(settings.value("vision_model", config.VISION_MODEL)))
         self.base_url = QLineEdit(str(settings.value("base_url", config.LLM_BASE_URL)))
         self.ollama_host = QLineEdit(str(settings.value("ollama_host", config.OLLAMA_HOST)))
+        self.omlx_host = QLineEdit(str(settings.value("omlx_host", config.OMLX_HOST)))
         self.backend = SettingsComboBox()
         self.backend.addItems(["auto", "tesseract", "paddle", "docling"])
         self.backend.setMinimumWidth(180)
@@ -268,6 +269,7 @@ class SettingsDialog(QDialog):
         form.addRow("Vision model", self.vision_model)
         form.addRow("API URL", self.base_url)
         form.addRow("Ollama host", self.ollama_host)
+        form.addRow("oMLX host", self.omlx_host)
         form.addRow("API key", self.api_key)
         model_box.addLayout(form)
         self.provider_hint = QLabel()
@@ -334,16 +336,21 @@ class SettingsDialog(QDialog):
 
     def _update_provider_fields(self) -> None:
         provider = self.provider.currentText()
-        is_openai, is_ollama = provider == "openai", provider == "ollama"
+        is_openai, is_ollama, is_omlx, is_deepseek = (
+            provider == name for name in ("openai", "ollama", "omlx", "deepseek"))
         self.provider_hint.setText(
             "Documents are sent to the selected API endpoint. The key is stored in the system keychain."
             if is_openai else
             "Ollama :cloud models send documents to a remote service. Local models stay on this computer."
             if is_ollama else
-            "Choose where documents are read: an OpenAI-compatible server, local or hosted, or Ollama."
+            "Documents are sent to this oMLX server, by default the one on this computer."
+            if is_omlx else
+            "Documents are sent to DeepSeek. The key is stored in the system keychain."
+            if is_deepseek else
+            "Choose where documents are read: an OpenAI-compatible server, local or hosted, Ollama, oMLX or DeepSeek."
         )
-        for widget, visible in ((self.base_url, is_openai), (self.api_key, is_openai),
-                                (self.ollama_host, is_ollama)):
+        for widget, visible in ((self.base_url, is_openai), (self.api_key, is_openai or is_omlx or is_deepseek),
+                                (self.ollama_host, is_ollama), (self.omlx_host, is_omlx)):
             widget.setVisible(visible)
             label = self._provider_form.labelForField(widget)
             if label is not None:
@@ -359,8 +366,8 @@ class SettingsDialog(QDialog):
         for key, value in {
             "provider": self.provider.currentText(), "text_model": self.text_model.text().strip(),
             "vision_model": self.vision_model.text().strip(), "base_url": self.base_url.text().strip(),
-            "ollama_host": self.ollama_host.text().strip(), "backend": self.backend.currentText(),
-            "languages": self.languages.text().strip(),
+            "ollama_host": self.ollama_host.text().strip(), "omlx_host": self.omlx_host.text().strip(),
+            "backend": self.backend.currentText(), "languages": self.languages.text().strip(),
         }.items():
             self.settings.setValue(key, value)
         if self.api_key.text():
@@ -1040,7 +1047,7 @@ def _apply_settings(settings: QSettings) -> None:
     for key, attribute in (
         ("provider", "LLM_PROVIDER"), ("text_model", "TEXT_MODEL"),
         ("vision_model", "VISION_MODEL"), ("base_url", "LLM_BASE_URL"),
-        ("ollama_host", "OLLAMA_HOST"),
+        ("ollama_host", "OLLAMA_HOST"), ("omlx_host", "OMLX_HOST"),
     ):
         value = settings.value(key)
         if value:

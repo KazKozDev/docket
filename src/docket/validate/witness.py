@@ -139,6 +139,9 @@ def _check_witness_contradicts(
 # One misread digit in a short number, two in a long one.
 _DIGITS_PER_MISREAD = 8
 _MIN_DIGITS = 4
+# From this length on, a number that lost digits is still recognised as itself.
+_LONG_NUMBER = 12
+_DIGITS_PER_EDIT = 4
 # "FS 102/272769": a misread in the document type must not hide one in the number.
 _TYPE_PREFIX_RE = re.compile(r"^[A-Z]{2,3}\s+(?=\S*\d)")
 
@@ -157,6 +160,32 @@ def _misread_as(number: str, text: str, page: str) -> str | None:
                     and window not in own:
                 return window
     return None
+
+
+def _closest_digits(digits: str, text: str) -> tuple[int, str]:
+    """The stretch of `text` nearest to the digits, and how many were lost,
+    added or changed between the two."""
+    row = [(0, start) for start in range(len(text) + 1)]  # edits so far, where the stretch starts
+    for count, digit in enumerate(digits, 1):
+        below = [(count, 0)]
+        for n, other in enumerate(text):
+            below.append(min((row[n][0] + (digit != other), row[n][1]), (row[n + 1][0] + 1, row[n + 1][1]),
+                             (below[n][0] + 1, below[n][1])))
+        row = below
+    edits, start, end = min((edits, start, end) for end, (edits, start) in enumerate(row))
+    return edits, text[start:end]
+
+
+def _garbled_as(number: str, text: str, page: str) -> str | None:
+    """What `text` prints in place of a long number that lost or gained
+    digits. A number this long has no near neighbour by chance."""
+    digits = re.sub(r"\D", "", number)
+    if len(digits) < _LONG_NUMBER:
+        return None
+    lines = [re.sub(r"\D", "", cell) for cell in re.split(r"[|\n]", text)]
+    edits, read = min(_closest_digits(digits, line) for line in lines)
+    printed = any(read in re.sub(r"\D", "", line) for line in page.splitlines())
+    return read if 0 < edits <= len(digits) // _DIGITS_PER_EDIT and not printed else None
 
 
 def _date_misread_as(day: date, text: str, page: str) -> date | None:
@@ -221,7 +250,7 @@ def check_second_reading(document: BaseModel, raw_text: str, readings: list[str 
         number = _alnum(_TYPE_PREFIX_RE.sub("", value))
         if sum(c.isdigit() for c in number) < _MIN_DIGITS or number in _alnum(text) or _checked_by_digits(value):
             continue
-        if misread := _misread_as(number, text, raw_text):
+        if misread := _misread_as(number, text, raw_text) or _garbled_as(number, text, raw_text):
             issues.append(_disagreement(path, repr(value), repr(misread)))
     return issues
 

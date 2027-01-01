@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "docket-idp-desktop"
-version = "0.6.1"
+version = "0.7.0"
 description = "Native desktop review app for Docket invoices and receipts"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 dependencies = [
-    "docket-idp>=0.6,<0.7",
+    "docket-idp>=0.7,<0.8",
     "PySide6>=6.6,<7",
     "keyring>=25,<27",
     "openpyxl>=3.1,<4",

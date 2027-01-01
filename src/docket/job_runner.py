@@ -17,14 +17,15 @@ from pathlib import Path
 
 from starlette.concurrency import run_in_threadpool
 
-from . import config, job_store, webhooks
+from . import config, job_store, same_document, webhooks
 from .batch import Checkpoint
 from .isolation import WorkersStopped
 from .job_store import Job, JobCounts
 from .logging_setup import get_logger
 from .options import ResolvedOptions, resolve
-from .pipeline import failed_document
+from .pipeline import failed_document, send_to_review
 from .result import DocumentResult, DocumentStatus
+from .schemas import ValidationIssue
 from .server_work import ServerWork, process_options
 
 log = get_logger()
@@ -49,6 +50,7 @@ def work() -> ServerWork:
 def _remove_expired_jobs() -> None:
     try:
         removed = job_store.remove_expired(config.JOB_RETENTION_DAYS)
+        same_document.forget(removed)
     except (OSError, ValueError):
         # Old files that cannot be deleted must not stop new work.
         log.exception("removing expired jobs failed")
@@ -83,6 +85,20 @@ def _process_counted(job: Job, path: Path, resolved: ResolvedOptions) -> Documen
     return result
 
 
+def _checked_for_repeats(job: Job, result: DocumentResult, resolved: ResolvedOptions) -> DocumentResult:
+    """The result, sent to review if another file held the same document: it
+    may be booked or paid already."""
+    stored_as = Path(result.source).name
+    document = next(d for d in job.documents if d.stored_as == stored_as)
+    seen = None if result.error else same_document.note(job, document, result)
+    if seen is None:
+        return result
+    where = "this job" if seen.job_id == job.job_id else seen.job_id
+    return send_to_review(result, ValidationIssue(
+        field="document", message=f"same issuer and number as {seen.filename} (document {seen.index} of {where}): "
+        "it may be booked already"), resolved)
+
+
 def _run_batch(job: Job) -> None:
     """Every document of the job that has no result yet. A result is stored as
     soon as it is there, whatever its place in the job: one slow document does
@@ -103,7 +119,7 @@ def _run_batch(job: Job) -> None:
         futures = [threads.submit(contextvars.copy_context().run, _process, job, path, resolved) for path in pending]
         for future in as_completed(futures):
             try:
-                result = future.result()
+                result = _checked_for_repeats(job, future.result(), resolved)
             except WorkersStopped as exc:
                 stopped = exc
                 continue

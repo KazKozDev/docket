@@ -125,7 +125,7 @@ def incoming_dir() -> Path:
 
 
 @contextmanager
-def _store_lock() -> Iterator[None]:
+def store_lock() -> Iterator[None]:
     """One creation or removal at a time, across threads and processes."""
     root().mkdir(parents=True, exist_ok=True)
     with _LOCK, file_lock.lock(root() / ".lock"):
@@ -207,7 +207,7 @@ def create(
     idempotency key, or without a key the same files and options, give the
     existing job, and the staged files are discarded."""
     hashes = [_sha256(staged) for _, staged in files]
-    with _store_lock():
+    with store_lock():
         jobs = all_jobs()
         if idempotency_key:
             existing = next((job for job in jobs if job.idempotency_key == idempotency_key), None)
@@ -287,7 +287,7 @@ def remove_expired(days: int) -> list[str]:
     if days <= 0:
         return []
     limit = datetime.now(timezone.utc) - timedelta(days=days)
-    with _store_lock():
+    with store_lock():
         expired = [
             job.job_id for job in all_jobs()
             if job.status in ("completed", "failed") and datetime.fromisoformat(job.updated_at) < limit
@@ -356,6 +356,7 @@ __all__ = [
     "results",
     "results_path",
     "starts",
+    "store_lock",
     "unfinished",
     "update",
     "withdraw_start",

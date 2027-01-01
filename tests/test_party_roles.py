@@ -130,6 +130,23 @@ def test_a_number_above_the_merchants_name_proves_nothing():
     assert not _number_errors(page, MERCHANT_NIF)
 
 
+def _named_as_customer(page: str) -> bool:
+    return any(i.field == "merchant_name" and i.severity == "error" and "customer" in i.message
+               for i in _receipt(page, "Cafe Sol", MERCHANT_NIF).validation_issues)
+
+
+@pytest.mark.parametrize("line", ["Nome : Cafe Sol", "Nome ........: Cafe Sol", "| Nome: | Cafe Sol |"])
+def test_a_name_printed_only_as_the_customers_is_not_the_shops(line):
+    # The shop's own heading is torn off or covered, so the customer is the first name left.
+    page = f"... SA,\nLisboa\n{line}\nN.I.F.: {MERCHANT_NIF}\n2026-03-02\nTOTAL 5,00 EUR"
+    assert _named_as_customer(page)
+
+
+def test_a_shop_that_buys_from_itself_is_still_the_shop():
+    page = f"Cafe Sol\nNIF: {MERCHANT_NIF}\n2026-03-02\nNome: Cafe Sol\nTOTAL 5,00 EUR"
+    assert not _named_as_customer(page)
+
+
 def test_the_sender_of_a_waybill_is_not_its_receiver():
     page = "Waybill WB-7\n2026-03-02\nAbsender: Nordlager AB\nEmpfänger: Sur Obra SL"
 

@@ -6,6 +6,7 @@ import pytest
 from docket import OcrOptions, ProcessOptions, verify
 from docket import config as config_module
 from docket.catalog import get_schema
+from docket.catalog.models import Receipt
 from docket.errors import ConfigurationError
 from docket.layout import text_only_page
 from docket.ocr import AcquisitionOptions, acquire
@@ -224,6 +225,33 @@ def test_a_misread_document_type_does_not_hide_a_misread_number():
     fields = [[i.field for i in check_second_reading(receipt, "FS 102/272767", [second])]
               for second in ("F3 102/272769", "F3 102/272767")]
     assert fields == [["receipt_number"], []]
+
+
+LONG_NUMBER_PAGE = "Cafe Sol\nNo.02402019100000/089053\n2026-03-02\nTOTAL 12.00 EUR"
+
+
+def _number_error(second: str, page: str = LONG_NUMBER_PAGE) -> bool:
+    receipt = Receipt(merchant_name="Cafe Sol", transaction_date="2026-03-02", receipt_number="02402019100000/089053",
+                      items=[], total_amount=12.0, currency="EUR")
+    return "receipt_number" in {i.field for i in check_second_reading(receipt, page, [second])}
+
+
+def test_digits_lost_from_a_long_number_are_noticed():
+    assert _number_error("Cafe Sol\nNo. 0240202019100000/095093\nTOTAL 12.00")
+
+
+@pytest.mark.parametrize("second", [
+    "No.02402019100000/089053",  # the same number
+    "Tel 210457900\nNIF 502607920 C.P. 1300-553\nMOV:181019 457697/000039",  # other numbers only
+    "No.0240",  # a scrap of it
+])
+def test_a_long_number_is_contradicted_only_by_a_version_of_itself(second):
+    assert not _number_error(second)
+
+
+def test_a_similar_number_the_page_prints_too_is_another_number():
+    other = "0240202019100000/095093"
+    assert not _number_error(f"Ref {other}", LONG_NUMBER_PAGE + f"\nRef {other}")
 
 
 @pytest.mark.parametrize(("name", "legible"), [

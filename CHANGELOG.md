@@ -8,6 +8,40 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 
 ## [Unreleased]
 
+## [0.7.0] - 2027-01-01
+
+### Added
+
+- HTTP jobs recognise an invoice, credit note or receipt that was read before in
+  another file, such as a new scan: the same issuer and number send it to review,
+  with the earlier file and job in the reason.
+- Webhooks say what failed (`errors`, a count for each error code) and how many
+  reviews are open (`reviews_open`), so the receiver can raise an alarm.
+- `DOCKET_LLM_PROVIDER=omlx` and `OMLXBackend`: models served by oMLX on a Mac with
+  Apple Silicon. `DOCKET_ENABLE_THINKING` applies to them, and the desktop app offers
+  them in its settings.
+- `DOCKET_LLM_PROVIDER=deepseek` and `DeepSeekBackend`: DeepSeek's own API, with the
+  key in `DEEPSEEK_API_KEY`.
+- `DOCKET_LLM_TIMEOUT_S`: how long a local model may take for one text request.
+
+- A receipt whose shop name is printed only on the customer's line ("Nome:",
+  "Cliente:") goes to review. With the heading torn off or covered, the customer and
+  their tax number used to pass as the shop's.
+
+- A second OCR reading (`DOCKET_OCR_SECOND_READING`) also notices digits lost from or
+  added to a long document number, not only changed ones.
+
+### Changed
+
+- That limit is 600 seconds. It was fixed at 120, too short for a laptop to quote
+  the source of every row.
+
+### Fixed
+
+- Citations are now required in the schema a model is asked to fill. They were
+  optional there, so a local model could leave them all out, and every document it
+  read went to review.
+
 ## [0.6.1] - 2027-01-01
 
 ### Fixed
@@ -888,7 +922,8 @@ First packaged release.
   of the pipeline (a name collision introduced with `process_document`).
 - `docket <file> --export <format>` crashed because `PipelineResult` had no `document` attribute.
 
-[Unreleased]: https://github.com/KazKozDev/docket/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/KazKozDev/docket/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/KazKozDev/docket/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/KazKozDev/docket/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/KazKozDev/docket/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/KazKozDev/docket/compare/v0.4.0...v0.5.0

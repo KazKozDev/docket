@@ -5,12 +5,14 @@ aren't confident) and extraction, and a vision model if the `vlm` OCR fallback
 is on. It ships no model and favours no provider: until you pass a backend, or
 set `DOCKET_LLM_PROVIDER` and `DOCKET_TEXT_MODEL`, `process_document` raises `ConfigurationError` (CLI exit code 3).
 
-A model runs wherever you run it. Docket talks to it one of three ways:
+A model runs wherever you run it. Docket talks to it in one of these ways:
 
 | Backend | Talks to | Structured output |
 |---|---|---|
 | `OpenAICompatibleBackend` (`DOCKET_LLM_PROVIDER=openai`) | any `/v1/chat/completions`: vLLM, llama.cpp `llama-server`, LM Studio, LocalAI, hosted APIs | `response_format: json_schema`; `json_object` where the server refuses it |
 | `OllamaBackend` (`DOCKET_LLM_PROVIDER=ollama`) | Ollama's `/api/chat`, local or `:cloud` | JSON Schema through `format`; `:cloud` models get JSON mode |
+| `OMLXBackend` (`DOCKET_LLM_PROVIDER=omlx`) | [oMLX](https://github.com/jundot/omlx) on Apple Silicon | `response_format: json_schema`, as above |
+| `DeepSeekBackend` (`DOCKET_LLM_PROVIDER=deepseek`) | DeepSeek's own API | JSON mode |
 | your own `LLMBackend` | anything | whatever your runtime has |
 
 Extraction always puts the schema in the prompt and validates the answer, so
@@ -45,6 +47,22 @@ ollama pull <vision-model>        # only for the vlm fallback
 export DOCKET_LLM_PROVIDER=ollama DOCKET_TEXT_MODEL=<text-model> DOCKET_VISION_MODEL=<vision-model>
 ```
 
+oMLX, on a Mac with Apple Silicon (start the app, or `omlx serve`):
+
+```bash
+curl http://localhost:8000/v1/models     # the names; model_type vlm reads images
+export DOCKET_LLM_PROVIDER=omlx DOCKET_TEXT_MODEL=<model> DOCKET_VISION_MODEL=<vlm-model>
+```
+
+One `vlm` model can do both, and then only one has to fit in memory. Set
+`DOCKET_OMLX_HOST` for another port or another Mac, and `DOCKET_LLM_API_KEY` if the
+server asks for a key. `openai` with oMLX's address works too, but leaves thinking
+on, which takes several times longer.
+
+Expect minutes for each document from a 27B model on a laptop.
+`DOCKET_LLM_TIMEOUT_S` (600 seconds) is how long a local model may take for one
+answer.
+
 `DOCKET_LLM_API_KEY` is sent when set; a local server usually needs none. A
 server on `localhost`, `127.0.0.1` or `::1` keeps the long local timeouts; any
 other host is treated as hosted: it gets `DOCKET_LLM_HOSTED_TIMEOUT_S` and is
@@ -52,6 +70,17 @@ retried on timeouts.
 
 Without a vision model, turn the fallback off with `DOCKET_OCR_FALLBACKS=`
 (empty). Scans are then read by Tesseract alone and never re-read.
+
+## DeepSeek
+
+```bash
+export DOCKET_LLM_PROVIDER=deepseek DEEPSEEK_API_KEY=<key>
+export DOCKET_TEXT_MODEL=deepseek-flash DOCKET_VISION_MODEL=deepseek-flash
+```
+
+`deepseek-flash` is DeepSeek-V4.1-Flash as of January 2027, and reads images.
+`deepseek-v4-pro` does not. Thinking is off unless `DOCKET_ENABLE_THINKING` is set.
+The documents go to DeepSeek.
 
 ## Choosing a model
 

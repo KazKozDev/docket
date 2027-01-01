@@ -1,0 +1,328 @@
+{
+ "source": "eval/pt_receipts_test/pt_20210507_192511.jpg",
+ "document_id": "doc_004c721cf1e6c6b2bce3",
+ "status": "succeeded",
+ "document_type": "receipt",
+ "schema_id": "receipt",
+ "schema_version": "1.3",
+ "classification": {
+  "doc_type": "receipt",
+  "confidence": 0.95,
+  "method": "llm",
+  "scores": {
+   "invoice": 5.0,
+   "credit_note": 0.0,
+   "receipt": 3.0,
+   "contract": 0.0,
+   "purchase_order": 0.0,
+   "bank_statement": 0.0,
+   "waybill": 0.0
+  }
+ },
+ "language": "es",
+ "ocr": {
+  "primary_backend": "tesseract",
+  "fallback_backends": [
+   "vlm"
+  ],
+  "fallbacks_applied": [
+   "vlm"
+  ],
+  "pages": [
+   {
+    "page": 1,
+    "backend": "vlm",
+    "degraded": false,
+    "confidence": null,
+    "attempts": [
+     {
+      "backend": "tesseract",
+      "outcome": "rejected",
+      "confidence": 0.0,
+      "reason": "no text recognized",
+      "seconds": 3.79
+     },
+     {
+      "backend": "vlm",
+      "outcome": "accepted",
+      "confidence": null,
+      "reason": null,
+      "seconds": 3.78
+     }
+    ],
+    "witness": null,
+    "second_reading": false
+   }
+  ]
+ },
+ "layout": {
+  "pages": [
+   {
+    "page_number": 1,
+    "width": 3000.0,
+    "height": 4000.0,
+    "unit": "px",
+    "rotation": 0,
+    "deskew_angle": 0.0,
+    "crop_quad": null,
+    "backend": "vlm",
+    "confidence": null,
+    "words": [],
+    "lines": [],
+    "blocks": [],
+    "columns": [],
+    "tables": [],
+    "text": "...SA,\n... Lisboa\nCrt.500674205\n\nFATURA\nNr: FS 2000A/071758\n\nNome : FLIKENOME LDA\nMorada: RUA BARALVA DE CARVALHO NR124\n3A DIREITO\nLocal.: LISBOA\nCod.P.: 1350 ... LISBOA\nN.I.F.: 510776914\n<Original>\n\n16/11/2017 16:13:21 Tcx:17034296\n\n| Descricao | Qtd. | Preco Unit. | Total | Iva | If |\n| :--- | :--- | :--- | :--- | :--- | :--- |\n| SECADOR BABYLISS D322E | | | | | 280 |\n| | 1,0 | 19,99 | 19,99 | 23% | |\n| (0/17039583) | | | | | |\n\nTOTAL 19,99€\n\nIliq. Mercadoria 16,25€\nIva 23% 3,74€\n\nTOTAL 19,99€\n\nDINHEIRO 20,00€\nTROCO DINHEIRO 0,01€\n\nLocal de Carga: Morada da Loja\nData: 16/11/2017 Hora: 16:13:21\n\nLocal Descarga: Morada Cliente\n\nIva Incluido a Taxa Indicada\n\nNr. Registo EEE : PT000142\n\nTALAO INDISPENSAVEL PARA GARANTIA\n\nDe acordo com a Lei 144/2015 informa-\nmos que em caso de litigio o RN\ncompetente sera Centro de Arbitragem\nde Conflitos de consumo de Lisboa\nwww.centroarbitragemlisboa.pt\n\nO&V-Processado por programa\ncertificado Nr. 2309/AT\n\nOBRIGADO PELA\nVISITA"
+   }
+  ]
+ },
+ "extracted": {
+  "merchant_name": "FLIKENOME LDA",
+  "merchant_tax_id": "510776914",
+  "merchant_address": "RUA BARALVA DE CARVALHO NR124 3A DIREITO, 1350 LISBOA",
+  "merchant_country": "PT",
+  "transaction_date": "2017-11-16",
+  "currency": "EUR",
+  "receipt_number": "FS 2000A/071758",
+  "items": [
+   {
+    "description": "SECADOR BABYLISS D322E",
+    "price": 19.99,
+    "quantity": 1.0,
+    "unit_price": 19.99
+   }
+  ],
+  "subtotal": 16.25,
+  "tax_amount": 3.74,
+  "tip_amount": 0.0,
+  "discount_amount": 0.0,
+  "total_amount": 19.99,
+  "payment_method": "DINHEIRO",
+  "amount_tendered": 20.0,
+  "change_given": 0.01,
+  "card_last_four": null,
+  "expense_category": "other"
+ },
+ "field_sources": {
+  "merchant_name": {
+   "page": 1,
+   "quote": "Nome : FLIKENOME LDA",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "merchant_tax_id": {
+   "page": 1,
+   "quote": "N.I.F.: 510776914",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "merchant_address": {
+   "page": 1,
+   "quote": "Morada: RUA BARALVA DE CARVALHO NR124\n3A DIREITO\nLocal.: LISBOA\nCod.P.: 1350 ... LISBOA",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "merchant_country": {
+   "page": 1,
+   "quote": "N.I.F.: 510776914",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "transaction_date": {
+   "page": 1,
+   "quote": "16/11/2017 16:13:21 Tcx:17034296",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "currency": {
+   "page": 1,
+   "quote": "TOTAL 19,99€",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "receipt_number": {
+   "page": 1,
+   "quote": "Nr: FS 2000A/071758",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[0].description": {
+   "page": 1,
+   "quote": "SECADOR BABYLISS D322E",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[0].quantity": {
+   "page": 1,
+   "quote": "1,0",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[0].unit_price": {
+   "page": 1,
+   "quote": "19,99",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[0].price": {
+   "page": 1,
+   "quote": "19,99",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "subtotal": {
+   "page": 1,
+   "quote": "Iliq. Mercadoria 16,25€",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "tax_amount": {
+   "page": 1,
+   "quote": "Iva 23% 3,74€",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "total_amount": {
+   "page": 1,
+   "quote": "TOTAL 19,99€",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "payment_method": {
+   "page": 1,
+   "quote": "DINHEIRO 20,00€",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "amount_tendered": {
+   "page": 1,
+   "quote": "DINHEIRO 20,00€",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "change_given": {
+   "page": 1,
+   "quote": "TROCO DINHEIRO 0,01€",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  }
+ },
+ "validation_issues": [
+  {
+   "field": "*",
+   "message": "VLM-transcribed values have no confident OCR support — verify key figures against the original page",
+   "severity": "warning"
+  }
+ ],
+ "corroborated": {},
+ "needs_review": false,
+ "review_reasons": [],
+ "metrics": {
+  "elapsed_seconds": 11.033,
+  "stage_seconds": {
+   "acquire": 7.589,
+   "classify": 1.722,
+   "extract": 1.715,
+   "validate": 0.004
+  },
+  "pages": 1,
+  "llm_calls": 3,
+  "llm_models": [
+   "deepseek-flash"
+  ],
+  "llm_input_tokens": 3920,
+  "llm_output_tokens": 1267,
+  "llm_unreported_calls": 0,
+  "llm_estimated_tokens": 3133,
+  "llm_cost": 0.0013482,
+  "extract_attempts": 1,
+  "escalated_to_vlm": false,
+  "template_id": null
+ },
+ "error": null
+}

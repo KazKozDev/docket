@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+from collections import Counter
 from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
 from http.client import HTTPException
@@ -52,11 +53,26 @@ def waiting(jobs: Iterable[Job]) -> list[str]:
     return [job.job_id for job in jobs if _is_waiting(job)] if config.WEBHOOK_URL else []
 
 
+def _reviews_open() -> int | None:
+    if not config.REVIEW_QUEUE_ENABLED:
+        return None
+    from . import review_queue
+
+    try:
+        return review_queue.count_pending()
+    except Exception:  # a database that is down must not hold back the message
+        log.exception("counting open reviews failed")
+        return None
+
+
 def _message(job: Job) -> bytes:
     documents = [d.model_dump(mode="json", include={"index", "filename", "sha256", "duplicate_of"}) for d in job.documents]
+    # What failed and why, and how much waits for a person: enough to raise an alarm.
+    errors = Counter(result.error.code for _, result in job_store.results(job) if result.error)
     return json.dumps({
         "event": f"job.{job.status}", "job_id": job.job_id, "status": job.status, "error": job.error,
-        "created_at": job.created_at, "counts": job.counts.model_dump(), "documents": documents,
+        "created_at": job.created_at, "counts": job.counts.model_dump(),
+        "errors": errors, "reviews_open": _reviews_open(), "documents": documents,
     }, ensure_ascii=False).encode()
 
 

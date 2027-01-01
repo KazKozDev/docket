@@ -5,7 +5,7 @@ project's compatibility policy. Other modules, names, and implementation
 details are internal unless the documentation explicitly says otherwise.
 """
 
-__version__ = "0.6.1"
+__version__ = "0.7.0"
 
 from .batch import BatchError, BatchMetrics, BatchOptions, BatchResult, process_batch
 from .catalog import (
@@ -77,10 +77,12 @@ from .layout import (
     WordToken,
 )
 from .llm_client import (
+    DeepSeekBackend,
     LLMBackend,
     LLMError,
     LLMReply,
     OllamaBackend,
+    OMLXBackend,
     OpenAICompatibleBackend,
 )
 from .matching import (
@@ -146,6 +148,7 @@ __all__ = [
     "ConfigurationError",
     "Contract",
     "CreditNote",
+    "DeepSeekBackend",
     "Discrepancy",
     "DiscrepancyType",
     "DocumentError",
@@ -173,6 +176,7 @@ __all__ = [
     "MatchResult",
     "MatchingStatus",
     "Money",
+    "OMLXBackend",
     "OcrBackend",
     "OcrOptions",
     "OcrSettings",

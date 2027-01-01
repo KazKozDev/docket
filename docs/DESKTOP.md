@@ -21,7 +21,7 @@ From the repository root:
 
 Install Tesseract for scanned documents (`brew install tesseract` on macOS).
 PDFs with a usable text layer can be read without OCR. The app also needs a
-working LLM: set an Ollama host and available model, or choose an
+working LLM: set an Ollama or oMLX host and available model, or choose an
 OpenAI-compatible provider and enter its API key in **Settings**. The key goes
 to the operating system keychain; it is not written to the document database.
 Ollama model names ending in `:cloud` may send document content to a remote
