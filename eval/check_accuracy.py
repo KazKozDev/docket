@@ -34,6 +34,7 @@ sys.path.insert(0, str(ROOT / "eval"))
 
 from metrics import field_accuracy, word_scores
 from planted_errors import MISTAKES, Planted
+from pt_labels import corrected
 
 from docket import DocumentResult, catalog
 from docket.ocr import AcquisitionOptions, OcrSettings, acquire
@@ -85,7 +86,8 @@ class Saved:
 def labels() -> dict[str, dict]:
     golden = {p.name.removesuffix(".expected.json"): json.loads(p.read_text(encoding="utf-8"))
               for p in GOLDEN.glob("*.expected.json")}
-    return {**json.loads(LABELS.read_text(encoding="utf-8")), **golden}
+    saved = json.loads(LABELS.read_text(encoding="utf-8"))
+    return {**{name: corrected(name, label) for name, label in saved.items()}, **golden}
 
 
 def saved_results(run: str, expected: dict[str, dict]) -> Iterator[Saved]:

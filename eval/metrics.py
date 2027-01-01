@@ -40,9 +40,8 @@ def field_accuracy(extracted: dict | None, expected: dict) -> tuple[int, int, li
     mismatches = []
     correct = 0
     for key in graded_keys:
-        exp_val = expected[key]
         got_val = value_at(extracted, key)
-        if _field_matches(key, got_val, exp_val):
+        if _is_right(key, got_val, expected):
             correct += 1
         else:
             mismatches.append(key)
@@ -59,6 +58,12 @@ def _canon(text: str) -> str:
     MARIA"). Applied to every tool alike."""
     text = text.lower().replace("'", "").replace("\u2019", "")
     return " ".join(_PUNCT_RE.sub(" ", text).split())
+
+
+def _is_right(key: str, got, expected: dict) -> bool:
+    """The labelled value, or another one the document prints for the field
+    (`_also`): the shop sign and the company's legal name."""
+    return any(_field_matches(key, got, value) for value in [expected[key], *expected.get("_also", {}).get(key, [])])
 
 
 def _field_matches(key: str, got, expected) -> bool:
@@ -105,14 +110,14 @@ def field_precision_recall_f1(rows: list[tuple[dict | None, dict]]) -> dict[str,
     counts: dict[str, dict[str, int]] = {}
 
     for extracted, expected in rows:
-        for key, exp_val in expected.items():
+        for key in expected:
             if key.startswith("_") or key == "doc_type":
                 continue
             c = counts.setdefault(key, {"tp": 0, "fp": 0, "fn": 0})
             got_val = value_at(extracted, key) if extracted is not None else None
             if got_val is None:
                 c["fn"] += 1
-            elif _field_matches(key, got_val, exp_val):
+            elif _is_right(key, got_val, expected):
                 c["tp"] += 1
             else:
                 c["fp"] += 1

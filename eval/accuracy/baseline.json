@@ -59,12 +59,6 @@
    "wrong_but_passed": {
     "zf_Facture_UE_BASICWL.pdf": [
      "due_date"
-    ],
-    "zf_MustangGnuaccountingBeispielRE-20190610_507.pdf": [
-     "buyer.name"
-    ],
-    "zf_MustangGnuaccountingBeispielRE-20201121_508.pdf": [
-     "buyer.name"
     ]
    },
    "right_but_reviewed": [
@@ -130,14 +124,7 @@
   },
   "zugferd_scan": {
    "documents": 28,
-   "wrong_but_passed": {
-    "zf_MustangGnuaccountingBeispielRE-20190610_507.pdf": [
-     "buyer.name"
-    ],
-    "zf_MustangGnuaccountingBeispielRE-20201121_508.pdf": [
-     "buyer.name"
-    ]
-   },
+   "wrong_but_passed": {},
    "right_but_reviewed": [
     "zf_EN16931_1_Teilrechnung.pdf",
     "zf_EN16931_2_Teilrechnung.pdf",
@@ -207,76 +194,53 @@
   "pt_receipts_after": {
    "documents": 50,
    "wrong_but_passed": {
-    "pt_20210213_135622.jpg": [
-     "merchant_name",
-     "merchant_tax_id"
-    ],
-    "pt_20210215_172948.jpg": [
-     "merchant_name",
-     "receipt_number"
-    ],
-    "pt_20210318_114507.jpg": [
-     "receipt_number"
-    ],
     "pt_20210323_182632.jpg": [
      "merchant_name"
     ],
     "pt_20210427_162556.jpg": [
      "merchant_name",
-     "merchant_tax_id",
      "receipt_number"
-    ],
-    "pt_20210428_183255.jpg": [
-     "merchant_name"
-    ],
-    "pt_20210429_201537.jpg": [
-     "tax_amount"
-    ],
-    "pt_20210429_210844.jpg": [
-     "merchant_name"
     ],
     "pt_20210507_170316.jpg": [
-     "merchant_name",
      "receipt_number"
-    ],
-    "pt_20210507_215847.jpg": [
-     "merchant_name"
-    ],
-    "pt_20210508_175407.jpg": [
-     "merchant_tax_id"
     ]
    },
    "right_but_reviewed": [
     "pt_20210215_172440.jpg",
     "pt_20210321_120551.jpg",
     "pt_20210322_164701.jpg",
+    "pt_20210428_153535.jpg",
     "pt_20210428_195539.jpg",
+    "pt_20210428_201521.jpg",
+    "pt_20210429_182800.jpg",
+    "pt_20210429_204904.jpg",
     "pt_20210507_174713.jpg",
-    "pt_20210508_205716.jpg"
+    "pt_20210508_204509.jpg",
+    "pt_20210508_205716.jpg",
+    "pt_20210509_000204.jpg"
    ],
    "planted_mistakes": {
     "last row lost": {
-     "planted": 9,
+     "planted": 8,
      "missed": []
     },
     "all rows lost": {
-     "planted": 9,
+     "planted": 8,
      "missed": [
-      "pt_20210213_135622.jpg",
       "pt_20210507_170316.jpg",
       "pt_20210507_215847.jpg"
      ]
     },
     "total changed": {
-     "planted": 19,
+     "planted": 17,
      "missed": []
     },
     "digit of a number misread, second reading on": {
-     "planted": 18,
+     "planted": 16,
      "missed": []
     },
     "digit of the total misread, second reading on": {
-     "planted": 19,
+     "planted": 17,
      "missed": []
     }
    }
@@ -290,27 +254,15 @@
     "pt_20210318_124044.jpg": [
      "merchant_tax_id"
     ],
-    "pt_20210318_202626.jpg": [
-     "receipt_number"
-    ],
     "pt_20210320_172214.jpg": [
-     "merchant_name",
      "receipt_number"
     ],
     "pt_20210322_140548.jpg": [
      "merchant_name",
-     "merchant_tax_id",
      "tax_amount"
     ],
-    "pt_20210323_175940.jpg": [
-     "receipt_number"
-    ],
-    "pt_20210428_151425.jpg": [
-     "merchant_name"
-    ],
     "pt_20210428_182220.jpg": [
-     "merchant_tax_id",
-     "receipt_number"
+     "merchant_tax_id"
     ],
     "pt_20210428_193609.jpg": [
      "receipt_number"
@@ -320,13 +272,15 @@
     ],
     "pt_20210429_192628.jpg": [
      "merchant_tax_id"
-    ],
-    "pt_20210429_205531.jpg": [
-     "merchant_name"
     ]
    },
    "right_but_reviewed": [
-    "pt_20210215_165839.jpg"
+    "pt_20210215_165839.jpg",
+    "pt_20210215_172725.jpg",
+    "pt_20210323_161714.jpg",
+    "pt_20210323_194644.jpg",
+    "pt_20210324_202134.jpg",
+    "pt_20210429_184757.jpg"
    ],
    "planted_mistakes": {
     "last row lost": {

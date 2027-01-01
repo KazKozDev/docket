@@ -260,6 +260,32 @@ documents to save model quota. Of those 33, 2 were classified as invoices,
 in line with the working set. That suggests the classification fix is not
 tuned to the first 50.
 
+### Corrected labels
+
+The figures above use the dataset's labels as typed. Where a saved result and its
+label disagreed, the photo was read again. 31 values in 28 receipts were wrong in
+the label: most often the tax of one VAT rate where the slip prints two, also
+misread numbers, and card terminal ids given as receipt numbers. In 29 receipts
+the slip prints another name too, such as the legal name under the shop sign, and
+either one now counts as right. Each change, with the old value and the reason, is
+in `eval/accuracy/pt_receipts_corrections.json`.
+
+The same saved results, with today's checks and the corrected labels:
+
+| | working set | held-out set |
+|---|---|---|
+| documents | 50 | 33 |
+| every graded field right | 23 | 12 |
+| total right | 48 | 32 |
+| passed without review | 14 | 14 |
+| of those, with a wrong field | 3 | 8 |
+| right, but sent to review | 12 | 6 |
+
+Only disagreements were looked at, so a label that is wrong in the same way as the
+result stays unnoticed; for taxes this was checked, and none was found. The
+held-out set is no longer fully independent: one check was narrowed after a false
+alarm in it.
+
 ## Classification
 
 `python eval/benchmark_methods.py --dataset eval/golden_dataset` classifies

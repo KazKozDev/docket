@@ -22,6 +22,10 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
   buyer reference, a BIC or a date that is printed nowhere sends the document to
   review; other text (terms, addresses, phone numbers) gives a warning. Custom
   schemas only get warnings.
+- A party's name taken from the other party's column is reported: a contact
+  person printed among the seller's details, away from the buyer's address, no
+  longer passes as the buyer. This needs word positions, so it works on OCR and
+  PDF text, not on pages read by the vision model or in `docket.verify()`.
 - Rows left out of a table are reported when no total gives them away: a
   waybill without totals, or an invoice whose rows were all lost. Waybill
   quantities and weights are compared with the lines they cite.
@@ -38,7 +42,11 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 - `DOCKET_TESSERACT_TIMEOUT_S` (300) ends a Tesseract run that hangs, in the
   library and the CLI too.
 - A Portuguese tax number is checked by its check digit when the model gave no
-  country but the receipt, or that party of an invoice, has a Portuguese address.
+  country but the receipt, or that party of an invoice, has a Portuguese address,
+  or the number is labelled NIPC. A label copied along with the number ("NIPC 502
+  790 024") no longer makes a right number fail.
+- On a receipt with two Portuguese tax numbers, one of them in the heading, taking
+  the other for the merchant's is reported: it is usually the customer's.
 
 ### Changed
 

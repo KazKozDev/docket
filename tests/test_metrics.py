@@ -24,6 +24,13 @@ def test_float_tolerance():
     assert (correct, total) == (1, 1)
 
 
+def test_another_printed_value_counts_as_right():
+    expected = {"merchant_name": "galp", "_also": {"merchant_name": ["Petrosalsa,Lda."]}}
+    for name, right in (("galp", 1), ("PETROSALSA, LDA", 1), ("Repsol", 0)):
+        assert field_accuracy({"merchant_name": name}, expected)[:2] == (right, 1)
+        assert field_precision_recall_f1([({"merchant_name": name}, expected)])["_micro"]["f1"] == right
+
+
 def test_mismatch_is_reported():
     correct, total, mismatches = field_accuracy({"a": 1}, {"a": 2})
     assert (correct, total, mismatches) == (0, 1, ["a"])

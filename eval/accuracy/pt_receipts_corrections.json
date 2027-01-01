@@ -1,0 +1,474 @@
+{
+ "pt_20210213_135622": {
+  "also_printed": {
+   "merchant_name": [
+    "Maria da Glória Cabeleireiros Lda"
+   ]
+  }
+ },
+ "pt_20210215_163346": {
+  "corrected": {
+   "tax_amount": {
+    "was": 0.37,
+    "is": 7.88,
+    "why": "two or more VAT rates, the label holds one of them"
+   }
+  }
+ },
+ "pt_20210215_163941": {
+  "corrected": {
+   "receipt_number": {
+    "was": "FT 122001/21428",
+    "is": "FT 1A2001/21428",
+    "why": "misread in the label"
+   }
+  },
+  "also_printed": {
+   "merchant_name": [
+    "AZAFAMA CAMPESTRE - Prod. Alim. Unip. Lda"
+   ]
+  }
+ },
+ "pt_20210215_172725": {
+  "also_printed": {
+   "merchant_name": [
+    "Livraria Bertrand - S. Com Liv-SA"
+   ]
+  }
+ },
+ "pt_20210215_172948": {
+  "corrected": {
+   "receipt_number": {
+    "was": "FS 1028001207012957",
+    "is": "FS 102800120/012957",
+    "why": "misread in the label"
+   }
+  },
+  "also_printed": {
+   "merchant_name": [
+    "CASA PIOCHEUR PORTUGAL, LDA"
+   ]
+  }
+ },
+ "pt_20210318_114507": {
+  "corrected": {
+   "receipt_number": {
+    "was": "00484560",
+    "is": null,
+    "why": "card terminal id, the slip has no receipt number"
+   }
+  }
+ },
+ "pt_20210318_172727": {
+  "corrected": {
+   "receipt_number": {
+    "was": "00513628",
+    "is": null,
+    "why": "card terminal id, the slip has no receipt number"
+   }
+  },
+  "also_printed": {
+   "merchant_name": [
+    "LEROY MERLIN"
+   ]
+  }
+ },
+ "pt_20210318_202626": {
+  "corrected": {
+   "receipt_number": {
+    "was": "A0000000032010",
+    "is": null,
+    "why": "id of the card application, the slip has no receipt number"
+   }
+  }
+ },
+ "pt_20210320_164226": {
+  "also_printed": {
+   "merchant_name": [
+    "GALPGESTE, S.A."
+   ]
+  }
+ },
+ "pt_20210320_172214": {
+  "corrected": {
+   "receipt_number": {
+    "was": "06470071901010617/000174",
+    "is": "FT 06470071901010617/000174",
+    "why": "the label leaves out FT"
+   }
+  },
+  "also_printed": {
+   "merchant_name": [
+    "Pingo Doce - Distribuição Alimentar, S.A."
+   ]
+  }
+ },
+ "pt_20210322_140548": {
+  "corrected": {
+   "merchant_tax_id": {
+    "was": "514407395",
+    "is": "199267464",
+    "why": "the customer's number"
+   },
+   "tax_amount": {
+    "was": 0.24,
+    "is": 1.07,
+    "why": "two or more VAT rates, the label holds one of them"
+   }
+  }
+ },
+ "pt_20210323_161714": {
+  "corrected": {
+   "transaction_date": {
+    "was": "2019-06-19",
+    "is": "2019-06-20",
+    "why": "the slip prints 20-06-19 and 2019-06-20"
+   }
+  }
+ },
+ "pt_20210323_173858": {
+  "also_printed": {
+   "merchant_name": [
+    "PROPEL,Produtos de Petroleo,Lda."
+   ]
+  }
+ },
+ "pt_20210323_175940": {
+  "corrected": {
+   "receipt_number": {
+    "was": "20190075004/00004992",
+    "is": "2 20190075004/00004992",
+    "why": "the label leaves out the leading 2"
+   }
+  }
+ },
+ "pt_20210323_182632": {
+  "also_printed": {
+   "merchant_name": [
+    "Godinho Silveira Saude,LDA"
+   ]
+  }
+ },
+ "pt_20210323_183923": {
+  "corrected": {
+   "tax_amount": {
+    "was": 0.31,
+    "is": 0.53,
+    "why": "two or more VAT rates, the label holds one of them"
+   }
+  }
+ },
+ "pt_20210323_194644": {
+  "corrected": {
+   "tax_amount": {
+    "was": 3.74,
+    "is": 4.21,
+    "why": "two or more VAT rates, the label holds one of them"
+   },
+   "receipt_number": {
+    "was": "35,00",
+    "is": "FA T5/3121",
+    "why": "the label holds the total"
+   }
+  }
+ },
+ "pt_20210324_202134": {
+  "corrected": {
+   "tax_amount": {
+    "was": 0.43,
+    "is": 0.45,
+    "why": "two or more VAT rates, the label holds one of them"
+   }
+  }
+ },
+ "pt_20210427_162556": {
+  "corrected": {
+   "merchant_tax_id": {
+    "was": "513311685",
+    "is": "503311685",
+    "why": "misread in the label, fails its check digit"
+   }
+  }
+ },
+ "pt_20210428_142429": {
+  "corrected": {
+   "transaction_date": {
+    "was": "2019-12-13",
+    "is": "2019-02-19",
+    "why": "the slip prints month 02, and its barcode starts with 190219"
+   }
+  }
+ },
+ "pt_20210428_151425": {
+  "also_printed": {
+   "merchant_name": [
+    "EMEL-Emp. M. Estacionamento Lisb"
+   ]
+  }
+ },
+ "pt_20210428_153535": {
+  "corrected": {
+   "receipt_number": {
+    "was": "FR 20151145/1965",
+    "is": "FR 2019A145/1965",
+    "why": "misread in the label"
+   }
+  },
+  "also_printed": {
+   "merchant_name": [
+    "CHAVES DO AREEIRO - SOLUÇÕES E SISTEMAS DE SEGURANÇA S.A."
+   ]
+  }
+ },
+ "pt_20210428_170238": {
+  "corrected": {
+   "merchant_tax_id": {
+    "was": "503636330",
+    "is": "503630330",
+    "why": "misread in the label, fails its check digit"
+   }
+  },
+  "also_printed": {
+   "merchant_name": [
+    "WORTEN Equipamentos para o Lar SA"
+   ],
+   "merchant_tax_id": [
+    "PT503630330"
+   ]
+  }
+ },
+ "pt_20210428_180758": {
+  "corrected": {
+   "tax_amount": {
+    "was": 0.02,
+    "is": 0.63,
+    "why": "two or more VAT rates, the label holds one of them"
+   }
+  }
+ },
+ "pt_20210428_182220": {
+  "corrected": {
+   "receipt_number": {
+    "was": "FS 141901/2750",
+    "is": "FS 1A1901/2750",
+    "why": "misread in the label"
+   }
+  }
+ },
+ "pt_20210428_183255": {
+  "also_printed": {
+   "merchant_name": [
+    "LELIMEL-MATERIAIS DE CONSTRUÇÃO,LDA"
+   ]
+  }
+ },
+ "pt_20210428_193609": {
+  "corrected": {
+   "receipt_number": {
+    "was": "FS 102/272749",
+    "is": "FS 102/272769",
+    "why": "misread in the label"
+   }
+  }
+ },
+ "pt_20210428_200329": {
+  "also_printed": {
+   "merchant_name": [
+    "GAR.RIBAMAR-F.CUNHA COSTA"
+   ]
+  }
+ },
+ "pt_20210428_201521": {
+  "also_printed": {
+   "merchant_name": [
+    "GAR.RIBAMAR-F.CUNHA COSTA"
+   ]
+  }
+ },
+ "pt_20210428_223510": {
+  "also_printed": {
+   "merchant_name": [
+    "LELIMEL-MATERIAIS DE CONSTRUÇÃO,LDA"
+   ]
+  }
+ },
+ "pt_20210428_225451": {
+  "also_printed": {
+   "merchant_name": [
+    "BP DOMINGOS SEQUEIRA",
+    "PETROCONDE COMBUSTÍVEIS, LDA."
+   ]
+  }
+ },
+ "pt_20210429_182800": {
+  "corrected": {
+   "tax_amount": {
+    "was": 0.5,
+    "is": 8.83,
+    "why": "two or more VAT rates, the label holds one of them"
+   }
+  }
+ },
+ "pt_20210429_184757": {
+  "corrected": {
+   "merchant_tax_id": {
+    "was": "500607167",
+    "is": "508607167",
+    "why": "misread in the label, fails its check digit"
+   }
+  }
+ },
+ "pt_20210429_190827": {
+  "also_printed": {
+   "merchant_name": [
+    "Dia Portugal - Sup. Soc. Unip., Lda"
+   ],
+   "merchant_tax_id": [
+    "PT503003808"
+   ]
+  }
+ },
+ "pt_20210429_200454": {
+  "corrected": {
+   "tax_amount": {
+    "was": 0.62,
+    "is": 0.92,
+    "why": "two or more VAT rates, the label holds one of them"
+   }
+  }
+ },
+ "pt_20210429_201537": {
+  "corrected": {
+   "tax_amount": {
+    "was": 0.02,
+    "is": 0.67,
+    "why": "two or more VAT rates, the label holds one of them"
+   }
+  }
+ },
+ "pt_20210429_203820": {
+  "corrected": {
+   "tax_amount": {
+    "was": 1.02,
+    "is": 1.19,
+    "why": "two or more VAT rates, the label holds one of them"
+   }
+  },
+  "also_printed": {
+   "merchant_name": [
+    "Pingo Doce - Distribuição Alimentar, S.A."
+   ]
+  }
+ },
+ "pt_20210429_204904": {
+  "also_printed": {
+   "merchant_name": [
+    "Petrosalsa,Lda.",
+    "PETROSALSA - DISTRIBUIÇÃO COMB., LD"
+   ]
+  }
+ },
+ "pt_20210429_205531": {
+  "also_printed": {
+   "merchant_name": [
+    "h3 new hamburgology",
+    "H3 Portugal, S.A."
+   ]
+  }
+ },
+ "pt_20210429_210844": {
+  "also_printed": {
+   "merchant_name": [
+    "Dia Portugal - Sup. Soc. Unip., Lda"
+   ]
+  }
+ },
+ "pt_20210507_170316": {
+  "also_printed": {
+   "merchant_name": [
+    "Consertos Rapidos das Amoreiras, Consertos de Calçado e Cópias Chaves,Lda"
+   ]
+  }
+ },
+ "pt_20210507_202651": {
+  "corrected": {
+   "merchant_tax_id": {
+    "was": "503630230",
+    "is": "503630330",
+    "why": "misread in the label, fails its check digit"
+   }
+  },
+  "also_printed": {
+   "merchant_name": [
+    "WORTEN LOULE",
+    "WORTEN Equipamentos para o Lar SA"
+   ]
+  }
+ },
+ "pt_20210507_215847": {
+  "also_printed": {
+   "merchant_name": [
+    "Restauracao, Lda."
+   ]
+  }
+ },
+ "pt_20210508_170507": {
+  "also_printed": {
+   "merchant_tax_id": [
+    "PT503630330"
+   ]
+  }
+ },
+ "pt_20210508_202607": {
+  "also_printed": {
+   "merchant_name": [
+    "WORTEN Equipamentos para o Lar SA"
+   ]
+  }
+ },
+ "pt_20210508_204509": {
+  "also_printed": {
+   "merchant_name": [
+    "INTERMARCHE BUDENS",
+    "SuperBudens Supermercados, Lda"
+   ]
+  }
+ },
+ "pt_20210508_211600": {
+  "also_printed": {
+   "merchant_name": [
+    "INTERMARCHE MALVEIRA"
+   ]
+  }
+ },
+ "pt_20210509_000204": {
+  "also_printed": {
+   "merchant_name": [
+    "Moinho Velho"
+   ]
+  }
+ },
+ "pt_20210509_000657": {
+  "corrected": {
+   "tax_amount": {
+    "was": 0.17,
+    "is": 0.25,
+    "why": "two or more VAT rates, the label holds one of them"
+   },
+   "receipt_number": {
+    "was": "FS 305/232388",
+    "is": "FS 805/232388",
+    "why": "misread in the label"
+   }
+  }
+ },
+ "pt_20210509_002053": {
+  "corrected": {
+   "tax_amount": {
+    "was": 0.93,
+    "is": 2.23,
+    "why": "two or more VAT rates, the label holds one of them"
+   }
+  }
+ }
+}

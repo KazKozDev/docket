@@ -152,6 +152,27 @@ def test_a_portuguese_number_is_checked_without_a_country(number, ok):
     assert any(i.field == "merchant_tax_id" and i.severity == "error" for i in issues) is not ok
 
 
+@pytest.mark.parametrize("value, country, ok", [
+    ("NIPC 302 790", None, False),  # cut off by OCR
+    ("302 790", None, False),  # the label left on the page
+    ("NIPC 502 790 024", None, True),
+    ("NIPC 502 790 024", "PT", True),
+    ("NIF: 502790024", "PT", True),
+    ("NIF: 502790025", "PT", False),
+])
+def test_a_tax_number_is_checked_without_its_label(value, country, ok):
+    """NIPC is a word only Portugal uses; the postal code is misread here."""
+    label = "" if value.startswith("NI") else "NIPC "
+    page = f"Autovidreira, LDA\n15599 Rana\nRC Cascais {label}{value}\n2026-03-02\nTOTAL 12.00 EUR"
+    document = {**DOCUMENT, "merchant_name": "Autovidreira", "merchant_tax_id": value, "merchant_country": country,
+                "receipt_number": None,
+                "field_locations": {"merchant_name": {"page": 1, "quote": "Autovidreira, LDA"},
+                                    "transaction_date": {"page": 1, "quote": "2026-03-02"},
+                                    "total_amount": {"page": 1, "quote": "TOTAL 12.00 EUR"}}}
+    issues = verify(document, page, document_type="receipt").validation_issues
+    assert any(i.field == "merchant_tax_id" and i.severity == "error" for i in issues) is not ok
+
+
 def test_an_amount_the_second_engine_put_on_another_line_is_not_a_contradiction():
     split = PAGE.replace("TOTAL 12.00 EUR", "TOTAL 1.50\nEUR\n12.00")
     assert _errors(split) == set()

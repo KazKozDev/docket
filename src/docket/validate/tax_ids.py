@@ -22,12 +22,16 @@ _TAX_NUMBER_IS_VAT = frozenset({"PT", "BE", "DK", "ES", "IT", "PL"})
 _ONE_TAX_NUMBER_FORMAT = frozenset({"PT", "BE", "DK", "ES"})
 
 
+# The word printed before the number, which models copy along with it.
+_TAX_LABEL_RE = re.compile(r"^\s*(?:nif|nipc|contribuinte)\W*", re.IGNORECASE)
+
+
 def _bare_tax_number_ok(value: str, country: str | None) -> bool | None:
     """A tax number printed without its country prefix ("NIF: 503513709"),
     checked as the VAT number it is with the prefix where the two are one
     number. None when that can't be decided: no such country, or not a bare
     number."""
-    bare = re.sub(r"[\s.\-/]", "", value)
+    bare = re.sub(r"[\s.\-/]", "", _TAX_LABEL_RE.sub("", value))
     if not country or country.upper() not in _TAX_NUMBER_IS_VAT or not bare.isalnum():
         return None
     prefixed = bare.upper() if bare.upper().startswith(country.upper()) else country.upper() + bare
@@ -43,15 +47,17 @@ def _bare_tax_number_ok(value: str, country: str | None) -> bool | None:
 # digits before a town.
 _PT_POSTAL_CODE_RE = re.compile(r"(?<![\d-])\d{4}\s?-\s?\d{3}(?![\d-])\s*[^\W\d_]")
 _PT_TAX_WORD_RE = re.compile(r"\b(?:nif|nipc|contribuinte|iva)\b", re.IGNORECASE)
-_TAX_LABEL_RE = re.compile(r"^\s*(?:nif|nipc|contribuinte)\W*", re.IGNORECASE)
 
 
 def _tax_country(value: str, country: str | None, raw_text: str | None) -> str | None:
     """The country a bare number is checked for: the stated one, or Portugal
-    where the page shows it. Without a country no check digit applies, and a
-    misread number passed."""
-    if country or not raw_text or not re.fullmatch(r"[\d\s.]+", _TAX_LABEL_RE.sub("", value)):
+    where the page or the label of the number shows it. Without a country no
+    check digit applies, and a misread number passed."""
+    number = _TAX_LABEL_RE.sub("", value).strip()
+    if country or not raw_text or not re.fullmatch(r"[\d\s.]+", number):
         return country
+    if re.search(rf"\bnipc\W*{re.escape(number)}", f"{value}\n{raw_text}", re.IGNORECASE):
+        return "PT"  # no other country has a NIPC
     return "PT" if _PT_POSTAL_CODE_RE.search(raw_text) and _PT_TAX_WORD_RE.search(raw_text) else None
 
 
