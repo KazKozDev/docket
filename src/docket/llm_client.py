@@ -284,9 +284,9 @@ def list_models(*, vision_only: bool = False, timeout: float = 10.0) -> list[str
     """
     if config.LLM_PROVIDER == "omlx":
         return _omlx_models(vision_only=vision_only, timeout=timeout)
-    if config.LLM_PROVIDER == "openai":
+    if config.LLM_PROVIDER in ("openai", "deepseek"):
         # /models reports no capabilities, so every model is offered as-is.
-        backend = OpenAICompatibleBackend()
+        backend = DeepSeekBackend() if config.LLM_PROVIDER == "deepseek" else OpenAICompatibleBackend()
         try:
             resp = httpx.get(f"{backend.base_url}/models", headers=backend._headers(), timeout=timeout)
             resp.raise_for_status()
@@ -342,9 +342,11 @@ def default_backend() -> LLMBackend:
         return OllamaBackend()
     if config.LLM_PROVIDER == "omlx":
         return OMLXBackend()
+    if config.LLM_PROVIDER == "deepseek":
+        return DeepSeekBackend()
     raise ConfigurationError(
         "no model provider: set DOCKET_LLM_PROVIDER to 'openai' (any OpenAI-compatible server, local "
-        "or hosted), 'ollama' or 'omlx', or pass ProcessOptions(llm=...)"
+        "or hosted), 'ollama', 'omlx' or 'deepseek', or pass ProcessOptions(llm=...)"
     )
 
 
@@ -651,6 +653,36 @@ class OMLXBackend(OpenAICompatibleBackend):
 
     def _extra(self) -> dict:
         return {"chat_template_kwargs": {"enable_thinking": self.think}}
+
+
+class DeepSeekBackend(OpenAICompatibleBackend):
+    """DeepSeek's own API. It has JSON mode but no JSON Schema, and thinks unless
+    told not to. Arguments left None come from `config` (DOCKET_LLM_API_KEY, else
+    DEEPSEEK_API_KEY, DOCKET_TEXT_MODEL, DOCKET_VISION_MODEL,
+    DOCKET_ENABLE_THINKING) at call time."""
+
+    def __init__(
+        self,
+        *,
+        api_key: str | None = None,
+        text_model: str | None = None,
+        vision_model: str | None = None,
+        think: bool | None = None,
+    ) -> None:
+        super().__init__(base_url="https://api.deepseek.com", api_key=api_key, text_model=text_model,
+                         vision_model=vision_model, structured_output="json_object")
+        self._think = think
+
+    @property
+    def api_key(self) -> str | None:
+        return self._api_key or config.LLM_API_KEY or config.DEEPSEEK_API_KEY
+
+    @property
+    def think(self) -> bool:
+        return config.ENABLE_THINKING if self._think is None else self._think
+
+    def _extra(self) -> dict:
+        return {"thinking": {"type": "enabled" if self.think else "disabled"}}
 
 
 # A hosted model answers in seconds (p99 ~40 s on the eval corpus), so one

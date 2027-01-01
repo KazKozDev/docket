@@ -95,7 +95,7 @@
     "Address", "BackendUnavailable", "BankAccount", "BankStatement",
     "BankTransaction", "BatchError", "BatchMetrics", "BatchOptions", "BatchResult",
     "BoundingBox", "Capabilities", "Citation", "CitedDocument",
-    "ClassificationResult", "ConfigurationError", "Contract", "CreditNote", "Discrepancy",
+    "ClassificationResult", "ConfigurationError", "Contract", "CreditNote", "DeepSeekBackend", "Discrepancy",
     "DiscrepancyType", "DocumentError", "DocumentLayout", "DocumentReference", "DocumentResult",
     "DocumentStatus", "EInvoiceProfile", "EInvoiceResourcesMissing", "EInvoiceUnavailable", "EInvoiceValidationOptions",
     "EInvoiceValidationResult", "ExportError", "ExportOptions", "ExportResult", "FacturXPdfUnavailable",

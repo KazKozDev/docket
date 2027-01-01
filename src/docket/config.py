@@ -80,7 +80,8 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("LLM_PROVIDER", "llm.provider", "DOCKET_LLM_PROVIDER", "choice", None,
             "Required unless a backend is passed in code: 'openai' (any OpenAI-compatible Chat Completions "
             "API: vLLM, llama.cpp, LM Studio, Mistral, OpenAI, Azure OpenAI), 'ollama' (local or cloud "
-            "Ollama) or 'omlx' (oMLX on Apple Silicon).", choices=("openai", "ollama", "omlx"), optional=True, lower=True),
+            "Ollama), 'omlx' (oMLX on Apple Silicon) or 'deepseek' (DeepSeek's own API).",
+            choices=("openai", "ollama", "omlx", "deepseek"), optional=True, lower=True),
     Setting("OLLAMA_HOST", "llm.ollama_host", "OLLAMA_HOST", "str", "http://localhost:11434",
             "Ollama server URL."),
     Setting("OMLX_HOST", "llm.omlx_host", "DOCKET_OMLX_HOST", "str", "http://localhost:8000",
@@ -88,7 +89,9 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("LLM_BASE_URL", "llm.base_url", "DOCKET_LLM_BASE_URL", "str", "https://api.openai.com/v1",
             "Base URL of the OpenAI-compatible API."),
     Setting("LLM_API_KEY", "llm.api_key", "DOCKET_LLM_API_KEY", "secret", None,
-            "API key for the OpenAI-compatible API, or for oMLX when it asks for one.", optional=True),
+            "API key for the OpenAI-compatible API, for DeepSeek, or for oMLX when it asks for one.", optional=True),
+    Setting("DEEPSEEK_API_KEY", "llm.deepseek_api_key", "DEEPSEEK_API_KEY", "secret", None,
+            "API key for the deepseek provider when the one above is not set.", optional=True),
     # No default model: whichever one docket picked would be a download, or a
     # hosted service the document goes to, that nobody chose.
     Setting("TEXT_MODEL", "llm.text_model", "DOCKET_TEXT_MODEL", "str", "",
@@ -519,6 +522,7 @@ OLLAMA_HOST: str
 OMLX_HOST: str
 LLM_BASE_URL: str
 LLM_API_KEY: str | None
+DEEPSEEK_API_KEY: str | None
 TEXT_MODEL: str
 VISION_MODEL: str
 LLM_STRUCTURED_OUTPUT: str

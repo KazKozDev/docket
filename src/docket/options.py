@@ -124,7 +124,7 @@ class ProcessOptions(BaseModel):
     review: ReviewOptions = Field(default_factory=ReviewOptions)
     llm: LLMBackend | None = Field(
         default=None,
-        description="The language model backend: docket.OpenAICompatibleBackend, docket.OllamaBackend, docket.OMLXBackend or "
+        description="The language model backend: docket.OpenAICompatibleBackend, docket.OllamaBackend, docket.OMLXBackend, docket.DeepSeekBackend or "
         "your own LLMBackend. Env: DOCKET_LLM_PROVIDER and the model settings.",
     )
 

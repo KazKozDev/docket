@@ -247,7 +247,7 @@ class SettingsDialog(QDialog):
         form.setHorizontalSpacing(20)
         form.setVerticalSpacing(11)
         self.provider = SettingsComboBox()
-        self.provider.addItems(["openai", "ollama", "omlx"])
+        self.provider.addItems(["openai", "ollama", "omlx", "deepseek"])
         self.provider.setPlaceholderText("Choose a provider")
         self.provider.setMinimumWidth(180)
         self.provider.setCurrentIndex(self.provider.findText(str(settings.value("provider", config.LLM_PROVIDER) or "")))
@@ -336,7 +336,8 @@ class SettingsDialog(QDialog):
 
     def _update_provider_fields(self) -> None:
         provider = self.provider.currentText()
-        is_openai, is_ollama, is_omlx = (provider == name for name in ("openai", "ollama", "omlx"))
+        is_openai, is_ollama, is_omlx, is_deepseek = (
+            provider == name for name in ("openai", "ollama", "omlx", "deepseek"))
         self.provider_hint.setText(
             "Documents are sent to the selected API endpoint. The key is stored in the system keychain."
             if is_openai else
@@ -344,9 +345,11 @@ class SettingsDialog(QDialog):
             if is_ollama else
             "Documents are sent to this oMLX server, by default the one on this computer."
             if is_omlx else
-            "Choose where documents are read: an OpenAI-compatible server, local or hosted, Ollama or oMLX."
+            "Documents are sent to DeepSeek. The key is stored in the system keychain."
+            if is_deepseek else
+            "Choose where documents are read: an OpenAI-compatible server, local or hosted, Ollama, oMLX or DeepSeek."
         )
-        for widget, visible in ((self.base_url, is_openai), (self.api_key, is_openai or is_omlx),
+        for widget, visible in ((self.base_url, is_openai), (self.api_key, is_openai or is_omlx or is_deepseek),
                                 (self.ollama_host, is_ollama), (self.omlx_host, is_omlx)):
             widget.setVisible(visible)
             label = self._provider_form.labelForField(widget)

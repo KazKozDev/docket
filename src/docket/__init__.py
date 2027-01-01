@@ -77,6 +77,7 @@ from .layout import (
     WordToken,
 )
 from .llm_client import (
+    DeepSeekBackend,
     LLMBackend,
     LLMError,
     LLMReply,
@@ -147,6 +148,7 @@ __all__ = [
     "ConfigurationError",
     "Contract",
     "CreditNote",
+    "DeepSeekBackend",
     "Discrepancy",
     "DiscrepancyType",
     "DocumentError",

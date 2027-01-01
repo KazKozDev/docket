@@ -12,6 +12,7 @@ A model runs wherever you run it. Docket talks to it in one of these ways:
 | `OpenAICompatibleBackend` (`DOCKET_LLM_PROVIDER=openai`) | any `/v1/chat/completions`: vLLM, llama.cpp `llama-server`, LM Studio, LocalAI, hosted APIs | `response_format: json_schema`; `json_object` where the server refuses it |
 | `OllamaBackend` (`DOCKET_LLM_PROVIDER=ollama`) | Ollama's `/api/chat`, local or `:cloud` | JSON Schema through `format`; `:cloud` models get JSON mode |
 | `OMLXBackend` (`DOCKET_LLM_PROVIDER=omlx`) | [oMLX](https://github.com/jundot/omlx) on Apple Silicon | `response_format: json_schema`, as above |
+| `DeepSeekBackend` (`DOCKET_LLM_PROVIDER=deepseek`) | DeepSeek's own API | JSON mode |
 | your own `LLMBackend` | anything | whatever your runtime has |
 
 Extraction always puts the schema in the prompt and validates the answer, so
@@ -69,6 +70,17 @@ retried on timeouts.
 
 Without a vision model, turn the fallback off with `DOCKET_OCR_FALLBACKS=`
 (empty). Scans are then read by Tesseract alone and never re-read.
+
+## DeepSeek
+
+```bash
+export DOCKET_LLM_PROVIDER=deepseek DEEPSEEK_API_KEY=<key>
+export DOCKET_TEXT_MODEL=deepseek-flash DOCKET_VISION_MODEL=deepseek-flash
+```
+
+`deepseek-flash` is DeepSeek-V4.1-Flash as of January 2027, and reads images.
+`deepseek-v4-pro` does not. Thinking is off unless `DOCKET_ENABLE_THINKING` is set.
+The documents go to DeepSeek.
 
 ## Choosing a model
 

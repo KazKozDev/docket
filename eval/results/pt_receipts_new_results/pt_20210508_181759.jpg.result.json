@@ -1,0 +1,330 @@
+{
+ "source": "eval/pt_receipts_test/pt_20210508_181759.jpg",
+ "document_id": "doc_b72daf07c22e468901ef",
+ "status": "needs_review",
+ "document_type": "receipt",
+ "schema_id": "receipt",
+ "schema_version": "1.3",
+ "classification": {
+  "doc_type": "receipt",
+  "confidence": 0.9,
+  "method": "llm",
+  "scores": {
+   "invoice": 5.0,
+   "credit_note": 0.0,
+   "receipt": 0.0,
+   "contract": 0.0,
+   "purchase_order": 0.0,
+   "bank_statement": 0.0,
+   "waybill": 0.0
+  }
+ },
+ "language": "es",
+ "ocr": {
+  "primary_backend": "tesseract",
+  "fallback_backends": [
+   "vlm"
+  ],
+  "fallbacks_applied": [
+   "vlm"
+  ],
+  "pages": [
+   {
+    "page": 1,
+    "backend": "vlm",
+    "degraded": false,
+    "confidence": null,
+    "attempts": [
+     {
+      "backend": "tesseract",
+      "outcome": "rejected",
+      "confidence": 0.0,
+      "reason": "no text recognized",
+      "seconds": 3.982
+     },
+     {
+      "backend": "vlm",
+      "outcome": "accepted",
+      "confidence": null,
+      "reason": null,
+      "seconds": 3.558
+     }
+    ],
+    "witness": null,
+    "second_reading": false
+   }
+  ]
+ },
+ "layout": {
+  "pages": [
+   {
+    "page_number": 1,
+    "width": 3000.0,
+    "height": 4000.0,
+    "unit": "px",
+    "rotation": 0,
+    "deskew_angle": 0.0,
+    "crop_quad": null,
+    "backend": "vlm",
+    "confidence": null,
+    "words": [],
+    "lines": [],
+    "blocks": [],
+    "columns": [],
+    "tables": [],
+    "text": "GARAGEM AUTO LIS\n\nRecolha Automoveis da Lis, Lda.\n\nRua da Palma, 273 - 1100-391 Lisboa\nTelef: 21 886 1363 Fax: 21 888 1627\nCap.Social 9.975,96 Contr: 501 470 472\n\nDt:22/06/2018 FATURA N9:FO 001/1805081\n\nCliente N9: 2583 Desc.Z:\nContribuinte N9: 510776914\n\nFL[hole]OME\nLISBOA\n\n| Artigo/Quant. | V.Unit. | Iva | Valor |\n| :--- | :--- | :--- | :--- |\n| 93-QE-99 | | | |\n| 0,00 | | | |\n| GASOLEO | | | |\n| 34,04 | 1.194 | 23.0 | 50.0[staple] |\n\n| INCIDENCIA DE IVA | | Desc. | 0.00 |\n| :--- | :--- | :--- | :--- |\n| 23.0 | 40.65 | Liq. | 40.65 |\n| | | IVA | 9.35 |\n| | | TOTAL | 50.00 |\n\n\"Os Produtos/servicos constantes deste\ndoc foram colocados à disposiçâo do\nad[hole]ente na data do mesmo\"\n\n| PRODUTO | XENERGIA | EMISSOES CO2 |\n| :--- | :--- | :--- |\n| | PRIMARIA | |\n| Gasolina | 100% Energia | 2,3 kgCO2e/l |\n| (auto) | Fossil | |\n| Gasoleo | 95% Energia | 2,5 kgCO2e/l |\n| Rodoviario | Fossil e | |\n| | 5% Energia de | |\n| | Origem Renov. | |\n| GPL Butano | 100% Energia | 3,0 kgCO2e/kg |\n| e Propano | Fossil | |\n\ndHKM - Processado por programa certifica\ndo n9 621/AT\nPagamento: NUMERARIO\nHora: 10:30:04\nESTE DOCUMENTO ENCONTRA-SE PAGO"
+   }
+  ]
+ },
+ "extracted": {
+  "merchant_name": "Recolha Automoveis da Lis, Lda.",
+  "merchant_tax_id": "501 470 472",
+  "merchant_address": "Rua da Palma, 273 - 1100-391 Lisboa",
+  "merchant_country": "PT",
+  "transaction_date": "2018-06-22",
+  "currency": "EUR",
+  "receipt_number": "FO 001/1805081",
+  "items": [
+   {
+    "description": "GASOLEO",
+    "price": 50.0,
+    "quantity": 34.04,
+    "unit_price": 1.194
+   }
+  ],
+  "subtotal": 40.65,
+  "tax_amount": 9.35,
+  "tip_amount": 0.0,
+  "discount_amount": 0.0,
+  "total_amount": 50.0,
+  "payment_method": "NUMERARIO",
+  "amount_tendered": null,
+  "change_given": null,
+  "card_last_four": null,
+  "expense_category": "fuel"
+ },
+ "field_sources": {
+  "merchant_name": {
+   "page": 1,
+   "quote": "Recolha Automoveis da Lis, Lda.",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "merchant_tax_id": {
+   "page": 1,
+   "quote": "Contr: 501 470 472",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "merchant_address": {
+   "page": 1,
+   "quote": "Rua da Palma, 273 - 1100-391 Lisboa",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "merchant_country": {
+   "page": 1,
+   "quote": "Rua da Palma, 273 - 1100-391 Lisboa",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "transaction_date": {
+   "page": 1,
+   "quote": "Dt:22/06/2018",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "currency": {
+   "page": 1,
+   "quote": "TOTAL | 50.00",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "receipt_number": {
+   "page": 1,
+   "quote": "FATURA N9:FO 001/1805081",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[0].description": {
+   "page": 1,
+   "quote": "GASOLEO",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[0].quantity": {
+   "page": 1,
+   "quote": "34,04",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[0].unit_price": {
+   "page": 1,
+   "quote": "1.194",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[0].price": {
+   "page": 1,
+   "quote": "50.0[staple]",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "subtotal": {
+   "page": 1,
+   "quote": "Liq. | 40.65",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "tax_amount": {
+   "page": 1,
+   "quote": "IVA | 9.35",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "total_amount": {
+   "page": 1,
+   "quote": "TOTAL | 50.00",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "payment_method": {
+   "page": 1,
+   "quote": "Pagamento: NUMERARIO",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "expense_category": {
+   "page": 1,
+   "quote": "GASOLEO",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  }
+ },
+ "validation_issues": [
+  {
+   "field": "*",
+   "message": "VLM-transcribed values have no confident OCR support — verify key figures against the original page",
+   "severity": "warning"
+  },
+  {
+   "field": "merchant_tax_id",
+   "message": "'501 470 472' fails the PT tax number checksum or format",
+   "severity": "error"
+  },
+  {
+   "field": "items[0].unit_price",
+   "message": "cited line '1.194' states 1194.00, but items[0].unit_price=1.19",
+   "severity": "error"
+  }
+ ],
+ "corroborated": {},
+ "needs_review": true,
+ "review_reasons": [
+  "validation error: merchant_tax_id — '501 470 472' fails the PT tax number checksum or format",
+  "validation error: items[0].unit_price — cited line '1.194' states 1194.00, but items[0].unit_price=1.19"
+ ],
+ "metrics": {
+  "elapsed_seconds": 9.94,
+  "stage_seconds": {
+   "acquire": 7.56,
+   "classify": 0.722,
+   "extract": 1.653,
+   "validate": 0.003
+  },
+  "pages": 1,
+  "llm_calls": 3,
+  "llm_models": [
+   "deepseek-flash"
+  ],
+  "llm_input_tokens": 4090,
+  "llm_output_tokens": 1265,
+  "llm_unreported_calls": 0,
+  "llm_estimated_tokens": 3219,
+  "llm_cost": 0.0013725,
+  "extract_attempts": 1,
+  "escalated_to_vlm": false,
+  "template_id": null
+ },
+ "error": null
+}

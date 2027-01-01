@@ -18,6 +18,8 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 - `DOCKET_LLM_PROVIDER=omlx` and `OMLXBackend`: models served by oMLX on a Mac with
   Apple Silicon. `DOCKET_ENABLE_THINKING` applies to them, and the desktop app offers
   them in its settings.
+- `DOCKET_LLM_PROVIDER=deepseek` and `DeepSeekBackend`: DeepSeek's own API, with the
+  key in `DEEPSEEK_API_KEY`.
 - `DOCKET_LLM_TIMEOUT_S`: how long a local model may take for one text request.
 
 ### Changed

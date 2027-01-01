@@ -299,7 +299,19 @@ checks came from the working set: an invoice number printed beside the number th
 was taken, and a name one letter away from the shop's web address. Each of the two
 fired on one or two receipts, all of them wrong, which is little evidence.
 
-The receipt that still passes in each set has a digit misread in its number.
+**The 17 receipts nobody had read.** The rest of the held-out set was read on
+2027-01-01, after those checks were written, by `deepseek-flash`
+(DeepSeek-V4.1-Flash) over DeepSeek's own API. It took 10 to 30 seconds a receipt and
+$0.04 in all. All 17 totals were right. 8 passed without review, and 2 of those had
+a wrong field: one a misread receipt number, the other the customer's tax number
+given as the shop's, and a misread digit in its number. Of the other 9, 2 had every
+labelled field right. The passed receipts that disagreed with their labels were
+compared with the photos; in 4 of them the result was right and the label held the
+shop sign. The two that agreed, and the 9 in review, were not. 17 receipts are few,
+and now that their errors are known they are no longer independent either. The
+results are in `eval/results/pt_receipts_new_results`.
+
+The receipt that still passes in each of the two earlier sets has a digit misread in its number.
 `DOCKET_OCR_SECOND_READING=paddle` catches both.
 
 Every line item lost, planted in the documents that pass: golden 10 of 10 caught

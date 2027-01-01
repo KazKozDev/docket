@@ -1,0 +1,1874 @@
+{
+ "source": "eval/pt_receipts_test/pt_20210508_153058.jpg",
+ "document_id": "doc_188b5498fd0cca7e28bc",
+ "status": "needs_review",
+ "document_type": "receipt",
+ "schema_id": "receipt",
+ "schema_version": "1.3",
+ "classification": {
+  "doc_type": "receipt",
+  "confidence": 0.85,
+  "method": "llm",
+  "scores": {
+   "invoice": 3.0,
+   "credit_note": 0.0,
+   "receipt": 0.0,
+   "contract": 0.0,
+   "purchase_order": 0.0,
+   "bank_statement": 0.0,
+   "waybill": 0.0
+  }
+ },
+ "language": "es",
+ "ocr": {
+  "primary_backend": "tesseract",
+  "fallback_backends": [
+   "vlm"
+  ],
+  "fallbacks_applied": [
+   "vlm"
+  ],
+  "pages": [
+   {
+    "page": 1,
+    "backend": "vlm",
+    "degraded": false,
+    "confidence": null,
+    "attempts": [
+     {
+      "backend": "tesseract",
+      "outcome": "rejected",
+      "confidence": 0.16521739130434782,
+      "reason": "confidence 0.17 < 0.60",
+      "seconds": 4.718
+     },
+     {
+      "backend": "vlm",
+      "outcome": "accepted",
+      "confidence": null,
+      "reason": null,
+      "seconds": 2.824
+     }
+    ],
+    "witness": {
+     "page_number": 1,
+     "width": 3000.0,
+     "height": 4000.0,
+     "unit": "px",
+     "rotation": 180,
+     "deskew_angle": 0.0,
+     "crop_quad": null,
+     "backend": "tesseract",
+     "confidence": 0.16521739130434782,
+     "words": [
+      {
+       "id": "p1-w0",
+       "text": "*",
+       "confidence": 0.04,
+       "bbox": {
+        "x0": 0.5323333333333333,
+        "y0": 0.0535,
+        "x1": 0.5346666666666666,
+        "y1": 0.05625
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l0"
+      },
+      {
+       "id": "p1-w1",
+       "text": "u",
+       "confidence": 0.62,
+       "bbox": {
+        "x0": 0.7533333333333333,
+        "y0": 0.04925,
+        "x1": 0.7563333333333333,
+        "y1": 0.059
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l0"
+      },
+      {
+       "id": "p1-w2",
+       "text": ">",
+       "confidence": 0.32,
+       "bbox": {
+        "x0": 0.5213333333333333,
+        "y0": 0.05425,
+        "x1": 0.5256666666666666,
+        "y1": 0.06275
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l1"
+      },
+      {
+       "id": "p1-w3",
+       "text": "——",
+       "confidence": 0.24,
+       "bbox": {
+        "x0": 0.527,
+        "y0": 0.06875,
+        "x1": 0.529,
+        "y1": 0.084
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l1"
+      },
+      {
+       "id": "p1-w4",
+       "text": "“ae",
+       "confidence": 0.47,
+       "bbox": {
+        "x0": 0.541,
+        "y0": 0.0505,
+        "x1": 0.5463333333333333,
+        "y1": 0.0615
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l1"
+      },
+      {
+       "id": "p1-w5",
+       "text": "Ne",
+       "confidence": 0.61,
+       "bbox": {
+        "x0": 0.5423333333333333,
+        "y0": 0.0745,
+        "x1": 0.5453333333333333,
+        "y1": 0.0805
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l1"
+      },
+      {
+       "id": "p1-w6",
+       "text": "ah",
+       "confidence": 0.13,
+       "bbox": {
+        "x0": 0.7556666666666667,
+        "y0": 0.0745,
+        "x1": 0.7603333333333333,
+        "y1": 0.086
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l1"
+      },
+      {
+       "id": "p1-w7",
+       "text": "!",
+       "confidence": 0.66,
+       "bbox": {
+        "x0": 0.7616666666666667,
+        "y0": 0.04975,
+        "x1": 0.7623333333333333,
+        "y1": 0.05025
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l1"
+      },
+      {
+       "id": "p1-w8",
+       "text": "ft)",
+       "confidence": 0.74,
+       "bbox": {
+        "x0": 0.7653333333333333,
+        "y0": 0.0485,
+        "x1": 0.7703333333333333,
+        "y1": 0.06
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l1"
+      },
+      {
+       "id": "p1-w9",
+       "text": "ka",
+       "confidence": 0.39,
+       "bbox": {
+        "x0": 0.7653333333333333,
+        "y0": 0.074,
+        "x1": 0.7663333333333333,
+        "y1": 0.0765
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l1"
+      },
+      {
+       "id": "p1-w10",
+       "text": "on",
+       "confidence": 0.27,
+       "bbox": {
+        "x0": 0.7746666666666666,
+        "y0": 0.08,
+        "x1": 0.7786666666666666,
+        "y1": 0.08475
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l1"
+      },
+      {
+       "id": "p1-w11",
+       "text": "q",
+       "confidence": 0.56,
+       "bbox": {
+        "x0": 0.778,
+        "y0": 0.05025,
+        "x1": 0.7806666666666666,
+        "y1": 0.0525
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l1"
+      },
+      {
+       "id": "p1-w12",
+       "text": "pren",
+       "confidence": 0.3,
+       "bbox": {
+        "x0": 0.768,
+        "y0": 0.049,
+        "x1": 0.779,
+        "y1": 0.0585
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l2"
+      },
+      {
+       "id": "p1-w13",
+       "text": ":",
+       "confidence": 0.75,
+       "bbox": {
+        "x0": 0.772,
+        "y0": 0.08125,
+        "x1": 0.774,
+        "y1": 0.082
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l2"
+      },
+      {
+       "id": "p1-w14",
+       "text": "u",
+       "confidence": 0.37,
+       "bbox": {
+        "x0": 0.5683333333333334,
+        "y0": 0.12325,
+        "x1": 0.57,
+        "y1": 0.1325
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l3"
+      },
+      {
+       "id": "p1-w15",
+       "text": "~",
+       "confidence": 0.71,
+       "bbox": {
+        "x0": 0.5686666666666667,
+        "y0": 0.05825,
+        "x1": 0.571,
+        "y1": 0.062
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l3"
+      },
+      {
+       "id": "p1-w16",
+       "text": ">",
+       "confidence": 0.34,
+       "bbox": {
+        "x0": 0.5696666666666667,
+        "y0": 0.0735,
+        "x1": 0.5743333333333334,
+        "y1": 0.08325
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l3"
+      },
+      {
+       "id": "p1-w17",
+       "text": "o",
+       "confidence": 0.68,
+       "bbox": {
+        "x0": 0.5786666666666667,
+        "y0": 0.07475,
+        "x1": 0.581,
+        "y1": 0.07875
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l3"
+      },
+      {
+       "id": "p1-w18",
+       "text": "a",
+       "confidence": 0.16,
+       "bbox": {
+        "x0": 0.6793333333333333,
+        "y0": 0.04925,
+        "x1": 0.6826666666666666,
+        "y1": 0.05675
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l3"
+      },
+      {
+       "id": "p1-w19",
+       "text": "—",
+       "confidence": 0.68,
+       "bbox": {
+        "x0": 0.6813333333333333,
+        "y0": 0.072,
+        "x1": 0.684,
+        "y1": 0.08275
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l3"
+      },
+      {
+       "id": "p1-w20",
+       "text": "mt",
+       "confidence": 0.41,
+       "bbox": {
+        "x0": 0.6823333333333333,
+        "y0": 0.11725,
+        "x1": 0.6846666666666666,
+        "y1": 0.12925
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l3"
+      },
+      {
+       "id": "p1-w21",
+       "text": "kin.",
+       "confidence": 0.56,
+       "bbox": {
+        "x0": 0.7236666666666667,
+        "y0": 0.12075,
+        "x1": 0.7256666666666667,
+        "y1": 0.13375
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l3"
+      },
+      {
+       "id": "p1-w22",
+       "text": "z",
+       "confidence": 0.23,
+       "bbox": {
+        "x0": 0.7243333333333334,
+        "y0": 0.0785,
+        "x1": 0.7263333333333334,
+        "y1": 0.08025
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l3"
+      },
+      {
+       "id": "p1-w23",
+       "text": "e,",
+       "confidence": 0.23,
+       "bbox": {
+        "x0": 0.7273333333333334,
+        "y0": 0.054,
+        "x1": 0.73,
+        "y1": 0.06325
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l3"
+      },
+      {
+       "id": "p1-w24",
+       "text": "er",
+       "confidence": 0.41,
+       "bbox": {
+        "x0": 0.7273333333333334,
+        "y0": 0.052,
+        "x1": 0.7396666666666667,
+        "y1": 0.056
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l4"
+      },
+      {
+       "id": "p1-w25",
+       "text": "hes",
+       "confidence": 0.4,
+       "bbox": {
+        "x0": 0.73,
+        "y0": 0.1205,
+        "x1": 0.7363333333333333,
+        "y1": 0.1295
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l4"
+      },
+      {
+       "id": "p1-w26",
+       "text": "rn",
+       "confidence": 0.38,
+       "bbox": {
+        "x0": 0.7313333333333333,
+        "y0": 0.073,
+        "x1": 0.7356666666666667,
+        "y1": 0.08625
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l4"
+      },
+      {
+       "id": "p1-w27",
+       "text": ":",
+       "confidence": 0.24,
+       "bbox": {
+        "x0": 0.7866666666666666,
+        "y0": 0.0795,
+        "x1": 0.7893333333333333,
+        "y1": 0.0815
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l4"
+      },
+      {
+       "id": "p1-w28",
+       "text": "~",
+       "confidence": 0.91,
+       "bbox": {
+        "x0": 0.6503333333333333,
+        "y0": 0.04975,
+        "x1": 0.6526666666666666,
+        "y1": 0.05475
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l5"
+      },
+      {
+       "id": "p1-w29",
+       "text": "a",
+       "confidence": 0.53,
+       "bbox": {
+        "x0": 0.6503333333333333,
+        "y0": 0.124,
+        "x1": 0.652,
+        "y1": 0.133
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l5"
+      },
+      {
+       "id": "p1-w30",
+       "text": "Là",
+       "confidence": 0.76,
+       "bbox": {
+        "x0": 0.6663333333333333,
+        "y0": 0.12125,
+        "x1": 0.669,
+        "y1": 0.127
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l5"
+      },
+      {
+       "id": "p1-w31",
+       "text": "a",
+       "confidence": 0.22,
+       "bbox": {
+        "x0": 0.6683333333333333,
+        "y0": 0.048,
+        "x1": 0.6713333333333333,
+        "y1": 0.054
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l5"
+      },
+      {
+       "id": "p1-w32",
+       "text": "hi",
+       "confidence": 0.24,
+       "bbox": {
+        "x0": 0.6583333333333333,
+        "y0": 0.072,
+        "x1": 0.6693333333333333,
+        "y1": 0.078
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l6"
+      },
+      {
+       "id": "p1-w33",
+       "text": "-",
+       "confidence": 0.46,
+       "bbox": {
+        "x0": 0.661,
+        "y0": 0.1275,
+        "x1": 0.6616666666666666,
+        "y1": 0.128
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l6"
+      },
+      {
+       "id": "p1-w34",
+       "text": "u",
+       "confidence": 0.4,
+       "bbox": {
+        "x0": 0.6613333333333333,
+        "y0": 0.195,
+        "x1": 0.6633333333333333,
+        "y1": 0.19925
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l6"
+      },
+      {
+       "id": "p1-w35",
+       "text": "pe",
+       "confidence": 0.41,
+       "bbox": {
+        "x0": 0.6616666666666666,
+        "y0": 0.05025,
+        "x1": 0.664,
+        "y1": 0.0575
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l6"
+      },
+      {
+       "id": "p1-w36",
+       "text": "on",
+       "confidence": 0.41,
+       "bbox": {
+        "x0": 0.6693333333333333,
+        "y0": 0.07325,
+        "x1": 0.6803333333333333,
+        "y1": 0.08125
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l6"
+      },
+      {
+       "id": "p1-w37",
+       "text": "ee\"",
+       "confidence": 0.38,
+       "bbox": {
+        "x0": 0.6716666666666666,
+        "y0": 0.2585,
+        "x1": 0.677,
+        "y1": 0.2725
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l6"
+      },
+      {
+       "id": "p1-w38",
+       "text": ":",
+       "confidence": 0.4,
+       "bbox": {
+        "x0": 0.6746666666666666,
+        "y0": 0.04825,
+        "x1": 0.6766666666666666,
+        "y1": 0.049
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l6"
+      },
+      {
+       "id": "p1-w39",
+       "text": "»",
+       "confidence": 0.73,
+       "bbox": {
+        "x0": 0.6763333333333333,
+        "y0": 0.1235,
+        "x1": 0.6773333333333333,
+        "y1": 0.12475
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l6"
+      },
+      {
+       "id": "p1-w40",
+       "text": "4",
+       "confidence": 0.94,
+       "bbox": {
+        "x0": 0.7383333333333333,
+        "y0": 0.15025,
+        "x1": 0.7486666666666667,
+        "y1": 0.15575
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l6"
+      },
+      {
+       "id": "p1-w41",
+       "text": "pe",
+       "confidence": 0.25,
+       "bbox": {
+        "x0": 0.7433333333333333,
+        "y0": 0.04825,
+        "x1": 0.7456666666666667,
+        "y1": 0.0535
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l6"
+      },
+      {
+       "id": "p1-w42",
+       "text": "]",
+       "confidence": 0.76,
+       "bbox": {
+        "x0": 0.7173333333333334,
+        "y0": 0.1205,
+        "x1": 0.718,
+        "y1": 0.12125
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l7"
+      },
+      {
+       "id": "p1-w43",
+       "text": "”",
+       "confidence": 0.58,
+       "bbox": {
+        "x0": 0.7173333333333334,
+        "y0": 0.29325,
+        "x1": 0.7196666666666667,
+        "y1": 0.296
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l7"
+      },
+      {
+       "id": "p1-w44",
+       "text": "~",
+       "confidence": 0.71,
+       "bbox": {
+        "x0": 0.7183333333333334,
+        "y0": 0.19525,
+        "x1": 0.7196666666666667,
+        "y1": 0.198
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l7"
+      },
+      {
+       "id": "p1-w45",
+       "text": "u",
+       "confidence": 0.32,
+       "bbox": {
+        "x0": 0.7196666666666667,
+        "y0": 0.05025,
+        "x1": 0.7216666666666667,
+        "y1": 0.05775
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l7"
+      },
+      {
+       "id": "p1-w46",
+       "text": "~",
+       "confidence": 0.91,
+       "bbox": {
+        "x0": 0.7213333333333334,
+        "y0": 0.07375,
+        "x1": 0.7226666666666667,
+        "y1": 0.076
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l7"
+      },
+      {
+       "id": "p1-w47",
+       "text": "=",
+       "confidence": 0.72,
+       "bbox": {
+        "x0": 0.451,
+        "y0": 0.07525,
+        "x1": 0.45266666666666666,
+        "y1": 0.081
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l8"
+      },
+      {
+       "id": "p1-w48",
+       "text": "=",
+       "confidence": 0.47,
+       "bbox": {
+        "x0": 0.4513333333333333,
+        "y0": 0.12575,
+        "x1": 0.45366666666666666,
+        "y1": 0.13025
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l8"
+      },
+      {
+       "id": "p1-w49",
+       "text": "ue",
+       "confidence": 0.32,
+       "bbox": {
+        "x0": 0.453,
+        "y0": 0.289,
+        "x1": 0.456,
+        "y1": 0.299
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l8"
+      },
+      {
+       "id": "p1-w50",
+       "text": "à",
+       "confidence": 0.73,
+       "bbox": {
+        "x0": 0.5596666666666666,
+        "y0": 0.296,
+        "x1": 0.5636666666666666,
+        "y1": 0.30225
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l8"
+      },
+      {
+       "id": "p1-w51",
+       "text": "—",
+       "confidence": 0.65,
+       "bbox": {
+        "x0": 0.5603333333333333,
+        "y0": 0.0735,
+        "x1": 0.5626666666666666,
+        "y1": 0.0855
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l8"
+      },
+      {
+       "id": "p1-w52",
+       "text": "_",
+       "confidence": 0.71,
+       "bbox": {
+        "x0": 0.5613333333333334,
+        "y0": 0.12475,
+        "x1": 0.5633333333333334,
+        "y1": 0.12975
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l8"
+      },
+      {
+       "id": "p1-w53",
+       "text": "u“",
+       "confidence": 0.26,
+       "bbox": {
+        "x0": 0.599,
+        "y0": 0.122,
+        "x1": 0.604,
+        "y1": 0.1315
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l8"
+      },
+      {
+       "id": "p1-w54",
+       "text": "=",
+       "confidence": 0.5,
+       "bbox": {
+        "x0": 0.6423333333333333,
+        "y0": 0.1265,
+        "x1": 0.6456666666666667,
+        "y1": 0.13
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l8"
+      },
+      {
+       "id": "p1-w55",
+       "text": "”",
+       "confidence": 0.23,
+       "bbox": {
+        "x0": 0.6436666666666667,
+        "y0": 0.25925,
+        "x1": 0.6446666666666667,
+        "y1": 0.25975
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l8"
+      },
+      {
+       "id": "p1-w56",
+       "text": "\\",
+       "confidence": 0.87,
+       "bbox": {
+        "x0": 0.6453333333333333,
+        "y0": 0.0725,
+        "x1": 0.6473333333333333,
+        "y1": 0.075
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l8"
+      },
+      {
+       "id": "p1-w57",
+       "text": "ess",
+       "confidence": 0.42,
+       "bbox": {
+        "x0": 0.704,
+        "y0": 0.1205,
+        "x1": 0.717,
+        "y1": 0.12925
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l8"
+      },
+      {
+       "id": "p1-w58",
+       "text": "u",
+       "confidence": 0.67,
+       "bbox": {
+        "x0": 0.7066666666666667,
+        "y0": 0.2565,
+        "x1": 0.7186666666666667,
+        "y1": 0.276
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l8"
+      },
+      {
+       "id": "p1-w59",
+       "text": "cm",
+       "confidence": 0.55,
+       "bbox": {
+        "x0": 0.7143333333333334,
+        "y0": 0.052,
+        "x1": 0.7156666666666667,
+        "y1": 0.057
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l8"
+      },
+      {
+       "id": "p1-w60",
+       "text": "4",
+       "confidence": 0.45,
+       "bbox": {
+        "x0": 0.7433333333333333,
+        "y0": 0.0555,
+        "x1": 0.7483333333333333,
+        "y1": 0.06275
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l9"
+      },
+      {
+       "id": "p1-w61",
+       "text": "2",
+       "confidence": 0.6,
+       "bbox": {
+        "x0": 0.7466666666666667,
+        "y0": 0.2255,
+        "x1": 0.7473333333333333,
+        "y1": 0.22725
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l9"
+      },
+      {
+       "id": "p1-w62",
+       "text": "Fi",
+       "confidence": 0.34,
+       "bbox": {
+        "x0": 0.791,
+        "y0": 0.04975,
+        "x1": 0.7966666666666666,
+        "y1": 0.06325
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l9"
+      },
+      {
+       "id": "p1-w63",
+       "text": "+",
+       "confidence": 0.69,
+       "bbox": {
+        "x0": 0.7953333333333333,
+        "y0": 0.22675,
+        "x1": 0.7973333333333333,
+        "y1": 0.229
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l9"
+      },
+      {
+       "id": "p1-w64",
+       "text": "=",
+       "confidence": 0.49,
+       "bbox": {
+        "x0": 0.535,
+        "y0": 0.051,
+        "x1": 0.5356666666666666,
+        "y1": 0.05175
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l10"
+      },
+      {
+       "id": "p1-w65",
+       "text": "~",
+       "confidence": 0.82,
+       "bbox": {
+        "x0": 0.5366666666666666,
+        "y0": 0.29475,
+        "x1": 0.54,
+        "y1": 0.2995
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l10"
+      },
+      {
+       "id": "p1-w66",
+       "text": "We",
+       "confidence": 0.42,
+       "bbox": {
+        "x0": 0.6363333333333333,
+        "y0": 0.26075,
+        "x1": 0.644,
+        "y1": 0.2755
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l10"
+      },
+      {
+       "id": "p1-w67",
+       "text": "-",
+       "confidence": 0.88,
+       "bbox": {
+        "x0": 0.639,
+        "y0": 0.07375,
+        "x1": 0.641,
+        "y1": 0.07775
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l10"
+      },
+      {
+       "id": "p1-w68",
+       "text": "+",
+       "confidence": 0.79,
+       "bbox": {
+        "x0": 0.5813333333333334,
+        "y0": 0.12325,
+        "x1": 0.5833333333333334,
+        "y1": 0.128
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l11"
+      },
+      {
+       "id": "p1-w69",
+       "text": ">",
+       "confidence": 0.46,
+       "bbox": {
+        "x0": 0.583,
+        "y0": 0.2865,
+        "x1": 0.5856666666666667,
+        "y1": 0.30125
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l11"
+      },
+      {
+       "id": "p1-w70",
+       "text": "J",
+       "confidence": 0.82,
+       "bbox": {
+        "x0": 0.612,
+        "y0": 0.07475,
+        "x1": 0.6126666666666667,
+        "y1": 0.0765
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l12"
+      },
+      {
+       "id": "p1-w71",
+       "text": "paa",
+       "confidence": 0.35,
+       "bbox": {
+        "x0": 0.6133333333333333,
+        "y0": 0.25775,
+        "x1": 0.618,
+        "y1": 0.27525
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l12"
+      },
+      {
+       "id": "p1-w72",
+       "text": "0",
+       "confidence": 0.5,
+       "bbox": {
+        "x0": 0.6136666666666667,
+        "y0": 0.22,
+        "x1": 0.615,
+        "y1": 0.222
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l12"
+      },
+      {
+       "id": "p1-w73",
+       "text": "«",
+       "confidence": 0.71,
+       "bbox": {
+        "x0": 0.6533333333333333,
+        "y0": 0.1995,
+        "x1": 0.6553333333333333,
+        "y1": 0.20175
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l13"
+      },
+      {
+       "id": "p1-w74",
+       "text": "Do",
+       "confidence": 0.28,
+       "bbox": {
+        "x0": 0.655,
+        "y0": 0.26,
+        "x1": 0.6593333333333333,
+        "y1": 0.268
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l13"
+      },
+      {
+       "id": "p1-w75",
+       "text": "=",
+       "confidence": 0.46,
+       "bbox": {
+        "x0": 0.655,
+        "y0": 0.26825,
+        "x1": 0.6586666666666666,
+        "y1": 0.274
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l13"
+      },
+      {
+       "id": "p1-w76",
+       "text": "~",
+       "confidence": 0.81,
+       "bbox": {
+        "x0": 0.6556666666666666,
+        "y0": 0.0745,
+        "x1": 0.6573333333333333,
+        "y1": 0.0795
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l13"
+      }
+     ],
+     "lines": [
+      {
+       "id": "p1-l0",
+       "text": "* | u",
+       "bbox": {
+        "x0": 0.5323333333333333,
+        "y0": 0.04925,
+        "x1": 0.7563333333333333,
+        "y1": 0.059
+       },
+       "word_ids": [
+        "p1-w0",
+        "p1-w1"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l1",
+       "text": "> —— | “ae Ne | ah ! ft) ka on q",
+       "bbox": {
+        "x0": 0.5213333333333333,
+        "y0": 0.0485,
+        "x1": 0.7806666666666666,
+        "y1": 0.086
+       },
+       "word_ids": [
+        "p1-w2",
+        "p1-w3",
+        "p1-w4",
+        "p1-w5",
+        "p1-w6",
+        "p1-w7",
+        "p1-w8",
+        "p1-w9",
+        "p1-w10",
+        "p1-w11"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l2",
+       "text": "pren :",
+       "bbox": {
+        "x0": 0.768,
+        "y0": 0.049,
+        "x1": 0.779,
+        "y1": 0.082
+       },
+       "word_ids": [
+        "p1-w12",
+        "p1-w13"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l3",
+       "text": "u ~ > o | a — mt | kin. z e,",
+       "bbox": {
+        "x0": 0.5683333333333334,
+        "y0": 0.04925,
+        "x1": 0.73,
+        "y1": 0.13375
+       },
+       "word_ids": [
+        "p1-w14",
+        "p1-w15",
+        "p1-w16",
+        "p1-w17",
+        "p1-w18",
+        "p1-w19",
+        "p1-w20",
+        "p1-w21",
+        "p1-w22",
+        "p1-w23"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l4",
+       "text": "er hes rn | :",
+       "bbox": {
+        "x0": 0.7273333333333334,
+        "y0": 0.052,
+        "x1": 0.7893333333333333,
+        "y1": 0.1295
+       },
+       "word_ids": [
+        "p1-w24",
+        "p1-w25",
+        "p1-w26",
+        "p1-w27"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l5",
+       "text": "~ a | Là a",
+       "bbox": {
+        "x0": 0.6503333333333333,
+        "y0": 0.048,
+        "x1": 0.6713333333333333,
+        "y1": 0.133
+       },
+       "word_ids": [
+        "p1-w28",
+        "p1-w29",
+        "p1-w30",
+        "p1-w31"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l6",
+       "text": "hi - u pe on ee\" : » | 4 pe",
+       "bbox": {
+        "x0": 0.6583333333333333,
+        "y0": 0.04825,
+        "x1": 0.7486666666666667,
+        "y1": 0.2725
+       },
+       "word_ids": [
+        "p1-w32",
+        "p1-w33",
+        "p1-w34",
+        "p1-w35",
+        "p1-w36",
+        "p1-w37",
+        "p1-w38",
+        "p1-w39",
+        "p1-w40",
+        "p1-w41"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l7",
+       "text": "] ” ~ u ~",
+       "bbox": {
+        "x0": 0.7173333333333334,
+        "y0": 0.05025,
+        "x1": 0.7226666666666667,
+        "y1": 0.296
+       },
+       "word_ids": [
+        "p1-w42",
+        "p1-w43",
+        "p1-w44",
+        "p1-w45",
+        "p1-w46"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l8",
+       "text": "= = ue | à — _ | u“ | = ” \\ | ess u cm",
+       "bbox": {
+        "x0": 0.451,
+        "y0": 0.052,
+        "x1": 0.7186666666666667,
+        "y1": 0.30225
+       },
+       "word_ids": [
+        "p1-w47",
+        "p1-w48",
+        "p1-w49",
+        "p1-w50",
+        "p1-w51",
+        "p1-w52",
+        "p1-w53",
+        "p1-w54",
+        "p1-w55",
+        "p1-w56",
+        "p1-w57",
+        "p1-w58",
+        "p1-w59"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l9",
+       "text": "4 2 | Fi +",
+       "bbox": {
+        "x0": 0.7433333333333333,
+        "y0": 0.04975,
+        "x1": 0.7973333333333333,
+        "y1": 0.229
+       },
+       "word_ids": [
+        "p1-w60",
+        "p1-w61",
+        "p1-w62",
+        "p1-w63"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l10",
+       "text": "= ~ | We -",
+       "bbox": {
+        "x0": 0.535,
+        "y0": 0.051,
+        "x1": 0.644,
+        "y1": 0.2995
+       },
+       "word_ids": [
+        "p1-w64",
+        "p1-w65",
+        "p1-w66",
+        "p1-w67"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l11",
+       "text": "+ >",
+       "bbox": {
+        "x0": 0.5813333333333334,
+        "y0": 0.12325,
+        "x1": 0.5856666666666667,
+        "y1": 0.30125
+       },
+       "word_ids": [
+        "p1-w68",
+        "p1-w69"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l12",
+       "text": "J paa 0",
+       "bbox": {
+        "x0": 0.612,
+        "y0": 0.07475,
+        "x1": 0.618,
+        "y1": 0.27525
+       },
+       "word_ids": [
+        "p1-w70",
+        "p1-w71",
+        "p1-w72"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l13",
+       "text": "« Do = ~",
+       "bbox": {
+        "x0": 0.6533333333333333,
+        "y0": 0.0745,
+        "x1": 0.6593333333333333,
+        "y1": 0.274
+       },
+       "word_ids": [
+        "p1-w73",
+        "p1-w74",
+        "p1-w75",
+        "p1-w76"
+       ],
+       "column": null,
+       "table_id": null
+      }
+     ],
+     "blocks": [
+      {
+       "id": "p1-b0",
+       "bbox": {
+        "x0": 0.451,
+        "y0": 0.048,
+        "x1": 0.7973333333333333,
+        "y1": 0.30225
+       },
+       "line_ids": [
+        "p1-l0",
+        "p1-l1",
+        "p1-l2",
+        "p1-l3",
+        "p1-l4",
+        "p1-l5",
+        "p1-l6",
+        "p1-l7",
+        "p1-l8",
+        "p1-l9",
+        "p1-l10",
+        "p1-l11",
+        "p1-l12",
+        "p1-l13"
+       ],
+       "column": null
+      }
+     ],
+     "columns": [],
+     "tables": [],
+     "text": "* | u\n> —— | “ae Ne | ah ! ft) ka on q\npren :\nu ~ > o | a — mt | kin. z e,\ner hes rn | :\n~ a | Là a\nhi - u pe on ee\" : » | 4 pe\n] ” ~ u ~\n= = ue | à — _ | u“ | = ” \\ | ess u cm\n4 2 | Fi +\n= ~ | We -\n+ >\nJ paa 0\n« Do = ~"
+    },
+    "second_reading": false
+   }
+  ]
+ },
+ "layout": {
+  "pages": [
+   {
+    "page_number": 1,
+    "width": 3000.0,
+    "height": 4000.0,
+    "unit": "px",
+    "rotation": 0,
+    "deskew_angle": 0.0,
+    "crop_quad": null,
+    "backend": "vlm",
+    "confidence": null,
+    "words": [],
+    "lines": [],
+    "blocks": [],
+    "columns": [],
+    "tables": [],
+    "text": "GLÓRIA NUNES PEREIRA, LDA.\n\nUrbanização da Camacha, Lt 5\n2655-302 ERICEIRA\nContribuinte Número 504239120\nMat.Cons.Reg.Com Mafra Nº 02093\n\nFATURA SIMPLIFICADA\nN. 004/0004506    2018/07/30 15h04m34s\nFEELSLIKEHOME LDA\nRUA DO CARMO Nº51,3 DTº\nLISBOA\n13500302 LISBOA\nContribuinte N : 510776914\n\n| Quant | P.U. | Desc | IVA | Parc |\n| --- | --- | --- | --- | --- |\n| ESPELHO D.H.BRANCO | | | | |\n| 1.00 | 1.090 | | 23% | .82 |\n| TECLA SIMPLES BRANCA | | | | |\n| 2.00 | .500 | | 23% | .75 |\n| BOTAO BASCULANTE | | | | |\n| 2.00 | 1.700 | | 23% | 2.55 |\n| | | Sub-total | | 4.12 |\n| | | Total de Descontos | | 1.37 |\n\n% TAXA 23 %    4.12    0.95\nTOTAL    5.0\n\nModo de Pagamento:\nCompensação de saldos em Conta corren\n\nObrigado! Volte Sempre!\n\n35O8-Processado por Programa\nCertificado n. 723/AT\n\nOperador: LUCAS"
+   }
+  ]
+ },
+ "extracted": {
+  "merchant_name": "GLÓRIA NUNES PEREIRA, LDA.",
+  "merchant_tax_id": "504239120",
+  "merchant_address": "Urbanização da Camacha, Lt 5\n2655-302 ERICEIRA",
+  "merchant_country": "PT",
+  "transaction_date": "2018-07-30",
+  "currency": "EUR",
+  "receipt_number": "004/0004506",
+  "items": [
+   {
+    "description": "ESPELHO D.H.BRANCO",
+    "price": 0.82,
+    "quantity": 1.0,
+    "unit_price": 1.09
+   },
+   {
+    "description": "TECLA SIMPLES BRANCA",
+    "price": 0.75,
+    "quantity": 2.0,
+    "unit_price": 0.5
+   },
+   {
+    "description": "BOTAO BASCULANTE",
+    "price": 2.55,
+    "quantity": 2.0,
+    "unit_price": 1.7
+   }
+  ],
+  "subtotal": 4.12,
+  "tax_amount": 0.95,
+  "tip_amount": 0.0,
+  "discount_amount": 1.37,
+  "total_amount": 5.0,
+  "payment_method": "Compensação de saldos em Conta corren",
+  "amount_tendered": null,
+  "change_given": null,
+  "card_last_four": null,
+  "expense_category": "other"
+ },
+ "field_sources": {
+  "merchant_name": {
+   "page": 1,
+   "quote": "GLÓRIA NUNES PEREIRA, LDA.",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "merchant_tax_id": {
+   "page": 1,
+   "quote": "Contribuinte Número 504239120",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "merchant_address": {
+   "page": 1,
+   "quote": "Urbanização da Camacha, Lt 5\n2655-302 ERICEIRA",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "merchant_country": {
+   "page": 1,
+   "quote": "2655-302 ERICEIRA",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "transaction_date": {
+   "page": 1,
+   "quote": "N. 004/0004506    2018/07/30 15h04m34s",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "currency": {
+   "page": 1,
+   "quote": "TOTAL    5.0",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "receipt_number": {
+   "page": 1,
+   "quote": "N. 004/0004506    2018/07/30 15h04m34s",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[0].description": {
+   "page": 1,
+   "quote": "ESPELHO D.H.BRANCO",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[0].quantity": {
+   "page": 1,
+   "quote": "1.00 | 1.090 | | 23% | .82",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[0].unit_price": {
+   "page": 1,
+   "quote": "1.00 | 1.090 | | 23% | .82",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[0].price": {
+   "page": 1,
+   "quote": "1.00 | 1.090 | | 23% | .82",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[1].description": {
+   "page": 1,
+   "quote": "TECLA SIMPLES BRANCA",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[1].quantity": {
+   "page": 1,
+   "quote": "2.00 | .500 | | 23% | .75",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[1].unit_price": {
+   "page": 1,
+   "quote": "2.00 | .500 | | 23% | .75",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[1].price": {
+   "page": 1,
+   "quote": "2.00 | .500 | | 23% | .75",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[2].description": {
+   "page": 1,
+   "quote": "BOTAO BASCULANTE",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[2].quantity": {
+   "page": 1,
+   "quote": "2.00 | 1.700 | | 23% | 2.55",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[2].unit_price": {
+   "page": 1,
+   "quote": "2.00 | 1.700 | | 23% | 2.55",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[2].price": {
+   "page": 1,
+   "quote": "2.00 | 1.700 | | 23% | 2.55",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "subtotal": {
+   "page": 1,
+   "quote": "| | | Sub-total | | 4.12",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "tax_amount": {
+   "page": 1,
+   "quote": "% TAXA 23 %    4.12    0.95",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "discount_amount": {
+   "page": 1,
+   "quote": "| | | Total de Descontos | | 1.37",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "total_amount": {
+   "page": 1,
+   "quote": "TOTAL    5.0",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "payment_method": {
+   "page": 1,
+   "quote": "Compensação de saldos em Conta corren",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "expense_category": {
+   "page": 1,
+   "quote": "FATURA SIMPLIFICADA",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  }
+ },
+ "validation_issues": [
+  {
+   "field": "items[0]",
+   "message": "quantity (1.0) * unit_price (1.09) = 1.09, does not match line price 0.82",
+   "severity": "error"
+  },
+  {
+   "field": "items[1]",
+   "message": "quantity (2.0) * unit_price (0.50) = 1.00, does not match line price 0.75",
+   "severity": "error"
+  },
+  {
+   "field": "items[2]",
+   "message": "quantity (2.0) * unit_price (1.70) = 3.40, does not match line price 2.55",
+   "severity": "error"
+  },
+  {
+   "field": "total_amount",
+   "message": "subtotal + tax + tip - discount = 3.70 (or, with the discount already in the subtotal, 5.07), total_amount says 5.00",
+   "severity": "error"
+  },
+  {
+   "field": "items[0].unit_price",
+   "message": "cited line '1.00 | 1.090 | | 23% | .82' states 1.00, 1090.00, but items[0].unit_price=1.09",
+   "severity": "error"
+  },
+  {
+   "field": "items[0].price",
+   "message": "cited line '1.00 | 1.090 | | 23% | .82' states 1.00, 1090.00, but items[0].price=0.82",
+   "severity": "error"
+  },
+  {
+   "field": "items[1].unit_price",
+   "message": "cited line '2.00 | .500 | | 23% | .75' states 2.00, but items[1].unit_price=0.50",
+   "severity": "error"
+  },
+  {
+   "field": "items[1].price",
+   "message": "cited line '2.00 | .500 | | 23% | .75' states 2.00, but items[1].price=0.75",
+   "severity": "error"
+  },
+  {
+   "field": "items[2].unit_price",
+   "message": "cited line '2.00 | 1.700 | | 23% | 2.55' states 2.00, 1700.00, 2.55, but items[2].unit_price=1.70",
+   "severity": "error"
+  }
+ ],
+ "corroborated": {},
+ "needs_review": true,
+ "review_reasons": [
+  "validation error: items[0] — quantity (1.0) * unit_price (1.09) = 1.09, does not match line price 0.82",
+  "validation error: items[1] — quantity (2.0) * unit_price (0.50) = 1.00, does not match line price 0.75",
+  "validation error: items[2] — quantity (2.0) * unit_price (1.70) = 3.40, does not match line price 2.55",
+  "validation error: total_amount — subtotal + tax + tip - discount = 3.70 (or, with the discount already in the subtotal, 5.07), total_amount says 5.00",
+  "validation error: items[0].unit_price — cited line '1.00 | 1.090 | | 23% | .82' states 1.00, 1090.00, but items[0].unit_price=1.09",
+  "validation error: items[0].price — cited line '1.00 | 1.090 | | 23% | .82' states 1.00, 1090.00, but items[0].price=0.82",
+  "validation error: items[1].unit_price — cited line '2.00 | .500 | | 23% | .75' states 2.00, but items[1].unit_price=0.50",
+  "validation error: items[1].price — cited line '2.00 | .500 | | 23% | .75' states 2.00, but items[1].price=0.75",
+  "validation error: items[2].unit_price — cited line '2.00 | 1.700 | | 23% | 2.55' states 2.00, 1700.00, 2.55, but items[2].unit_price=1.70"
+ ],
+ "metrics": {
+  "elapsed_seconds": 10.736,
+  "stage_seconds": {
+   "acquire": 7.561,
+   "classify": 0.52,
+   "extract": 2.648,
+   "validate": 0.004
+  },
+  "pages": 1,
+  "llm_calls": 3,
+  "llm_models": [
+   "deepseek-flash"
+  ],
+  "llm_input_tokens": 3747,
+  "llm_output_tokens": 1639,
+  "llm_unreported_calls": 0,
+  "llm_estimated_tokens": 3264,
+  "llm_cost": 0.0015454499999999999,
+  "extract_attempts": 1,
+  "escalated_to_vlm": false,
+  "template_id": null
+ },
+ "error": null
+}

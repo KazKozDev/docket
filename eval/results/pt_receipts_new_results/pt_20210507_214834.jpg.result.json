@@ -1,0 +1,1929 @@
+{
+ "source": "eval/pt_receipts_test/pt_20210507_214834.jpg",
+ "document_id": "doc_68c48e2f8a33438766c9",
+ "status": "succeeded",
+ "document_type": "receipt",
+ "schema_id": "receipt",
+ "schema_version": "1.3",
+ "classification": {
+  "doc_type": "receipt",
+  "confidence": 0.95,
+  "method": "llm",
+  "scores": {
+   "invoice": 3.0,
+   "credit_note": 0.0,
+   "receipt": 3.0,
+   "contract": 0.0,
+   "purchase_order": 0.0,
+   "bank_statement": 0.0,
+   "waybill": 0.0
+  }
+ },
+ "language": "es",
+ "ocr": {
+  "primary_backend": "tesseract",
+  "fallback_backends": [
+   "vlm"
+  ],
+  "fallbacks_applied": [
+   "vlm"
+  ],
+  "pages": [
+   {
+    "page": 1,
+    "backend": "vlm",
+    "degraded": false,
+    "confidence": null,
+    "attempts": [
+     {
+      "backend": "tesseract",
+      "outcome": "rejected",
+      "confidence": 0.12727272727272726,
+      "reason": "confidence 0.13 < 0.60",
+      "seconds": 4.814
+     },
+     {
+      "backend": "vlm",
+      "outcome": "accepted",
+      "confidence": null,
+      "reason": null,
+      "seconds": 2.616
+     }
+    ],
+    "witness": {
+     "page_number": 1,
+     "width": 3000.0,
+     "height": 4000.0,
+     "unit": "px",
+     "rotation": 180,
+     "deskew_angle": 0.0,
+     "crop_quad": null,
+     "backend": "tesseract",
+     "confidence": 0.12727272727272726,
+     "words": [
+      {
+       "id": "p1-w0",
+       "text": "77",
+       "confidence": 0.37,
+       "bbox": {
+        "x0": 0.8626666666666667,
+        "y0": 0.04,
+        "x1": 0.8666666666666667,
+        "y1": 0.04475
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l0"
+      },
+      {
+       "id": "p1-w1",
+       "text": "=:",
+       "confidence": 0.19,
+       "bbox": {
+        "x0": 0.7303333333333333,
+        "y0": 0.04875,
+        "x1": 0.7403333333333333,
+        "y1": 0.0585
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l1"
+      },
+      {
+       "id": "p1-w2",
+       "text": "ry",
+       "confidence": 0.83,
+       "bbox": {
+        "x0": 0.761,
+        "y0": 0.04925,
+        "x1": 0.7726666666666666,
+        "y1": 0.05775
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l1"
+      },
+      {
+       "id": "p1-w3",
+       "text": "ph",
+       "confidence": 0.81,
+       "bbox": {
+        "x0": 0.7916666666666666,
+        "y0": 0.0405,
+        "x1": 0.8126666666666666,
+        "y1": 0.05875
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l1"
+      },
+      {
+       "id": "p1-w4",
+       "text": "|",
+       "confidence": 0.92,
+       "bbox": {
+        "x0": 0.8226666666666667,
+        "y0": 0.0415,
+        "x1": 0.8303333333333334,
+        "y1": 0.05775
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l1"
+      },
+      {
+       "id": "p1-w5",
+       "text": "y",
+       "confidence": 0.63,
+       "bbox": {
+        "x0": 0.8486666666666667,
+        "y0": 0.0415,
+        "x1": 0.8663333333333333,
+        "y1": 0.054
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l1"
+      },
+      {
+       "id": "p1-w6",
+       "text": "wabe",
+       "confidence": 0.69,
+       "bbox": {
+        "x0": 0.5646666666666667,
+        "y0": 0.0595,
+        "x1": 0.6503333333333333,
+        "y1": 0.0775
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l2"
+      },
+      {
+       "id": "p1-w7",
+       "text": "iA",
+       "confidence": 0.42,
+       "bbox": {
+        "x0": 0.6303333333333333,
+        "y0": 0.047,
+        "x1": 0.6543333333333333,
+        "y1": 0.0825
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l2"
+      },
+      {
+       "id": "p1-w8",
+       "text": "209",
+       "confidence": 0.64,
+       "bbox": {
+        "x0": 0.6683333333333333,
+        "y0": 0.0535,
+        "x1": 0.711,
+        "y1": 0.07075
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l2"
+      },
+      {
+       "id": "p1-w9",
+       "text": "e",
+       "confidence": 0.58,
+       "bbox": {
+        "x0": 0.73,
+        "y0": 0.0585,
+        "x1": 0.74,
+        "y1": 0.06475
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l2"
+      },
+      {
+       "id": "p1-w10",
+       "text": "OP",
+       "confidence": 0.81,
+       "bbox": {
+        "x0": 0.7753333333333333,
+        "y0": 0.048,
+        "x1": 0.7873333333333333,
+        "y1": 0.0645
+       },
+       "page": 1,
+       "block_id": "p1-b0",
+       "line_id": "p1-l2"
+      },
+      {
+       "id": "p1-w11",
+       "text": "v/lide",
+       "confidence": 0.16,
+       "bbox": {
+        "x0": 0.747,
+        "y0": 0.105,
+        "x1": 0.8513333333333334,
+        "y1": 0.1295
+       },
+       "page": 1,
+       "block_id": "p1-b1",
+       "line_id": "p1-l3"
+      },
+      {
+       "id": "p1-w12",
+       "text": "*",
+       "confidence": 0.75,
+       "bbox": {
+        "x0": 0.8716666666666667,
+        "y0": 0.105,
+        "x1": 0.8826666666666667,
+        "y1": 0.11425
+       },
+       "page": 1,
+       "block_id": "p1-b1",
+       "line_id": "p1-l3"
+      },
+      {
+       "id": "p1-w13",
+       "text": "u",
+       "confidence": 0.43,
+       "bbox": {
+        "x0": 0.825,
+        "y0": 0.1375,
+        "x1": 0.8276666666666667,
+        "y1": 0.141
+       },
+       "page": 1,
+       "block_id": "p1-b1",
+       "line_id": "p1-l4"
+      },
+      {
+       "id": "p1-w14",
+       "text": ">",
+       "confidence": 0.71,
+       "bbox": {
+        "x0": 0.8506666666666667,
+        "y0": 0.132,
+        "x1": 0.8653333333333333,
+        "y1": 0.1395
+       },
+       "page": 1,
+       "block_id": "p1-b1",
+       "line_id": "p1-l4"
+      },
+      {
+       "id": "p1-w15",
+       "text": "Pa",
+       "confidence": 0.73,
+       "bbox": {
+        "x0": 0.46,
+        "y0": 0.416,
+        "x1": 0.4846666666666667,
+        "y1": 0.42475
+       },
+       "page": 1,
+       "block_id": "p1-b2",
+       "line_id": "p1-l5"
+      },
+      {
+       "id": "p1-w16",
+       "text": "oe].",
+       "confidence": 0.0,
+       "bbox": {
+        "x0": 0.524,
+        "y0": 0.414,
+        "x1": 0.545,
+        "y1": 0.426
+       },
+       "page": 1,
+       "block_id": "p1-b2",
+       "line_id": "p1-l5"
+      },
+      {
+       "id": "p1-w17",
+       "text": "Je)",
+       "confidence": 0.0,
+       "bbox": {
+        "x0": 0.562,
+        "y0": 0.413,
+        "x1": 0.5946666666666667,
+        "y1": 0.42175
+       },
+       "page": 1,
+       "block_id": "p1-b2",
+       "line_id": "p1-l5"
+      },
+      {
+       "id": "p1-w18",
+       "text": "¿0JuUaWerbeg",
+       "confidence": 0.42,
+       "bbox": {
+        "x0": 0.6183333333333333,
+        "y0": 0.4065,
+        "x1": 0.7643333333333333,
+        "y1": 0.4275
+       },
+       "page": 1,
+       "block_id": "p1-b2",
+       "line_id": "p1-l5"
+      },
+      {
+       "id": "p1-w19",
+       "text": "ep",
+       "confidence": 0.92,
+       "bbox": {
+        "x0": 0.784,
+        "y0": 0.40725,
+        "x1": 0.81,
+        "y1": 0.4235
+       },
+       "page": 1,
+       "block_id": "p1-b2",
+       "line_id": "p1-l5"
+      },
+      {
+       "id": "p1-w20",
+       "text": "Of",
+       "confidence": 0.45,
+       "bbox": {
+        "x0": 0.8316666666666667,
+        "y0": 0.4065,
+        "x1": 0.8506666666666667,
+        "y1": 0.42
+       },
+       "page": 1,
+       "block_id": "p1-b2",
+       "line_id": "p1-l5"
+      },
+      {
+       "id": "p1-w21",
+       "text": "PIi-O0D11",
+       "confidence": 0.29,
+       "bbox": {
+        "x0": 0.5776666666666667,
+        "y0": 0.43975,
+        "x1": 0.6966666666666667,
+        "y1": 0.452
+       },
+       "page": 1,
+       "block_id": "p1-b2",
+       "line_id": "p1-l6"
+      },
+      {
+       "id": "p1-w22",
+       "text": "Weg",
+       "confidence": 0.49,
+       "bbox": {
+        "x0": 0.7206666666666667,
+        "y0": 0.4385,
+        "x1": 0.765,
+        "y1": 0.45325
+       },
+       "page": 1,
+       "block_id": "p1-b2",
+       "line_id": "p1-l6"
+      },
+      {
+       "id": "p1-w23",
+       "text": "roy",
+       "confidence": 0.0,
+       "bbox": {
+        "x0": 0.7896666666666666,
+        "y0": 0.43725,
+        "x1": 0.8433333333333334,
+        "y1": 0.4475
+       },
+       "page": 1,
+       "block_id": "p1-b2",
+       "line_id": "p1-l6"
+      },
+      {
+       "id": "p1-w24",
+       "text": "N",
+       "confidence": 0.9,
+       "bbox": {
+        "x0": 0.5543333333333333,
+        "y0": 0.5615,
+        "x1": 0.5653333333333334,
+        "y1": 0.57525
+       },
+       "page": 1,
+       "block_id": "p1-b3",
+       "line_id": "p1-l7"
+      },
+      {
+       "id": "p1-w25",
+       "text": "{Pulled",
+       "confidence": 0.0,
+       "bbox": {
+        "x0": 0.589,
+        "y0": 0.5605,
+        "x1": 0.6726666666666666,
+        "y1": 0.57675
+       },
+       "page": 1,
+       "block_id": "p1-b3",
+       "line_id": "p1-l7"
+      },
+      {
+       "id": "p1-w26",
+       "text": "Piet",
+       "confidence": 0.3,
+       "bbox": {
+        "x0": 0.723,
+        "y0": 0.56025,
+        "x1": 0.7783333333333333,
+        "y1": 0.577
+       },
+       "page": 1,
+       "block_id": "p1-b3",
+       "line_id": "p1-l7"
+      },
+      {
+       "id": "p1-w27",
+       "text": ".epies",
+       "confidence": 0.42,
+       "bbox": {
+        "x0": 0.8086666666666666,
+        "y0": 0.561,
+        "x1": 0.8973333333333333,
+        "y1": 0.57625
+       },
+       "page": 1,
+       "block_id": "p1-b3",
+       "line_id": "p1-l7"
+      },
+      {
+       "id": "p1-w28",
+       "text": "|",
+       "confidence": 0.95,
+       "bbox": {
+        "x0": 0.4686666666666667,
+        "y0": 0.597,
+        "x1": 0.4703333333333333,
+        "y1": 0.603
+       },
+       "page": 1,
+       "block_id": "p1-b4",
+       "line_id": "p1-l8"
+      },
+      {
+       "id": "p1-w29",
+       "text": "1M-/102",
+       "confidence": 0.04,
+       "bbox": {
+        "x0": 0.5933333333333334,
+        "y0": 0.5905,
+        "x1": 0.688,
+        "y1": 0.606
+       },
+       "page": 1,
+       "block_id": "p1-b4",
+       "line_id": "p1-l8"
+      },
+      {
+       "id": "p1-w30",
+       "text": ":P10H",
+       "confidence": 0.45,
+       "bbox": {
+        "x0": 0.713,
+        "y0": 0.591,
+        "x1": 0.784,
+        "y1": 0.606
+       },
+       "page": 1,
+       "block_id": "p1-b4",
+       "line_id": "p1-l8"
+      },
+      {
+       "id": "p1-w31",
+       "text": "à",
+       "confidence": 0.83,
+       "bbox": {
+        "x0": 0.8053333333333333,
+        "y0": 0.596,
+        "x1": 0.8153333333333334,
+        "y1": 0.603
+       },
+       "page": 1,
+       "block_id": "p1-b4",
+       "line_id": "p1-l8"
+      },
+      {
+       "id": "p1-w32",
+       "text": "Pyed",
+       "confidence": 0.51,
+       "bbox": {
+        "x0": 0.837,
+        "y0": 0.59125,
+        "x1": 0.9,
+        "y1": 0.60925
+       },
+       "page": 1,
+       "block_id": "p1-b4",
+       "line_id": "p1-l8"
+      },
+      {
+       "id": "p1-w33",
+       "text": "00",
+       "confidence": 0.52,
+       "bbox": {
+        "x0": 0.4706666666666667,
+        "y0": 0.74075,
+        "x1": 0.536,
+        "y1": 0.7565
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l9"
+      },
+      {
+       "id": "p1-w34",
+       "text": "000",
+       "confidence": 0.74,
+       "bbox": {
+        "x0": 0.5543333333333333,
+        "y0": 0.742,
+        "x1": 0.5973333333333334,
+        "y1": 0.76
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l9"
+      },
+      {
+       "id": "p1-w35",
+       "text": "S/",
+       "confidence": 0.65,
+       "bbox": {
+        "x0": 0.6166666666666667,
+        "y0": 0.7445,
+        "x1": 0.64,
+        "y1": 0.7615
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l9"
+      },
+      {
+       "id": "p1-w36",
+       "text": "2",
+       "confidence": 0.18,
+       "bbox": {
+        "x0": 0.6676666666666666,
+        "y0": 0.7565,
+        "x1": 0.6693333333333333,
+        "y1": 0.7575
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l9"
+      },
+      {
+       "id": "p1-w37",
+       "text": "je",
+       "confidence": 0.11,
+       "bbox": {
+        "x0": 0.6836666666666666,
+        "y0": 0.74625,
+        "x1": 0.7046666666666667,
+        "y1": 0.76425
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l9"
+      },
+      {
+       "id": "p1-w38",
+       "text": "roo:",
+       "confidence": 0.0,
+       "bbox": {
+        "x0": 0.7153333333333334,
+        "y0": 0.7305,
+        "x1": 0.7613333333333333,
+        "y1": 0.76725
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l9"
+      },
+      {
+       "id": "p1-w39",
+       "text": "Pi",
+       "confidence": 0.0,
+       "bbox": {
+        "x0": 0.8076666666666666,
+        "y0": 0.752,
+        "x1": 0.878,
+        "y1": 0.765
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l9"
+      },
+      {
+       "id": "p1-w40",
+       "text": "+",
+       "confidence": 0.93,
+       "bbox": {
+        "x0": 0.829,
+        "y0": 0.76025,
+        "x1": 0.836,
+        "y1": 0.767
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l10"
+      },
+      {
+       "id": "p1-w41",
+       "text": "+",
+       "confidence": 0.71,
+       "bbox": {
+        "x0": 0.8673333333333333,
+        "y0": 0.7625,
+        "x1": 0.8693333333333333,
+        "y1": 0.7655
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l10"
+      },
+      {
+       "id": "p1-w42",
+       "text": "‚Pit,",
+       "confidence": 0.47,
+       "bbox": {
+        "x0": 0.426,
+        "y0": 0.769,
+        "x1": 0.45966666666666667,
+        "y1": 0.78175
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l11"
+      },
+      {
+       "id": "p1-w43",
+       "text": "AL”",
+       "confidence": 0.43,
+       "bbox": {
+        "x0": 0.479,
+        "y0": 0.7705,
+        "x1": 0.5023333333333333,
+        "y1": 0.77975
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l11"
+      },
+      {
+       "id": "p1-w44",
+       "text": ",",
+       "confidence": 0.7,
+       "bbox": {
+        "x0": 0.5146666666666667,
+        "y0": 0.778,
+        "x1": 0.515,
+        "y1": 0.77875
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l11"
+      },
+      {
+       "id": "p1-w45",
+       "text": "IAS”",
+       "confidence": 0.26,
+       "bbox": {
+        "x0": 0.5466666666666666,
+        "y0": 0.772,
+        "x1": 0.5813333333333334,
+        "y1": 0.7825
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l11"
+      },
+      {
+       "id": "p1-w46",
+       "text": ".",
+       "confidence": 0.39,
+       "bbox": {
+        "x0": 0.6023333333333334,
+        "y0": 0.776,
+        "x1": 0.6123333333333333,
+        "y1": 0.7835
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l11"
+      },
+      {
+       "id": "p1-w47",
+       "text": "r",
+       "confidence": 0.54,
+       "bbox": {
+        "x0": 0.6786666666666666,
+        "y0": 0.778,
+        "x1": 0.688,
+        "y1": 0.782
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l11"
+      },
+      {
+       "id": "p1-w48",
+       "text": "r",
+       "confidence": 0.81,
+       "bbox": {
+        "x0": 0.711,
+        "y0": 0.77925,
+        "x1": 0.7176666666666667,
+        "y1": 0.78275
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l11"
+      },
+      {
+       "id": "p1-w49",
+       "text": "von",
+       "confidence": 0.2,
+       "bbox": {
+        "x0": 0.42033333333333334,
+        "y0": 0.7715,
+        "x1": 0.46,
+        "y1": 0.78525
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l12"
+      },
+      {
+       "id": "p1-w50",
+       "text": "Mi",
+       "confidence": 0.57,
+       "bbox": {
+        "x0": 0.4786666666666667,
+        "y0": 0.772,
+        "x1": 0.49666666666666665,
+        "y1": 0.78475
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l12"
+      },
+      {
+       "id": "p1-w51",
+       "text": "COS",
+       "confidence": 0.3,
+       "bbox": {
+        "x0": 0.54,
+        "y0": 0.773,
+        "x1": 0.582,
+        "y1": 0.79075
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l12"
+      },
+      {
+       "id": "p1-w52",
+       "text": "|",
+       "confidence": 0.38,
+       "bbox": {
+        "x0": 0.602,
+        "y0": 0.78825,
+        "x1": 0.6026666666666667,
+        "y1": 0.78875
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l12"
+      },
+      {
+       "id": "p1-w53",
+       "text": "IN",
+       "confidence": 0.39,
+       "bbox": {
+        "x0": 0.623,
+        "y0": 0.776,
+        "x1": 0.6596666666666666,
+        "y1": 0.79275
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l12"
+      },
+      {
+       "id": "p1-w54",
+       "text": "8",
+       "confidence": 0.92,
+       "bbox": {
+        "x0": 0.679,
+        "y0": 0.78125,
+        "x1": 0.689,
+        "y1": 0.787
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l12"
+      },
+      {
+       "id": "p1-w55",
+       "text": "SIeosp",
+       "confidence": 0.28,
+       "bbox": {
+        "x0": 0.718,
+        "y0": 0.7805,
+        "x1": 0.8026666666666666,
+        "y1": 0.7935
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l12"
+      },
+      {
+       "id": "p1-w56",
+       "text": "IM",
+       "confidence": 0.56,
+       "bbox": {
+        "x0": 0.853,
+        "y0": 0.787,
+        "x1": 0.8943333333333333,
+        "y1": 0.803
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l12"
+      },
+      {
+       "id": "p1-w57",
+       "text": "p",
+       "confidence": 0.75,
+       "bbox": {
+        "x0": 0.4483333333333333,
+        "y0": 0.80025,
+        "x1": 0.459,
+        "y1": 0.809
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l13"
+      },
+      {
+       "id": "p1-w58",
+       "text": "”",
+       "confidence": 0.53,
+       "bbox": {
+        "x0": 0.48633333333333334,
+        "y0": 0.802,
+        "x1": 0.4886666666666667,
+        "y1": 0.805
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l13"
+      },
+      {
+       "id": "p1-w59",
+       "text": "0",
+       "confidence": 0.36,
+       "bbox": {
+        "x0": 0.5243333333333333,
+        "y0": 0.802,
+        "x1": 0.5286666666666666,
+        "y1": 0.806
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l13"
+      },
+      {
+       "id": "p1-w60",
+       "text": "r",
+       "confidence": 0.91,
+       "bbox": {
+        "x0": 0.5706666666666667,
+        "y0": 0.80375,
+        "x1": 0.576,
+        "y1": 0.8095
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l13"
+      },
+      {
+       "id": "p1-w61",
+       "text": "ss",
+       "confidence": 0.63,
+       "bbox": {
+        "x0": 0.601,
+        "y0": 0.80175,
+        "x1": 0.6263333333333333,
+        "y1": 0.8075
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l13"
+      },
+      {
+       "id": "p1-w62",
+       "text": "ce!",
+       "confidence": 0.34,
+       "bbox": {
+        "x0": 0.6676666666666666,
+        "y0": 0.79825,
+        "x1": 0.6856666666666666,
+        "y1": 0.81225
+       },
+       "page": 1,
+       "block_id": "p1-b5",
+       "line_id": "p1-l13"
+      },
+      {
+       "id": "p1-w63",
+       "text": "85119",
+       "confidence": 0.49,
+       "bbox": {
+        "x0": 0.24,
+        "y0": 0.82575,
+        "x1": 0.31133333333333335,
+        "y1": 0.84375
+       },
+       "page": 1,
+       "block_id": "p1-b6",
+       "line_id": "p1-l14"
+      },
+      {
+       "id": "p1-w64",
+       "text": "O1DISIPJ",
+       "confidence": 0.0,
+       "bbox": {
+        "x0": 0.3293333333333333,
+        "y0": 0.82725,
+        "x1": 0.44533333333333336,
+        "y1": 0.84325
+       },
+       "page": 1,
+       "block_id": "p1-b6",
+       "line_id": "p1-l14"
+      },
+      {
+       "id": "p1-w65",
+       "text": "PY|",
+       "confidence": 0.44,
+       "bbox": {
+        "x0": 0.49466666666666664,
+        "y0": 0.831,
+        "x1": 0.531,
+        "y1": 0.84925
+       },
+       "page": 1,
+       "block_id": "p1-b6",
+       "line_id": "p1-l14"
+      },
+      {
+       "id": "p1-w66",
+       "text": "IMBY",
+       "confidence": 0.34,
+       "bbox": {
+        "x0": 0.5446666666666666,
+        "y0": 0.831,
+        "x1": 0.5966666666666667,
+        "y1": 0.85075
+       },
+       "page": 1,
+       "block_id": "p1-b6",
+       "line_id": "p1-l14"
+      },
+      {
+       "id": "p1-w67",
+       "text": "pn",
+       "confidence": 0.9,
+       "bbox": {
+        "x0": 0.616,
+        "y0": 0.838,
+        "x1": 0.6413333333333333,
+        "y1": 0.84725
+       },
+       "page": 1,
+       "block_id": "p1-b6",
+       "line_id": "p1-l14"
+      },
+      {
+       "id": "p1-w68",
+       "text": "J",
+       "confidence": 0.53,
+       "bbox": {
+        "x0": 0.41133333333333333,
+        "y0": 0.84725,
+        "x1": 0.41233333333333333,
+        "y1": 0.8475
+       },
+       "page": 1,
+       "block_id": "p1-b6",
+       "line_id": "p1-l15"
+      },
+      {
+       "id": "p1-w69",
+       "text": "'",
+       "confidence": 0.63,
+       "bbox": {
+        "x0": 0.6316666666666667,
+        "y0": 0.84675,
+        "x1": 0.634,
+        "y1": 0.85225
+       },
+       "page": 1,
+       "block_id": "p1-b6",
+       "line_id": "p1-l15"
+      },
+      {
+       "id": "p1-w70",
+       "text": "94.10",
+       "confidence": 0.71,
+       "bbox": {
+        "x0": 0.663,
+        "y0": 0.83975,
+        "x1": 0.7153333333333334,
+        "y1": 0.86275
+       },
+       "page": 1,
+       "block_id": "p1-b6",
+       "line_id": "p1-l16"
+      },
+      {
+       "id": "p1-w71",
+       "text": "|",
+       "confidence": 0.87,
+       "bbox": {
+        "x0": 0.7316666666666667,
+        "y0": 0.852,
+        "x1": 0.736,
+        "y1": 0.86175
+       },
+       "page": 1,
+       "block_id": "p1-b6",
+       "line_id": "p1-l16"
+      },
+      {
+       "id": "p1-w72",
+       "text": ":",
+       "confidence": 0.14,
+       "bbox": {
+        "x0": 0.7603333333333333,
+        "y0": 0.8495,
+        "x1": 0.7623333333333333,
+        "y1": 0.8535
+       },
+       "page": 1,
+       "block_id": "p1-b6",
+       "line_id": "p1-l16"
+      },
+      {
+       "id": "p1-w73",
+       "text": ":",
+       "confidence": 0.37,
+       "bbox": {
+        "x0": 0.7763333333333333,
+        "y0": 0.8485,
+        "x1": 0.778,
+        "y1": 0.851
+       },
+       "page": 1,
+       "block_id": "p1-b6",
+       "line_id": "p1-l16"
+      },
+      {
+       "id": "p1-w74",
+       "text": "yy",
+       "confidence": 0.57,
+       "bbox": {
+        "x0": 0.5953333333333334,
+        "y0": 0.86875,
+        "x1": 0.6043333333333333,
+        "y1": 0.874
+       },
+       "page": 1,
+       "block_id": "p1-b6",
+       "line_id": "p1-l17"
+      },
+      {
+       "id": "p1-w75",
+       "text": "168:",
+       "confidence": 0.34,
+       "bbox": {
+        "x0": 0.6423333333333333,
+        "y0": 0.87025,
+        "x1": 0.6656666666666666,
+        "y1": 0.8775
+       },
+       "page": 1,
+       "block_id": "p1-b6",
+       "line_id": "p1-l17"
+      },
+      {
+       "id": "p1-w76",
+       "text": "r",
+       "confidence": 0.76,
+       "bbox": {
+        "x0": 0.68,
+        "y0": 0.8725,
+        "x1": 0.6873333333333334,
+        "y1": 0.87525
+       },
+       "page": 1,
+       "block_id": "p1-b6",
+       "line_id": "p1-l17"
+      },
+      {
+       "id": "p1-w77",
+       "text": "+",
+       "confidence": 0.64,
+       "bbox": {
+        "x0": 0.6956666666666667,
+        "y0": 0.874,
+        "x1": 0.6983333333333334,
+        "y1": 0.8755
+       },
+       "page": 1,
+       "block_id": "p1-b6",
+       "line_id": "p1-l17"
+      },
+      {
+       "id": "p1-w78",
+       "text": "IM",
+       "confidence": 0.69,
+       "bbox": {
+        "x0": 0.5953333333333334,
+        "y0": 0.86875,
+        "x1": 0.612,
+        "y1": 0.87875
+       },
+       "page": 1,
+       "block_id": "p1-b6",
+       "line_id": "p1-l18"
+      },
+      {
+       "id": "p1-w79",
+       "text": "(ge",
+       "confidence": 0.0,
+       "bbox": {
+        "x0": 0.6456666666666667,
+        "y0": 0.869,
+        "x1": 0.6553333333333333,
+        "y1": 0.8845
+       },
+       "page": 1,
+       "block_id": "p1-b6",
+       "line_id": "p1-l18"
+      },
+      {
+       "id": "p1-w80",
+       "text": "VE",
+       "confidence": 0.0,
+       "bbox": {
+        "x0": 0.6866666666666666,
+        "y0": 0.87675,
+        "x1": 0.7283333333333334,
+        "y1": 0.8825
+       },
+       "page": 1,
+       "block_id": "p1-b6",
+       "line_id": "p1-l18"
+      },
+      {
+       "id": "p1-w81",
+       "text": "TET",
+       "confidence": 0.24,
+       "bbox": {
+        "x0": 0.744,
+        "y0": 0.8775,
+        "x1": 0.747,
+        "y1": 0.88025
+       },
+       "page": 1,
+       "block_id": "p1-b6",
+       "line_id": "p1-l18"
+      }
+     ],
+     "lines": [
+      {
+       "id": "p1-l0",
+       "text": "77",
+       "bbox": {
+        "x0": 0.8626666666666667,
+        "y0": 0.04,
+        "x1": 0.8666666666666667,
+        "y1": 0.04475
+       },
+       "word_ids": [
+        "p1-w0"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l1",
+       "text": "=: ry ph | y",
+       "bbox": {
+        "x0": 0.7303333333333333,
+        "y0": 0.0405,
+        "x1": 0.8663333333333333,
+        "y1": 0.05875
+       },
+       "word_ids": [
+        "p1-w1",
+        "p1-w2",
+        "p1-w3",
+        "p1-w4",
+        "p1-w5"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l2",
+       "text": "wabe iA 209 e | OP",
+       "bbox": {
+        "x0": 0.5646666666666667,
+        "y0": 0.047,
+        "x1": 0.7873333333333333,
+        "y1": 0.0825
+       },
+       "word_ids": [
+        "p1-w6",
+        "p1-w7",
+        "p1-w8",
+        "p1-w9",
+        "p1-w10"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l3",
+       "text": "v/lide *",
+       "bbox": {
+        "x0": 0.747,
+        "y0": 0.105,
+        "x1": 0.8826666666666667,
+        "y1": 0.1295
+       },
+       "word_ids": [
+        "p1-w11",
+        "p1-w12"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l4",
+       "text": "u | >",
+       "bbox": {
+        "x0": 0.825,
+        "y0": 0.132,
+        "x1": 0.8653333333333333,
+        "y1": 0.141
+       },
+       "word_ids": [
+        "p1-w13",
+        "p1-w14"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l5",
+       "text": "Pa | oe]. Je) | ¿0JuUaWerbeg ep Of",
+       "bbox": {
+        "x0": 0.46,
+        "y0": 0.4065,
+        "x1": 0.8506666666666667,
+        "y1": 0.4275
+       },
+       "word_ids": [
+        "p1-w15",
+        "p1-w16",
+        "p1-w17",
+        "p1-w18",
+        "p1-w19",
+        "p1-w20"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l6",
+       "text": "PIi-O0D11 | Weg | roy",
+       "bbox": {
+        "x0": 0.5776666666666667,
+        "y0": 0.43725,
+        "x1": 0.8433333333333334,
+        "y1": 0.45325
+       },
+       "word_ids": [
+        "p1-w21",
+        "p1-w22",
+        "p1-w23"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l7",
+       "text": "N | {Pulled | Piet | .epies",
+       "bbox": {
+        "x0": 0.5543333333333333,
+        "y0": 0.56025,
+        "x1": 0.8973333333333333,
+        "y1": 0.577
+       },
+       "word_ids": [
+        "p1-w24",
+        "p1-w25",
+        "p1-w26",
+        "p1-w27"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l8",
+       "text": "| | 1M-/102 | :P10H à Pyed",
+       "bbox": {
+        "x0": 0.4686666666666667,
+        "y0": 0.5905,
+        "x1": 0.9,
+        "y1": 0.60925
+       },
+       "word_ids": [
+        "p1-w28",
+        "p1-w29",
+        "p1-w30",
+        "p1-w31",
+        "p1-w32"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l9",
+       "text": "00 000 S/ | 2 je roo: | Pi",
+       "bbox": {
+        "x0": 0.4706666666666667,
+        "y0": 0.7305,
+        "x1": 0.878,
+        "y1": 0.76725
+       },
+       "word_ids": [
+        "p1-w33",
+        "p1-w34",
+        "p1-w35",
+        "p1-w36",
+        "p1-w37",
+        "p1-w38",
+        "p1-w39"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l10",
+       "text": "+ | +",
+       "bbox": {
+        "x0": 0.829,
+        "y0": 0.76025,
+        "x1": 0.8693333333333333,
+        "y1": 0.767
+       },
+       "word_ids": [
+        "p1-w40",
+        "p1-w41"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l11",
+       "text": "‚Pit, AL” , | IAS” . | r | r",
+       "bbox": {
+        "x0": 0.426,
+        "y0": 0.769,
+        "x1": 0.7176666666666667,
+        "y1": 0.7835
+       },
+       "word_ids": [
+        "p1-w42",
+        "p1-w43",
+        "p1-w44",
+        "p1-w45",
+        "p1-w46",
+        "p1-w47",
+        "p1-w48"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l12",
+       "text": "von Mi | COS | IN 8 | SIeosp | IM",
+       "bbox": {
+        "x0": 0.42033333333333334,
+        "y0": 0.7715,
+        "x1": 0.8943333333333333,
+        "y1": 0.803
+       },
+       "word_ids": [
+        "p1-w49",
+        "p1-w50",
+        "p1-w51",
+        "p1-w52",
+        "p1-w53",
+        "p1-w54",
+        "p1-w55",
+        "p1-w56"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l13",
+       "text": "p | ” | 0 | r | ss | ce!",
+       "bbox": {
+        "x0": 0.4483333333333333,
+        "y0": 0.79825,
+        "x1": 0.6856666666666666,
+        "y1": 0.81225
+       },
+       "word_ids": [
+        "p1-w57",
+        "p1-w58",
+        "p1-w59",
+        "p1-w60",
+        "p1-w61",
+        "p1-w62"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l14",
+       "text": "85119 O1DISIPJ | PY| IMBY pn",
+       "bbox": {
+        "x0": 0.24,
+        "y0": 0.82575,
+        "x1": 0.6413333333333333,
+        "y1": 0.85075
+       },
+       "word_ids": [
+        "p1-w63",
+        "p1-w64",
+        "p1-w65",
+        "p1-w66",
+        "p1-w67"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l15",
+       "text": "J | '",
+       "bbox": {
+        "x0": 0.41133333333333333,
+        "y0": 0.84675,
+        "x1": 0.634,
+        "y1": 0.85225
+       },
+       "word_ids": [
+        "p1-w68",
+        "p1-w69"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l16",
+       "text": "94.10 | | : :",
+       "bbox": {
+        "x0": 0.663,
+        "y0": 0.83975,
+        "x1": 0.778,
+        "y1": 0.86275
+       },
+       "word_ids": [
+        "p1-w70",
+        "p1-w71",
+        "p1-w72",
+        "p1-w73"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l17",
+       "text": "yy | 168: r +",
+       "bbox": {
+        "x0": 0.5953333333333334,
+        "y0": 0.86875,
+        "x1": 0.6983333333333334,
+        "y1": 0.8775
+       },
+       "word_ids": [
+        "p1-w74",
+        "p1-w75",
+        "p1-w76",
+        "p1-w77"
+       ],
+       "column": null,
+       "table_id": null
+      },
+      {
+       "id": "p1-l18",
+       "text": "IM | (ge | VE TET",
+       "bbox": {
+        "x0": 0.5953333333333334,
+        "y0": 0.86875,
+        "x1": 0.747,
+        "y1": 0.8845
+       },
+       "word_ids": [
+        "p1-w78",
+        "p1-w79",
+        "p1-w80",
+        "p1-w81"
+       ],
+       "column": null,
+       "table_id": null
+      }
+     ],
+     "blocks": [
+      {
+       "id": "p1-b0",
+       "bbox": {
+        "x0": 0.5646666666666667,
+        "y0": 0.04,
+        "x1": 0.8666666666666667,
+        "y1": 0.0825
+       },
+       "line_ids": [
+        "p1-l0",
+        "p1-l1",
+        "p1-l2"
+       ],
+       "column": null
+      },
+      {
+       "id": "p1-b1",
+       "bbox": {
+        "x0": 0.747,
+        "y0": 0.105,
+        "x1": 0.8826666666666667,
+        "y1": 0.141
+       },
+       "line_ids": [
+        "p1-l3",
+        "p1-l4"
+       ],
+       "column": null
+      },
+      {
+       "id": "p1-b2",
+       "bbox": {
+        "x0": 0.46,
+        "y0": 0.4065,
+        "x1": 0.8506666666666667,
+        "y1": 0.45325
+       },
+       "line_ids": [
+        "p1-l5",
+        "p1-l6"
+       ],
+       "column": null
+      },
+      {
+       "id": "p1-b3",
+       "bbox": {
+        "x0": 0.5543333333333333,
+        "y0": 0.56025,
+        "x1": 0.8973333333333333,
+        "y1": 0.577
+       },
+       "line_ids": [
+        "p1-l7"
+       ],
+       "column": null
+      },
+      {
+       "id": "p1-b4",
+       "bbox": {
+        "x0": 0.4686666666666667,
+        "y0": 0.5905,
+        "x1": 0.9,
+        "y1": 0.60925
+       },
+       "line_ids": [
+        "p1-l8"
+       ],
+       "column": null
+      },
+      {
+       "id": "p1-b5",
+       "bbox": {
+        "x0": 0.42033333333333334,
+        "y0": 0.7305,
+        "x1": 0.8943333333333333,
+        "y1": 0.81225
+       },
+       "line_ids": [
+        "p1-l9",
+        "p1-l10",
+        "p1-l11",
+        "p1-l12",
+        "p1-l13"
+       ],
+       "column": null
+      },
+      {
+       "id": "p1-b6",
+       "bbox": {
+        "x0": 0.24,
+        "y0": 0.82575,
+        "x1": 0.778,
+        "y1": 0.8845
+       },
+       "line_ids": [
+        "p1-l14",
+        "p1-l15",
+        "p1-l16",
+        "p1-l17",
+        "p1-l18"
+       ],
+       "column": null
+      }
+     ],
+     "columns": [],
+     "tables": [],
+     "text": "77\n=: ry ph | y\nwabe iA 209 e | OP\nv/lide *\nu | >\nPa | oe]. Je) | ¿0JuUaWerbeg ep Of\nPIi-O0D11 | Weg | roy\nN | {Pulled | Piet | .epies\n| | 1M-/102 | :P10H à Pyed\n00 000 S/ | 2 je roo: | Pi\n+ | +\n‚Pit, AL” , | IAS” . | r | r\nvon Mi | COS | IN 8 | SIeosp | IM\np | ” | 0 | r | ss | ce!\n85119 O1DISIPJ | PY| IMBY pn\nJ | '\n94.10 | | : :\nyy | 168: r +\nIM | (ge | VE TET"
+    },
+    "second_reading": false
+   }
+  ]
+ },
+ "layout": {
+  "pages": [
+   {
+    "page_number": 1,
+    "width": 3000.0,
+    "height": 4000.0,
+    "unit": "px",
+    "rotation": 0,
+    "deskew_angle": 0.0,
+    "crop_quad": null,
+    "backend": "vlm",
+    "confidence": null,
+    "words": [],
+    "lines": [],
+    "blocks": [],
+    "columns": [],
+    "tables": [],
+    "text": "Brisa - Concessão Rodoviária, S.A.\nQuinta da Torre da Aguilha - Edifício Brisa\n2785-599 São Domingos de Rana\nMCRC Cascais e NIPC 502 790 024\nCapital Social: 75 000 000 €\n\nFACTURA SIMPLIFICADA\n\nRecibo: FS 12131121702/0044404 Original\nData e Hora: 2017-08-15 20:18:04\nSaída: 1213 - Pinhal Novo pv\nVia: 112\n\nEntrada: 0614 - Evora Poente\nTítulo: Bem Vindo-Transito\nModo de Pagamento: Cartão Bancário\nClasse: 1 Taxa: 9,15 €\n\nPAGAMENTO AUTOMATICO num: 1208\nMONTEPIO ************7312\nLocal de pagamento: A12-13\n\nIVA incluído à taxa normal\n\nCyOX-Processado por programa certificado\nn.2011/AT\n\nObrigado e Boa Viagem!"
+   }
+  ]
+ },
+ "extracted": {
+  "merchant_name": "Brisa - Concessão Rodoviária, S.A.",
+  "merchant_tax_id": "502 790 024",
+  "merchant_address": "Quinta da Torre da Aguilha - Edifício Brisa, 2785-599 São Domingos de Rana",
+  "merchant_country": "PT",
+  "transaction_date": "2017-08-15",
+  "currency": "EUR",
+  "receipt_number": "FS 12131121702/0044404",
+  "items": [
+   {
+    "description": "Classe: 1 Taxa",
+    "price": 9.15,
+    "quantity": 1.0,
+    "unit_price": 9.15
+   }
+  ],
+  "subtotal": 0.0,
+  "tax_amount": 0.0,
+  "tip_amount": 0.0,
+  "discount_amount": 0.0,
+  "total_amount": 9.15,
+  "payment_method": "Cartão Bancário",
+  "amount_tendered": 9.15,
+  "change_given": null,
+  "card_last_four": "7312",
+  "expense_category": "travel"
+ },
+ "field_sources": {
+  "merchant_name": {
+   "page": 1,
+   "quote": "Brisa - Concessão Rodoviária, S.A.",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "merchant_tax_id": {
+   "page": 1,
+   "quote": "MCRC Cascais e NIPC 502 790 024",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "merchant_address": {
+   "page": 1,
+   "quote": "Quinta da Torre da Aguilha - Edifício Brisa\n2785-599 São Domingos de Rana",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "merchant_country": {
+   "page": 1,
+   "quote": "MCRC Cascais e NIPC 502 790 024",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "transaction_date": {
+   "page": 1,
+   "quote": "Data e Hora: 2017-08-15 20:18:04",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "currency": {
+   "page": 1,
+   "quote": "Classe: 1 Taxa: 9,15 €",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "receipt_number": {
+   "page": 1,
+   "quote": "Recibo: FS 12131121702/0044404 Original",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[0].description": {
+   "page": 1,
+   "quote": "Classe: 1 Taxa: 9,15 €",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[0].price": {
+   "page": 1,
+   "quote": "Classe: 1 Taxa: 9,15 €",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[0].quantity": {
+   "page": 1,
+   "quote": "Classe: 1 Taxa: 9,15 €",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "items[0].unit_price": {
+   "page": 1,
+   "quote": "Classe: 1 Taxa: 9,15 €",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "total_amount": {
+   "page": 1,
+   "quote": "Classe: 1 Taxa: 9,15 €",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "payment_method": {
+   "page": 1,
+   "quote": "Modo de Pagamento: Cartão Bancário",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "amount_tendered": {
+   "page": 1,
+   "quote": "Classe: 1 Taxa: 9,15 €",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "card_last_four": {
+   "page": 1,
+   "quote": "MONTEPIO ************7312",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  },
+  "expense_category": {
+   "page": 1,
+   "quote": "Brisa - Concessão Rodoviária, S.A.",
+   "status": "unlocated",
+   "match": null,
+   "regions": [],
+   "bbox": null,
+   "word_ids": [],
+   "confidence": null,
+   "located_by": null
+  }
+ },
+ "validation_issues": [],
+ "corroborated": {},
+ "needs_review": false,
+ "review_reasons": [],
+ "metrics": {
+  "elapsed_seconds": 9.698,
+  "stage_seconds": {
+   "acquire": 7.449,
+   "classify": 0.536,
+   "extract": 1.707,
+   "validate": 0.003
+  },
+  "pages": 1,
+  "llm_calls": 3,
+  "llm_models": [
+   "deepseek-flash"
+  ],
+  "llm_input_tokens": 3548,
+  "llm_output_tokens": 1108,
+  "llm_unreported_calls": 0,
+  "llm_estimated_tokens": 2892,
+  "llm_cost": 0.001197,
+  "extract_attempts": 1,
+  "escalated_to_vlm": false,
+  "template_id": null
+ },
+ "error": null
+}
