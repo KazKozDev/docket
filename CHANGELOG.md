@@ -8,6 +8,8 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-01
+
 ### Added
 
 - `DOCKET_REVIEWER_KEYS` gives every reviewer an API key of their own. The
@@ -860,7 +862,8 @@ First packaged release.
   of the pipeline (a name collision introduced with `process_document`).
 - `docket <file> --export <format>` crashed because `PipelineResult` had no `document` attribute.
 
-[Unreleased]: https://github.com/KazKozDev/docket/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/KazKozDev/docket/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/KazKozDev/docket/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/KazKozDev/docket/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/KazKozDev/docket/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/KazKozDev/docket/compare/v0.2.0...v0.3.0
