@@ -42,7 +42,9 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 - `DOCKET_TESSERACT_TIMEOUT_S` (300) ends a Tesseract run that hangs, in the
   library and the CLI too.
 - A Portuguese tax number is checked by its check digit when the model gave no
-  country but the receipt, or that party of an invoice, has a Portuguese address.
+  country but the receipt, or that party of an invoice, has a Portuguese address,
+  or the number is labelled NIPC. A label copied along with the number ("NIPC 502
+  790 024") no longer makes a right number fail.
 
 ### Changed
 

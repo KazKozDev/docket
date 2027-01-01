@@ -228,9 +228,6 @@
     ],
     "pt_20210507_215847.jpg": [
      "merchant_name"
-    ],
-    "pt_20210508_175407.jpg": [
-     "merchant_tax_id"
     ]
    },
    "right_but_reviewed": [
@@ -255,15 +252,15 @@
      ]
     },
     "total changed": {
-     "planted": 19,
-     "missed": []
-    },
-    "digit of a number misread, second reading on": {
      "planted": 18,
      "missed": []
     },
+    "digit of a number misread, second reading on": {
+     "planted": 17,
+     "missed": []
+    },
     "digit of the total misread, second reading on": {
-     "planted": 19,
+     "planted": 18,
      "missed": []
     }
    }
