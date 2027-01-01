@@ -138,5 +138,10 @@ def test_a_receipts_list_of_names_and_prices_is_seen():
     assert _lost(_receipt_without_items("| Flat white | 4.50 |\n| --- | --- |\n| Croissant | 3.25 |"))
 
 
+def test_the_price_column_need_not_be_the_last():
+    assert _lost(_receipt_without_items("Item | Price | VAT\nFlat white | 4.50 | E\nCroissant | 3.25 | E"))
+    assert _lost(_receipt_without_items("Item | Qty | Price | VAT\nFlat white | 1 | 4.50 | 6\nCroissant | 1 | 3.25 | 6"))
+
+
 def test_net_and_tax_are_not_a_list_of_goods():
     assert not _lost(_receipt_without_items("Net | 6.50\nTax | 1.25"))

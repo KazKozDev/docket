@@ -45,7 +45,8 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
   library and the CLI too.
 - A Portuguese tax number is checked by its check digit when the model gave no
   country but the receipt, or that party of an invoice, has a Portuguese address,
-  or the number is labelled NIPC. A label copied along with the number ("NIPC 502
+  the receipt cites the CIVA (the VAT code) and is in euros, or the number is
+  labelled NIPC. A label copied along with the number ("NIPC 502
   790 024") no longer makes a right number fail.
 - On a receipt with two Portuguese tax numbers, one of them in the heading, taking
   the other for the merchant's is reported: it is usually the customer's. So is
@@ -57,7 +58,7 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 - An invoice without a due date goes to review when the page prints the day on
   which its payment terms end.
 - Lost rows are also seen when each row takes two lines, when a receipt lists only
-  names and prices, and when a bank statement has no transactions though its
+  names and prices or prints the tax rate after the price, and when a bank statement has no transactions though its
   balance changed.
 
 ### Changed

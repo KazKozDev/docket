@@ -157,12 +157,13 @@ def _adds_up(document: BaseModel, amount: float) -> bool:
 
 
 def _goods_table(document: BaseModel, raw_text: str) -> list[_Line]:
-    """A table whose last column adds up to the document's subtotal or total."""
+    """A table with a column that adds up to the document's subtotal or total.
+    Not always the last one: a receipt may print the tax rate after the price."""
     for table in _tables(raw_text):
-        last = [line.numbers[-1] for line in table]
-        if len(table) < _MIN_ROWS or None in last or any(line.is_tax_summary for line in table):
+        if len(table) < _MIN_ROWS or any(line.is_tax_summary for line in table):
             continue
-        if _adds_up(document, sum(n or 0 for n in last)):
+        columns = zip(*(line.numbers for line in table), strict=True)
+        if any(None not in column and _adds_up(document, sum(n or 0 for n in column)) for column in columns):
             return table
     return []
 

@@ -293,13 +293,15 @@ held-out set is no longer independent. Before its errors were read, 8 of its 14
 passed receipts had a wrong field, and that is the better estimate for new
 receipts. The checks that stop 7 of those 8 were written from them: a tax that
 differs from the table of rates, a document number with more than one slash, a
-name cut short, a tax number left out or taken from the customer. The one that
+name cut short, a tax number left out or taken from the customer, and a tax number
+checked as Portuguese because the slip cites the CIVA. The one that
 still passes has a digit misread in its number.
 
 Every line item lost, planted in the documents that pass: golden 10 of 11 caught
 (8 before), ZUGFeRD PDFs 8 of 8 (6 of 9), ZUGFeRD scans 7 of 8 (3 of 8),
-receipts 7 of 14. Most of the receipts where it is
-missed print prices in a way the checks do not recognise as rows.
+receipts 10 of 14. On two of the four receipts still missed the
+vision model read "€" as "e" before the prices, on one the rows are not laid out as
+a table, and on one each row ends with the tax rate and lacks a name.
 
 ## Classification
 
