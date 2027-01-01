@@ -210,16 +210,34 @@ def review(result: DocumentResult, options: ResolvedOptions) -> DocumentResult:
     result = result.model_copy(
         update={"needs_review": bool(reasons), "review_reasons": reasons, "status": status}
     )
-    if reasons and result.error is None and options.review.enqueue:
-        from . import review_queue  # needs the [review] extra; only when storing
-
-        review_queue.enqueue(
-            result,
-            reasons,
-            database_url=options.review.database_url,
-            documents_dir=options.review.documents_dir,
-        )
+    if reasons and result.error is None:
+        _enqueue(result, options)
     return result
+
+
+def _enqueue(result: DocumentResult, options: ResolvedOptions) -> None:
+    if not options.review.enqueue:
+        return
+    from . import review_queue  # needs the [review] extra; only when storing
+
+    review_queue.enqueue(
+        result,
+        result.review_reasons,
+        database_url=options.review.database_url,
+        documents_dir=options.review.documents_dir,
+    )
+
+
+def send_to_review(result: DocumentResult, issue: ValidationIssue, options: ResolvedOptions) -> DocumentResult:
+    """Add what was found out after the document was processed. The other
+    reasons stay as they are: the layout they came from may be gone."""
+    flagged = result.model_copy(update={
+        "status": DocumentStatus.NEEDS_REVIEW, "needs_review": True,
+        "validation_issues": [*result.validation_issues, issue],
+        "review_reasons": [*result.review_reasons, f"validation error: {issue.field} — {issue.message}"],
+    })
+    _enqueue(flagged, options)
+    return flagged
 
 
 # ---- composition ---------------------------------------------------------------
@@ -458,5 +476,6 @@ __all__ = [
     "process_document",
     "review",
     "select_schema",
+    "send_to_review",
     "validate_extraction",
 ]

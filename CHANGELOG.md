@@ -8,6 +8,14 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 
 ## [Unreleased]
 
+### Added
+
+- HTTP jobs recognise an invoice, credit note or receipt that was read before in
+  another file, such as a new scan: the same issuer and number send it to review,
+  with the earlier file and job in the reason.
+- Webhooks say what failed (`errors`, a count for each error code) and how many
+  reviews are open (`reviews_open`), so the receiver can raise an alarm.
+
 ## [0.6.1] - 2027-01-01
 
 ### Fixed

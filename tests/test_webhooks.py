@@ -10,6 +10,7 @@ import pytest
 from docket import config, job_store, webhooks
 from docket.errors import ConfigurationError
 from docket.job_store import JobOptions
+from tests.factories import make_result
 from tests.test_http_api import INVOICE, _files, _wait, client  # noqa: F401 - a fixture
 
 
@@ -119,6 +120,36 @@ def test_the_server_announces_a_job_it_ran(receiver, client):  # noqa: F811
     assert json.loads(body)["counts"]["succeeded"] == 1
     again = client.post("/jobs", files=_files(("a.txt", INVOICE.encode())), data={"document_type": "invoice"}).json()
     assert again["job_id"] == sent["job_id"] and len(receiver.requests) == 1
+
+
+def test_the_message_says_what_failed_and_how_much_waits(receiver, monkeypatch):
+    from docket import review_queue
+
+    monkeypatch.setattr(config, "REVIEW_QUEUE_ENABLED", True)
+    monkeypatch.setattr(review_queue, "count_pending", lambda: 12)
+    job = _ended()
+    error = {"code": "model_unavailable", "stage": "extract", "message": "monthly limit"}
+    failed = make_result(source="00000.txt", status="failed", error=error)
+    job_store.results_path(job.job_id).write_text(failed.model_dump_json() + "\n")
+    webhooks.deliver(job.job_id)
+    [(_, _, body)] = receiver.requests
+    event = json.loads(body)
+    assert (event["errors"], event["reviews_open"]) == ({"model_unavailable": 1}, 12)
+    assert "monthly limit" not in body.decode()
+
+
+def test_a_review_database_that_is_down_does_not_hold_back_the_message(receiver, monkeypatch):
+    from docket import review_queue
+
+    def down():
+        raise OSError("no database")
+
+    monkeypatch.setattr(config, "REVIEW_QUEUE_ENABLED", True)
+    monkeypatch.setattr(review_queue, "count_pending", down)
+    job = _ended()
+    webhooks.deliver(job.job_id)
+    [(_, _, body)] = receiver.requests
+    assert json.loads(body)["reviews_open"] is None
 
 
 def test_a_message_left_by_a_stopped_server_is_sent_at_the_next_start(receiver, monkeypatch):

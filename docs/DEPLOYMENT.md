@@ -60,9 +60,15 @@ When only some files of a job are known, or the options differ, they are read an
 carry `duplicate_of` with the earlier job and index. Check it before you book or
 pay an invoice.
 
-This compares bytes. A new scan or photo of the same invoice is another file:
-compare the supplier and the invoice number for that. Jobs deleted by
-`DOCKET_JOB_RETENTION_DAYS` are forgotten, and `/process` does not check at all.
+A new scan or photo of the same invoice is another file. It is read, and goes to
+review when an earlier document has the same issuer (tax number or name) and the
+same number; for a receipt the day has to match too. The reason names the earlier
+file and its job. Approve it if it is a different document after all.
+
+Limits: a number or issuer misread in one of the two files hides the repeat.
+Documents read before version 0.7.0 are not compared this way. Jobs deleted by
+`DOCKET_JOB_RETENTION_DAYS` are forgotten. `/process`, the command line and the
+library do not look for repeats.
 
 ## Webhook
 
@@ -70,7 +76,8 @@ With `DOCKET_WEBHOOK_URL` set, the server posts there when a job ends:
 
 ```json
 {"event": "job.completed", "job_id": "job_…", "status": "completed", "error": null,
- "created_at": "…", "counts": {"total": 1, "done": 1, "succeeded": 0, "needs_review": 1, "failed": 0},
+ "created_at": "…", "counts": {"total": 3, "done": 3, "succeeded": 1, "needs_review": 1, "failed": 1},
+ "errors": {"model_unavailable": 1}, "reviews_open": 12,
  "documents": [{"index": 0, "filename": "invoice.pdf", "sha256": "…", "duplicate_of": null}]}
 ```
 
@@ -78,6 +85,10 @@ With `DOCKET_WEBHOOK_URL` set, the server posts there when a job ends:
 at `counts`. `job.failed` means that the job itself broke. The message holds no
 extracted data; get it from `GET /jobs/{job_id}/results/{index}`.
 
+- **Alarms:** send yourself a message when `errors` is not empty (`model_unavailable`
+  means the model is down or its quota is used up) or when `reviews_open` grows past
+  what you can handle. It is `null` without a review queue. A server that is down
+  sends nothing: let an uptime monitor call `GET /health`.
 - **Retries:** any answer but 2xx is tried again, 10 times over about four hours.
   Redirects are not followed.
 - **Repeats:** a message can arrive twice. `X-Docket-Delivery` is then the same.
