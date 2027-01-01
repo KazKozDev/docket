@@ -8,6 +8,15 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 
 ## [Unreleased]
 
+### Fixed
+
+- A document the model never answered for (provider down, quota used up, wrong key)
+  now fails with the code `model_unavailable` and the provider's reason. It used to
+  go to review with no data and "extraction failed to produce valid structured
+  output", and since 0.6.0 sending the file again returned that empty result. To
+  read a file again that 0.6.0 left empty, send it with a new `Idempotency-Key`.
+- A second reading that gave nothing no longer replaces the data of the first.
+
 ## [0.6.0] - 2027-01-01
 
 ### Added

@@ -52,6 +52,10 @@ and nothing is read again. A job with a failed document does not count, so sendi
 its files again retries them: all are read, and those that succeeded before carry
 `duplicate_of`. To read the same files again anyway, send a new `Idempotency-Key`.
 
+When the model does not answer (it is down, its quota is used up, the key is wrong),
+the document fails with `model_unavailable` and the provider's reason, and does not
+enter the review queue. Send the files again once the model is back.
+
 When only some files of a job are known, or the options differ, they are read and
 carry `duplicate_of` with the earlier job and index. Check it before you book or
 pay an invoice.

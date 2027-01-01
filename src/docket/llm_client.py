@@ -116,6 +116,9 @@ class _Usage:
     # The provider refused a request or never took it in all its retries: this
     # document's other requests get one attempt each, not a minute of waiting.
     gave_up: bool = False
+    # Why the last request got no answer; None once one did, or when the
+    # provider only refused that one prompt.
+    unanswered: str | None = None
 
     def record(self, *texts: str, model: str | None = None, reply: LLMReply | None = None) -> None:
         self.calls += 1
@@ -193,8 +196,20 @@ class _ContextUsage:
     def gave_up(self) -> bool:
         return self._current().gave_up
 
-    def note_provider(self, *, gave_up: bool) -> None:
-        self._current().gave_up = gave_up
+    @property
+    def unanswered(self) -> str | None:
+        return self._current().unanswered
+
+    def note_answer(self) -> None:
+        current = self._current()
+        current.gave_up, current.unanswered = False, None
+
+    def note_failure(self, exc: LLMError) -> None:
+        current = self._current()
+        refused = isinstance(exc, LLMRequestError)
+        about_prompt = isinstance(exc, LLMAnswerError) or (isinstance(exc, LLMRequestError) and exc.about_this_prompt)
+        current.gave_up = current.gave_up or (refused and not about_prompt)
+        current.unanswered = None if about_prompt else str(exc)
 
     def cost(self) -> float | None:
         return self._current().cost()
@@ -207,6 +222,9 @@ class _ContextUsage:
 
 
 usage = _ContextUsage()
+
+
+_REASON_CHARS = 300  # of a provider's error message
 
 
 def _get_langfuse():
@@ -337,15 +355,14 @@ def _call(fn, *args, **kwargs) -> LLMReply:
     with limits.slot("llm"):
         try:
             reply = fn(*args, **kwargs)
-        except LLMRequestError as exc:
-            if not exc.about_this_prompt:
-                usage.note_provider(gave_up=True)
-            raise
-        except LLMError:
+        except LLMError as exc:
+            usage.note_failure(exc)
             raise
         except Exception as exc:  # a custom backend's own errors are model failures too
-            raise LLMError(f"{type(exc).__name__}: {exc}") from exc
-        usage.note_provider(gave_up=False)
+            failure = LLMError(f"{type(exc).__name__}: {exc}")
+            usage.note_failure(failure)
+            raise failure from exc
+        usage.note_answer()
         return reply
 
 
@@ -623,10 +640,25 @@ def pause_before_retry(attempt: int) -> None:
     time.sleep(_retry_delay(attempt))
 
 
+def _reason(response: httpx.Response) -> str:
+    """The provider's own words, such as "monthly limit reached"."""
+    try:
+        body = response.json()
+    except ValueError:
+        return ""
+    error = body.get("error", body) if isinstance(body, dict) else None
+    reason = error.get("message") if isinstance(error, dict) else error
+    return reason[:_REASON_CHARS] if isinstance(reason, str) else ""
+
+
 def _request_error(provider: str, exc: httpx.HTTPError, *, hosted: bool) -> LLMError:
     message = f"{provider} request failed: {exc}"
     if isinstance(exc, httpx.HTTPStatusError):
-        return LLMRequestError(message, status=exc.response.status_code)
+        status = exc.response.status_code
+        error = LLMRequestError(f"{provider} request failed: HTTP {status} {exc.response.reason_phrase}", status=status)
+        # What is said about a prompt may repeat the document's text.
+        reason = "" if error.about_this_prompt else _reason(exc.response)
+        return LLMRequestError(f"{error}: {reason}", status=status) if reason else error
     # A local model that timed out was asked once, and may only have been loading.
     if isinstance(exc, httpx.TimeoutException) and not hosted:
         return LLMError(message)
