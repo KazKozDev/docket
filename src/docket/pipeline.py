@@ -389,7 +389,8 @@ def _process(path: Path, resolved: ResolvedOptions, on_stage: StageCallback | No
     except UnsupportedDocument as exc:
         return review(_failed(path, document_id, "acquire", "unsupported_document", exc), resolved)
     except AcquisitionError as exc:
-        return review(_failed(path, document_id, "acquire", "no_text", exc), resolved)
+        code = "model_unavailable" if llm_usage.unanswered else "no_text"
+        return review(_failed(path, document_id, "acquire", code, exc), resolved)
     _notify(on_stage, "acquire", acquisition)
 
     result = _read(path, document_id, acquisition, resolved, stages, on_stage)
@@ -402,9 +403,14 @@ def _process(path: Path, resolved: ResolvedOptions, on_stage: StageCallback | No
             retry = None
         # Ties go to the re-read: reaching this branch means the OCR text
         # already failed validation, so it has no claim to the benefit of
-        # the doubt.
-        if retry is not None and _error_count(retry) <= _error_count(result):
+        # the doubt. An empty re-read has less than that: it read nothing.
+        emptied = retry is not None and retry.extracted is None and result.extracted is not None
+        if retry is not None and not emptied and _error_count(retry) <= _error_count(result):
             result, escalated = retry, True
+    if result.extracted is None and llm_usage.unanswered:
+        # Nobody has to review what was never read: it has to be sent again.
+        result = result.model_copy(update={"error": DocumentError(
+            code="model_unavailable", stage="extract", message=llm_usage.unanswered)})
 
     result = result.model_copy(
         update={

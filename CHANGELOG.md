@@ -8,6 +8,17 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 
 ## [Unreleased]
 
+## [0.6.1] - 2027-01-01
+
+### Fixed
+
+- A document the model never answered for (provider down, quota used up, wrong key)
+  now fails with the code `model_unavailable` and the provider's reason. It used to
+  go to review with no data and "extraction failed to produce valid structured
+  output", and since 0.6.0 sending the file again returned that empty result. To
+  read a file again that 0.6.0 left empty, send it with a new `Idempotency-Key`.
+- A second reading that gave nothing no longer replaces the data of the first.
+
 ## [0.6.0] - 2027-01-01
 
 ### Added
@@ -877,7 +888,8 @@ First packaged release.
   of the pipeline (a name collision introduced with `process_document`).
 - `docket <file> --export <format>` crashed because `PipelineResult` had no `document` attribute.
 
-[Unreleased]: https://github.com/KazKozDev/docket/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/KazKozDev/docket/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/KazKozDev/docket/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/KazKozDev/docket/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/KazKozDev/docket/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/KazKozDev/docket/compare/v0.3.0...v0.4.0
