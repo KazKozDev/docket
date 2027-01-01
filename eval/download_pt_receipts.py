@@ -20,7 +20,8 @@ sets, one to work on and one kept unseen to test the result. The dataset's field
 
 Empty fields are not graded, and neither is a date the label cut short.
 The labels are lower-cased and tokenised ("FS A / 42402"); the grading
-ignores case and punctuation. Written to
+ignores case and punctuation. Labels found wrong on the photo are corrected
+(`pt_labels.py`). Written to
 eval/pt_receipts/ as pt_<name>.jpg + pt_<name>.expected.json.
 """
 from __future__ import annotations
@@ -32,6 +33,8 @@ import urllib.parse
 import urllib.request
 from datetime import date
 from pathlib import Path
+
+from pt_labels import corrected
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "eval" / "pt_receipts"
@@ -108,7 +111,7 @@ def main() -> None:
         annotation = json.loads(_get(f"2_Annotations_Json/{name}.txt"))
         (out / f"pt_{name}.jpg").write_bytes(_get(f"1_Images/{name}.jpg"))
         (out / f"pt_{name}.expected.json").write_text(
-            json.dumps(expected_from(annotation), indent=2, ensure_ascii=False), encoding="utf-8")
+            json.dumps(corrected(f"pt_{name}", expected_from(annotation)), indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"wrote {len(list(out.glob('*.jpg')))} receipts to {out}")
 
 
