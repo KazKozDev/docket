@@ -72,6 +72,10 @@ def validate_bank_statement(stmt: BankStatement, ctx: ValidationContext) -> list
             )
         )
 
+    if not stmt.transactions and not _isclose(stmt.opening_balance, stmt.closing_balance):
+        issues.append(ValidationIssue(field="transactions", message=(
+            f"no transactions, but the balance went from {stmt.opening_balance:.2f} to {stmt.closing_balance:.2f}")))
+
     # If transactions are listed, verify sum of deposits and withdrawals
     if stmt.transactions:
         calc_deposits = round(

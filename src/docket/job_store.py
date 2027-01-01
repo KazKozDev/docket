@@ -11,11 +11,15 @@ each document finishes, so a restarted server resumes a job where it
 stopped (the batch engine skips documents already in results.jsonl) and
 nothing but job.json is ever rewritten.
 
+A file is known by its SHA-256. The same files with the same options come back as
+the job that has them; a file that has to be read again carries `duplicate_of`.
+
 Several server processes on one machine can share the folder: a job is run by
 whoever holds its `claim`, and jobs are created and removed one at a time.
 """
 from __future__ import annotations
 
+import hashlib
 import shutil
 import threading
 from collections.abc import Iterator
@@ -47,11 +51,19 @@ class JobOptions(BaseModel):
     include_layout: bool = False
 
 
+class DocumentRef(BaseModel):
+    job_id: str
+    index: int
+
+
 class JobDocument(BaseModel):
     index: int
     filename: str
     stored_as: str
     size: int
+    sha256: str | None = Field(default=None, description="Of the file's bytes; None in jobs of older versions.")
+    duplicate_of: DocumentRef | None = Field(
+        default=None, description="The earliest stored document with the same bytes: it may be booked already.")
 
 
 class JobCounts(BaseModel):
@@ -60,6 +72,14 @@ class JobCounts(BaseModel):
     succeeded: int = 0
     needs_review: int = 0
     failed: int = 0
+
+
+class WebhookDelivery(BaseModel):
+    """Whether the end of the job was announced (see webhooks.py)."""
+
+    status: Literal["pending", "sent", "failed"] = "pending"
+    attempts: int = 0
+    next_attempt_at: str
 
 
 class Job(BaseModel):
@@ -72,6 +92,7 @@ class Job(BaseModel):
     documents: list[JobDocument] = Field(default_factory=list)
     counts: JobCounts = Field(default_factory=JobCounts)
     error: str | None = None
+    webhook: WebhookDelivery | None = Field(default=None, description="None when no webhook was set as the job ended.")
 
 
 def _now() -> str:
@@ -129,35 +150,75 @@ def _write(job: Job) -> Job:
     return job
 
 
-def find_by_key(idempotency_key: str) -> Job | None:
-    for job in all_jobs():
-        if job.idempotency_key == idempotency_key:
-            return job
-    return None
+def _sha256(path: Path) -> str:
+    with path.open("rb") as handle:
+        digest = hashlib.sha256()
+        while chunk := handle.read(1024 * 1024):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _same_job(jobs: list[Job], hashes: list[str], options: JobOptions) -> Job | None:
+    """The latest job that read these files with these options, or is about to.
+    One with a failure does not count: sending the files again is how to retry."""
+    same = [job for job in jobs if job.status != "failed" and not job.counts.failed
+            and job.options == options and [d.sha256 for d in job.documents] == hashes]
+    return max(same, key=lambda job: job.created_at, default=None)
+
+
+def _read_documents(job: Job) -> list[JobDocument]:
+    """Documents of a job that were read or still will be, without the failed ones."""
+    if job.status != "failed" and not job.counts.failed:
+        return job.documents
+    succeeded = {document.index: result.status != "failed" for document, result in results(job)}
+    ended = job.status in ("completed", "failed")
+    return [d for d in job.documents if succeeded.get(d.index, not ended)]
+
+
+def _known_documents(jobs: list[Job], hashes: list[str]) -> dict[str, DocumentRef]:
+    """The earliest document that was read, for each of these contents."""
+    wanted = set(hashes)
+    sharing = [job for job in jobs if any(d.sha256 in wanted for d in job.documents)]
+    return {d.sha256: DocumentRef(job_id=job.job_id, index=d.index)
+            for job in sorted(sharing, key=lambda job: job.created_at, reverse=True)
+            for d in reversed(_read_documents(job)) if d.sha256 in wanted}
+
+
+def _store_documents(job_id: str, files: list[tuple[str, Path]], hashes: list[str],
+                     known: dict[str, DocumentRef]) -> list[JobDocument]:
+    target = uploads_dir(job_id)
+    target.mkdir(parents=True)
+    documents = []
+    for index, ((filename, staged), digest) in enumerate(zip(files, hashes, strict=True)):
+        stored = target / f"{index:05d}{staged.suffix}"
+        size = staged.stat().st_size
+        shutil.move(str(staged), stored)
+        first = known.get(digest) or DocumentRef(job_id=job_id, index=hashes.index(digest))
+        documents.append(JobDocument(
+            index=index, filename=filename, stored_as=stored.name, size=size, sha256=digest,
+            duplicate_of=None if first == DocumentRef(job_id=job_id, index=index) else first))
+    return documents
 
 
 def create(
     files: list[tuple[str, Path]], options: JobOptions, *, idempotency_key: str | None = None
 ) -> tuple[Job, bool]:
-    """Move staged uploads into a new job. Returns (job, created); with a
-    known idempotency key the existing job comes back and the staged files
-    are discarded."""
+    """Move staged uploads into a new job. Returns (job, created). A known
+    idempotency key, or without a key the same files and options, give the
+    existing job, and the staged files are discarded."""
+    hashes = [_sha256(staged) for _, staged in files]
     with _store_lock():
+        jobs = all_jobs()
         if idempotency_key:
-            existing = find_by_key(idempotency_key)
-            if existing is not None:
-                for _, staged in files:
-                    staged.unlink(missing_ok=True)
-                return existing, False
+            existing = next((job for job in jobs if job.idempotency_key == idempotency_key), None)
+        else:
+            existing = _same_job(jobs, hashes, options)
+        if existing is not None:
+            for _, staged in files:
+                staged.unlink(missing_ok=True)
+            return existing, False
         job_id = f"job_{uuid4().hex}"
-        target = uploads_dir(job_id)
-        target.mkdir(parents=True)
-        documents = []
-        for index, (filename, staged) in enumerate(files):
-            stored = target / f"{index:05d}{staged.suffix}"
-            size = staged.stat().st_size
-            shutil.move(str(staged), stored)
-            documents.append(JobDocument(index=index, filename=filename, stored_as=stored.name, size=size))
+        documents = _store_documents(job_id, files, hashes, _known_documents(jobs, hashes))
         job = Job(
             job_id=job_id,
             created_at=_now(),
@@ -276,10 +337,12 @@ def remove_uploads(job_id: str) -> None:
 
 
 __all__ = [
+    "DocumentRef",
     "Job",
     "JobCounts",
     "JobDocument",
     "JobOptions",
+    "WebhookDelivery",
     "all_jobs",
     "claim",
     "create",

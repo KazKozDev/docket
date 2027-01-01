@@ -43,6 +43,9 @@ def validate_waybill(wb: Waybill, ctx: ValidationContext) -> list[ValidationIssu
 
     issues.extend(_check_date_range("waybill_date", wb.waybill_date, max_years_ahead=1))
 
+    if not wb.items:
+        issues.append(ValidationIssue(field="items", message="no goods, and a waybill lists what is carried"))
+
     if wb.items:
         # Check quantities
         calc_qty = sum(item.quantity for item in wb.items)

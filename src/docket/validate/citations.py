@@ -332,6 +332,8 @@ _PARTY_NAME_PATHS = ("merchant_name", "seller.name", "buyer.name", "supplier.nam
 # Characters no company name is written with, or a colon inside a word run:
 # what a misread photo leaves in a name ("Brisa »concessáo Rodovi: lária").
 _ILLEGIBLE_NAME_RE = re.compile(r"[»«¦|~^`¬°{}\[\]<>@#*=\\]|[^\W\d_]:\s*[^\W\d_]")
+# A legal form with zeros for letters: "Sp. z 0.0." for "Sp. z o.o.", "s.r.0.".
+_ZERO_FOR_O_RE = re.compile(r"(?<![\w.])(?:(?:[a-z]\.\s?)+0\.|0\.\s?0\.?(?!\d))", re.IGNORECASE)
 
 
 def _check_name_legibility(document) -> list[ValidationIssue]:
@@ -340,7 +342,7 @@ def _check_name_legibility(document) -> list[ValidationIssue]:
     issues: list[ValidationIssue] = []
     for path in _PARTY_NAME_PATHS:
         value = value_at(document, path)
-        if isinstance(value, str) and _ILLEGIBLE_NAME_RE.search(value):
+        if isinstance(value, str) and (_ILLEGIBLE_NAME_RE.search(value) or _ZERO_FOR_O_RE.search(value)):
             issues.append(ValidationIssue(
                 field=path, message=f"{value!r} holds characters no name is written with — likely misread",
             ))

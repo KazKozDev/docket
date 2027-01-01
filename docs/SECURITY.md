@@ -39,6 +39,10 @@ scanning and retention rules around the HTTP service and its job directory.
 `DOCKET_JOB_RETENTION_DAYS` deletes finished jobs; copies of reviewed documents
 and the review database are yours to clean up.
 
+The webhook address is a setting, never part of a request: a caller could
+otherwise make the server post inside your network. It is treated as a secret,
+since it often holds a token. Use `https://` and check `X-Docket-Signature`.
+
 With only `DOCKET_API_KEY`, the reviewer's name in the review history is
 whatever the client sends. Set `DOCKET_REVIEWER_KEYS=alice=...,bob=...` where
 the history has to prove who decided.

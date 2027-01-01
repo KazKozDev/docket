@@ -233,3 +233,13 @@ def test_a_long_run_of_letters_does_not_stall_the_date_check():
     assert _named_month_dates("a" * 200_000 + " June 2, 2026") != set()
 
     assert time.perf_counter() - started < 2
+
+
+@pytest.mark.parametrize(("line", "terms", "missed"), [
+    ("Date | 04/01/2026", "balance at 30 days", True), ("Agreed 2026-04-01", "Net 30", True),
+    ("Shipped 2026-03-20", "Net 30", False), ("Date | 2026-04-01", None, False)])
+def test_a_due_date_left_out_is_seen_by_the_payment_terms(line, terms, missed):
+    page = _page(line, "Sent 03/17/2026", *([terms] if terms else []))
+    result = _check(page, payment_terms=terms)
+
+    assert ("due_date" in _error_fields(result)) is missed

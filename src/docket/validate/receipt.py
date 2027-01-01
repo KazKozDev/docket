@@ -9,6 +9,7 @@ from .citations import _check_cited_sources
 from .dates import _check_date_convention, _check_date_range
 from .numbers import _isclose
 from .receipt_numbers import check_merchant_number
+from .receipt_page import check_receipt_page
 from .tax_ids import _TAX_ID_RE, _bare_tax_number_ok, _tax_country
 from .witness import _check_witness_contradicts, _unconfirmed_vlm_issue
 
@@ -182,6 +183,8 @@ def validate_receipt(rec: Receipt, ctx: ValidationContext) -> list[ValidationIss
     issues.extend(_check_merchant_tax_id(rec, ctx.raw_text) or check_merchant_number(rec, ctx.raw_text))
     for check in (_check_line_prices, _check_items_sum, _check_total, _check_payment):
         issues.extend(check(rec))
+    if ctx.raw_text:
+        issues.extend(check_receipt_page(rec, ctx.raw_text))
     if ctx.raw_text is not None:
         issues.extend(_check_against_page(rec, ctx.raw_text, ctx.witness_pages))
     return issues

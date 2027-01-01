@@ -16,7 +16,7 @@ result.document.total_amount                 # 734.23
 result.field_sources["total_amount"].quote   # 'Gesamtbetrag: 734,23 EUR'
 ```
 
-Your own model, local or hosted · Checks work without a model · Open source (MIT)
+Your own model, local or hosted · Checks work without a model · Open source (Apache 2.0)
 
 ---
 
@@ -151,7 +151,7 @@ PDF, photo → text layer or OCR → document type → model: fields + quoted li
 
 The checks cover arithmetic to the cent, dates, IBAN and VAT check digits, whether bank and tax numbers and the currency match the page, and whether each quoted line is on the page and states that value. If OCR is unsure of a page, a vision model can read it again.
 
-The same engine runs from the shell with `docket process invoice.pdf`, as an [HTTP API](https://github.com/KazKozDev/docket/blob/master/examples/api_client.sh) with `docket-api`, and in a [macOS app](https://github.com/KazKozDev/docket/blob/master/docs/DESKTOP.md) you build from source.
+The same engine runs from the shell with `docket process invoice.pdf`, as an [HTTP API](https://github.com/KazKozDev/docket/blob/master/examples/api_client.sh) with `docket-api` ([on a server](https://github.com/KazKozDev/docket/blob/master/docs/DEPLOYMENT.md)), and in a [macOS app](https://github.com/KazKozDev/docket/blob/master/docs/DESKTOP.md) you build from source.
 
 ## Configuration
 
@@ -174,8 +174,8 @@ All settings, including the TOML file: [docket.example.toml](https://github.com/
 
 ## Limitations
 
-- **`succeeded` is not a guarantee.** On 28 sample European PDFs, 3 of the 9 that passed without review still had a wrong field. A misread name that is copied faithfully from the page passes too. See the [benchmarks](https://github.com/KazKozDev/docket/blob/master/docs/BENCHMARKS.md).
-- **Phone photos of receipts are harder.** On 50 Portuguese receipts, 47 totals were right and 34 documents went to review.
+- **`succeeded` is not a guarantee.** On 33 photographed Portuguese receipts docket had not been tuned on, 8 of the 14 that passed without review had a wrong field. The checks have since been improved on those same receipts and on 28 sample European PDFs, where none of the 6 that pass is wrong now. New documents have not been measured yet. A misread name that is copied faithfully from the page passes too. See the [benchmarks](https://github.com/KazKozDev/docket/blob/master/docs/BENCHMARKS.md).
+- **Phone photos of receipts are harder.** On 50 other receipts, 48 totals were right and 38 documents went to review, 12 of them with nothing wrong.
 - **The model has to quote its sources.** On a two-page test invoice, `gemma4:31b-mlx` got the amounts right but returned no quotes, so docket sent the invoice to review. Try your model on your own documents first.
 - **Facturae output is not checked** against the official Spanish schema.
 - **Windows is untested.** CI runs on Linux.
@@ -184,7 +184,7 @@ All settings, including the TOML file: [docket.example.toml](https://github.com/
 
 <div align="center">
 
-![macOS](https://img.shields.io/badge/macOS-333?style=flat-square&logo=apple&logoColor=fff) ![Linux](https://img.shields.io/badge/Linux-333?style=flat-square&logo=linux&logoColor=fff) [![CI](https://img.shields.io/github/actions/workflow/status/KazKozDev/docket/ci.yml?branch=master&style=flat-square&label=CI)](https://github.com/KazKozDev/docket/actions/workflows/ci.yml) [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-333?style=flat-square&logo=python&logoColor=fff)](https://github.com/KazKozDev/docket/blob/master/pyproject.toml) [![License](https://img.shields.io/badge/License-MIT-333?style=flat-square)](https://github.com/KazKozDev/docket/blob/master/LICENSE) [![PyPI](https://img.shields.io/pypi/v/docket-idp?style=flat-square&color=333)](https://pypi.org/project/docket-idp/)
+![macOS](https://img.shields.io/badge/macOS-333?style=flat-square&logo=apple&logoColor=fff) ![Linux](https://img.shields.io/badge/Linux-333?style=flat-square&logo=linux&logoColor=fff) [![CI](https://img.shields.io/github/actions/workflow/status/KazKozDev/docket/ci.yml?branch=master&style=flat-square&label=CI)](https://github.com/KazKozDev/docket/actions/workflows/ci.yml) [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-333?style=flat-square&logo=python&logoColor=fff)](https://github.com/KazKozDev/docket/blob/master/pyproject.toml) [![License](https://img.shields.io/badge/License-Apache--2.0-333?style=flat-square)](https://github.com/KazKozDev/docket/blob/master/LICENSE) [![PyPI](https://img.shields.io/pypi/v/docket-idp?style=flat-square&color=333)](https://pypi.org/project/docket-idp/)
 
 [Issues](https://github.com/KazKozDev/docket/issues) · [CONTRIBUTING](https://github.com/KazKozDev/docket/blob/master/CONTRIBUTING.md) · [SECURITY](https://github.com/KazKozDev/docket/blob/master/docs/SECURITY.md) · [LICENSE](https://github.com/KazKozDev/docket/blob/master/LICENSE) · [ARCHITECTURE](https://github.com/KazKozDev/docket/blob/master/docs/ARCHITECTURE.md) · [CHANGELOG](https://github.com/KazKozDev/docket/blob/master/CHANGELOG.md) · [Examples](https://github.com/KazKozDev/docket/tree/master/examples) · [LinkedIn](https://www.linkedin.com/in/kazkozdev/)
 

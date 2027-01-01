@@ -170,6 +170,24 @@ def _follows_from_terms(due: date, issued: date, raw_text: str) -> bool:
     return False
 
 
+def _term_ends(issued: date, terms: str) -> set[date]:
+    """The days on which the number of days in the payment terms runs out,
+    counted to the day or to the end of that month."""
+    days = {int(n) for n in re.findall(r"(?<![\d.,])\d{1,3}(?![\d.,]*[\d%])", terms)}
+    ends = {issued + timedelta(days=n) for n in days if 0 < n <= _LONGEST_TERM_DAYS}
+    return ends | {end.replace(day=monthrange(end.year, end.month)[1]) for end in ends}
+
+
+def _check_due_date_left_out(inv, raw_text: str) -> list[ValidationIssue]:
+    """No due date, though the page prints the day the payment terms lead to."""
+    if inv.due_date is not None or not inv.payment_terms:
+        return []
+    printed = _dates_in(raw_text, _convention_from_dates(raw_text)) or set()
+    found = sorted((printed & _term_ends(inv.issue_date, inv.payment_terms)) - {inv.issue_date})
+    return [ValidationIssue(field="due_date", message=(
+        f"left out, but the page prints {found[0].isoformat()}, where the payment terms end"))] if found else []
+
+
 def _check_due_date_on_page(inv, raw_text: str) -> list[ValidationIssue]:
     """A due date must be printed, or follow from the printed payment terms.
 

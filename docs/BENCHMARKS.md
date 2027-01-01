@@ -76,8 +76,8 @@ vision model as fallback.
   - The market receipt: `card_last_four` was missing. It was left out, not
     misread, and no check can see an omission.
   - The waybill: Tesseract read the carrier's "Sp. z o.o." as "Sp. z 0.0.",
-    and the model copied it faithfully. The cited line shows the same
-    misreading, so the checks agree with it.
+    and the model copied it faithfully. Today's checks report zeros in a legal
+    form, so this one now goes to review.
 - **Citations:** 0.98 of fields and 0.91 of line-item rows cite a line
   found on the page.
 - **Vendor templates:** they read 2 of the 14 scans. On one of them,
@@ -129,6 +129,12 @@ checked as party names, and IBANs are labelled without print spacing.
     column ("Ingmar N. Fo" for "Theodor Est"). The name is printed on the
     page, so no check can object.
   - One French sample had its due date left out.
+- **With today's checks**, replayed on the same extractions: 22 of the 28 PDFs
+  and 22 of the 28 scans go to review, and none of the 6 and 6 that pass has a
+  wrong field. All the errors above are caught: the buyer by its place on the
+  page, the due date because the page prints the day on which the payment terms
+  end. The checks were written with these files at hand, so this is not a
+  measure of new documents.
 - **The vision model on scans:** it read about half of the rendered pages,
   because docket judged the Tesseract text unusable. That is why scans are
   slower.
@@ -277,14 +283,29 @@ The same saved results, with today's checks and the corrected labels:
 | documents | 50 | 33 |
 | every graded field right | 23 | 12 |
 | total right | 48 | 32 |
-| passed without review | 14 | 14 |
-| of those, with a wrong field | 3 | 8 |
+| passed without review | 12 | 7 |
+| of those, with a wrong field | 1 | 1 |
 | right, but sent to review | 12 | 6 |
 
 Only disagreements were looked at, so a label that is wrong in the same way as the
 result stays unnoticed; for taxes this was checked, and none was found. The
-held-out set is no longer fully independent: one check was narrowed after a false
-alarm in it.
+held-out set is no longer independent. Before its errors were read, 8 of its 14
+passed receipts had a wrong field, and that is the better estimate for new
+receipts. The checks that stop 7 of those 8 were written from them: a tax that
+differs from the table of rates, a document number with more than one slash, a
+name cut short, a tax number left out or taken from the customer, and a tax number
+checked as Portuguese because the slip cites the CIVA. Two more
+checks came from the working set: an invoice number printed beside the number that
+was taken, and a name one letter away from the shop's web address. Each of the two
+fired on one or two receipts, all of them wrong, which is little evidence.
+
+The receipt that still passes in each set has a digit misread in its number.
+`DOCKET_OCR_SECOND_READING=paddle` catches both.
+
+Every line item lost, planted in the documents that pass: golden 10 of 10 caught
+(8 of 11 before), ZUGFeRD PDFs 8 of 8 (6 of 9), ZUGFeRD scans 7 of 8 (3 of 8),
+receipts 13 of 13 (11 of 20). The one still missed is a French credit note whose
+columns Tesseract reads one after another.
 
 ## Classification
 

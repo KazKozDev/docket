@@ -49,6 +49,17 @@ _PT_POSTAL_CODE_RE = re.compile(r"(?<![\d-])\d{4}\s?-\s?\d{3}(?![\d-])\s*[^\W\d_
 _PT_TAX_WORD_RE = re.compile(r"\b(?:nif|nipc|contribuinte|iva)\b", re.IGNORECASE)
 
 
+# The Portuguese VAT code, cited on till slips that print no address. Angola
+# and Mozambique have a CIVA too, but not the euro.
+_PT_VAT_CODE_RE = re.compile(r"\bCIVA\b")
+_EURO_RE = re.compile(r"€|\bEUR", re.IGNORECASE)
+
+
+def is_portuguese_page(raw_text: str) -> bool:
+    return bool(_PT_POSTAL_CODE_RE.search(raw_text) and _PT_TAX_WORD_RE.search(raw_text)
+                or _PT_VAT_CODE_RE.search(raw_text) and _EURO_RE.search(raw_text))
+
+
 def _tax_country(value: str, country: str | None, raw_text: str | None) -> str | None:
     """The country a bare number is checked for: the stated one, or Portugal
     where the page or the label of the number shows it. Without a country no
@@ -58,7 +69,7 @@ def _tax_country(value: str, country: str | None, raw_text: str | None) -> str |
         return country
     if re.search(rf"\bnipc\W*{re.escape(number)}", f"{value}\n{raw_text}", re.IGNORECASE):
         return "PT"  # no other country has a NIPC
-    return "PT" if _PT_POSTAL_CODE_RE.search(raw_text) and _PT_TAX_WORD_RE.search(raw_text) else None
+    return "PT" if is_portuguese_page(raw_text) else None
 
 
 def _printed_address(party: Party) -> str:

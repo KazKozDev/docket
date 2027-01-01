@@ -419,6 +419,7 @@ def _process(path: Path, resolved: ResolvedOptions, on_stage: StageCallback | No
                     "llm_output_tokens": llm_usage.output_tokens,
                     "llm_unreported_calls": llm_usage.unreported_calls,
                     "llm_estimated_tokens": llm_usage.estimated_tokens,
+                    "llm_cost": llm_usage.cost(),
                     "escalated_to_vlm": escalated,
                 }
             )

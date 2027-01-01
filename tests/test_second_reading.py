@@ -11,6 +11,8 @@ from docket.layout import text_only_page
 from docket.ocr import AcquisitionOptions, acquire
 from docket.options import resolve
 from docket.validate import validate
+from docket.validate.citations import _check_name_legibility
+from docket.validate.witness import check_second_reading
 from tests.factories import ScriptedBackend, words_page, write_png
 
 LINES = ["Cafe Sol", "NIF 509094570", "2026-03-02", "FS 2026/1184", "TOTAL 12.00"]
@@ -214,3 +216,18 @@ def test_only_the_portuguese_party_of_an_invoice_is_checked_as_one():
     assert _tax_errors(berlin, lisbon, "123456788", "500483310") == set()
     assert _tax_errors(lisbon, berlin, "500483910", "123456788") == {"seller.tax_ids[0]"}
     assert _tax_errors(berlin, lisbon, "123456788", "500483910") == {"buyer.tax_ids[0]"}
+
+
+def test_a_misread_document_type_does_not_hide_a_misread_number():
+    receipt = get_schema("receipt").model.model_validate({
+        "merchant_name": "Cafe Sol", "transaction_date": "2026-03-02", "total_amount": 5.0, "receipt_number": "FS 102/272767"})
+    fields = [[i.field for i in check_second_reading(receipt, "FS 102/272767", [second])]
+              for second in ("F3 102/272769", "F3 102/272767")]
+    assert fields == [["receipt_number"], []]
+
+
+@pytest.mark.parametrize(("name", "legible"), [
+    ("TransEuro Sp. z 0.0.", False), ("Novak s.r.0.", False), ("TransEuro Sp. z o.o.", True), ("Studio 10.0", True)])
+def test_zeros_in_a_legal_form_are_misread_letters(name, legible):
+    receipt = get_schema("receipt").model.model_validate({"merchant_name": name, "transaction_date": "2026-03-02", "total_amount": 5.0})
+    assert (not _check_name_legibility(receipt)) is legible

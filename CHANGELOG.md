@@ -8,8 +8,19 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-01
+
 ### Added
 
+- `DOCKET_WEBHOOK_URL`: the HTTP server posts a message there when a job ends, with
+  its status, counts and file names. It is signed with `DOCKET_WEBHOOK_SECRET`, tried
+  again when it is refused, and survives a restart.
+- `DOCKET_LLM_PRICES` gives the price of each model. Results then state the cost of
+  their model calls in `metrics.llm_cost`, and `results.csv` has a column for it.
+- Documents of an HTTP job have a `sha256`, and `duplicate_of` when the same file was
+  read before.
+- `compose.yaml` and `docs/DEPLOYMENT.md`: running docket on a server, backing it up
+  and restoring it. CI goes through all of it.
 - `DOCKET_REVIEWER_KEYS` gives every reviewer an API key of their own. The
   review history then names the owner of the key instead of the `actor` the
   client sent, and the shared `DOCKET_API_KEY` can no longer decide a review.
@@ -43,10 +54,26 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
   library and the CLI too.
 - A Portuguese tax number is checked by its check digit when the model gave no
   country but the receipt, or that party of an invoice, has a Portuguese address,
-  or the number is labelled NIPC. A label copied along with the number ("NIPC 502
+  the receipt cites the CIVA (the VAT code) and is in euros, or the number is
+  labelled NIPC. A label copied along with the number ("NIPC 502
   790 024") no longer makes a right number fail.
 - On a receipt with two Portuguese tax numbers, one of them in the heading, taking
-  the other for the merchant's is reported: it is usually the customer's.
+  the other for the merchant's is reported: it is usually the customer's. So is
+  a number left out though the heading prints it, and a customer's number when the
+  merchant's stands under the shop's name in the footer.
+- More receipt errors are reported: a tax that differs from the sum of the
+  receipt's table of rates, a name cut off inside a word the page prints whole
+  elsewhere, a Portuguese document number with more than one slash, a number without a document
+  type though the slip prints an invoice number, and a name one letter away from the
+  shop's web address.
+- A waybill without goods goes to review, and so does a name with zeros in its legal
+  form ("Sp. z 0.0."). A second OCR reading that misreads the type of a document
+  number ("F3" for "FS") still checks the number itself.
+- An invoice without a due date goes to review when the page prints the day on
+  which its payment terms end.
+- Lost rows are also seen when each row takes two lines, when a receipt lists only
+  names and prices or prints the tax rate after the price, and when a bank statement has no transactions though its
+  balance changed.
 
 ### Changed
 
@@ -58,15 +85,15 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
   loads. An application that registers schemas, validators, vendor templates or
   OCR backends in code must set `DOCKET_WORKER_PROCESSES=0`; the server refuses to
   start otherwise.
+- **Breaking:** `POST /jobs` with the same files and options as an earlier job returns
+  that job, where it used to read the files again. A job with a failure does not
+  count. Send a new `Idempotency-Key` to read the files again.
 - HTTP jobs store each result as soon as it is ready. One slow document no longer
   holds back the results after it.
 - **Breaking:** there is no default model provider any more; it was Ollama. Set
   `DOCKET_LLM_PROVIDER` to `openai` (any OpenAI-compatible server, local or
   hosted) or `ollama`, or pass `ProcessOptions(llm=...)`. To keep the old
   behaviour, set `DOCKET_LLM_PROVIDER=ollama`.
-- License changed from Apache-2.0 to MIT. Releases up to 0.5.0 stay under
-  Apache-2.0, and the bundled third-party validation files keep their own
-  licenses (see `NOTICE`).
 
 ### Fixed
 
@@ -850,7 +877,8 @@ First packaged release.
   of the pipeline (a name collision introduced with `process_document`).
 - `docket <file> --export <format>` crashed because `PipelineResult` had no `document` attribute.
 
-[Unreleased]: https://github.com/KazKozDev/docket/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/KazKozDev/docket/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/KazKozDev/docket/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/KazKozDev/docket/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/KazKozDev/docket/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/KazKozDev/docket/compare/v0.2.0...v0.3.0

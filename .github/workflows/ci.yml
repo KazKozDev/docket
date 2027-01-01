@@ -165,3 +165,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build image
         run: docker build -t docket:ci .
+      # Start, webhook, backup and restore, as docs/DEPLOYMENT.md has them.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install httpx
+      - run: python scripts/check_deployment.py

@@ -139,6 +139,8 @@ def _check_witness_contradicts(
 # One misread digit in a short number, two in a long one.
 _DIGITS_PER_MISREAD = 8
 _MIN_DIGITS = 4
+# "FS 102/272769": a misread in the document type must not hide one in the number.
+_TYPE_PREFIX_RE = re.compile(r"^[A-Z]{2,3}\s+(?=\S*\d)")
 
 
 def _misread_as(number: str, text: str, page: str) -> str | None:
@@ -216,7 +218,7 @@ def check_second_reading(document: BaseModel, raw_text: str, readings: list[str 
         leaf = path.rsplit(".", 1)[-1]
         if not isinstance(value, str) or not (kind in _IDENTIFIER_KINDS or leaf in _REFERENCES or leaf.endswith("_number")):
             continue
-        number = _alnum(value)
+        number = _alnum(_TYPE_PREFIX_RE.sub("", value))
         if sum(c.isdigit() for c in number) < _MIN_DIGITS or number in _alnum(text) or _checked_by_digits(value):
             continue
         if misread := _misread_as(number, text, raw_text):
