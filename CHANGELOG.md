@@ -15,6 +15,21 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
   with the earlier file and job in the reason.
 - Webhooks say what failed (`errors`, a count for each error code) and how many
   reviews are open (`reviews_open`), so the receiver can raise an alarm.
+- `DOCKET_LLM_PROVIDER=omlx` and `OMLXBackend`: models served by oMLX on a Mac with
+  Apple Silicon. `DOCKET_ENABLE_THINKING` applies to them, and the desktop app offers
+  them in its settings.
+- `DOCKET_LLM_TIMEOUT_S`: how long a local model may take for one text request.
+
+### Changed
+
+- That limit is 600 seconds. It was fixed at 120, too short for a laptop to quote
+  the source of every row.
+
+### Fixed
+
+- Citations are now required in the schema a model is asked to fill. They were
+  optional there, so a local model could leave them all out, and every document it
+  read went to review.
 
 ## [0.6.1] - 2027-01-01
 

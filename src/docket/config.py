@@ -79,14 +79,16 @@ SETTINGS: tuple[Setting, ...] = (
     # where documents are sent is the user's choice.
     Setting("LLM_PROVIDER", "llm.provider", "DOCKET_LLM_PROVIDER", "choice", None,
             "Required unless a backend is passed in code: 'openai' (any OpenAI-compatible Chat Completions "
-            "API: vLLM, llama.cpp, LM Studio, Mistral, OpenAI, Azure OpenAI) or 'ollama' (local or cloud "
-            "Ollama).", choices=("openai", "ollama"), optional=True, lower=True),
+            "API: vLLM, llama.cpp, LM Studio, Mistral, OpenAI, Azure OpenAI), 'ollama' (local or cloud "
+            "Ollama) or 'omlx' (oMLX on Apple Silicon).", choices=("openai", "ollama", "omlx"), optional=True, lower=True),
     Setting("OLLAMA_HOST", "llm.ollama_host", "OLLAMA_HOST", "str", "http://localhost:11434",
             "Ollama server URL."),
+    Setting("OMLX_HOST", "llm.omlx_host", "DOCKET_OMLX_HOST", "str", "http://localhost:8000",
+            "oMLX server URL."),
     Setting("LLM_BASE_URL", "llm.base_url", "DOCKET_LLM_BASE_URL", "str", "https://api.openai.com/v1",
             "Base URL of the OpenAI-compatible API."),
     Setting("LLM_API_KEY", "llm.api_key", "DOCKET_LLM_API_KEY", "secret", None,
-            "API key for the OpenAI-compatible API.", optional=True),
+            "API key for the OpenAI-compatible API, or for oMLX when it asks for one.", optional=True),
     # No default model: whichever one docket picked would be a download, or a
     # hosted service the document goes to, that nobody chose.
     Setting("TEXT_MODEL", "llm.text_model", "DOCKET_TEXT_MODEL", "str", "",
@@ -95,13 +97,17 @@ SETTINGS: tuple[Setting, ...] = (
             "Model that reads page images (the vlm OCR backend); empty makes vlm unavailable."),
     Setting("LLM_STRUCTURED_OUTPUT", "llm.structured_output", "DOCKET_LLM_STRUCTURED_OUTPUT", "choice",
             "json_schema",
-            "openai provider: 'json_schema' sends the extraction schema for constrained decoding "
+            "openai and omlx providers: 'json_schema' sends the extraction schema for constrained decoding "
             "(falling back to 'json_object' where the server refuses it); 'json_object' never sends it.",
             choices=("json_schema", "json_object"), lower=True),
     Setting("MAX_EXTRACT_RETRIES", "llm.max_extract_retries", "DOCKET_MAX_EXTRACT_RETRIES", "int", 2,
             "Extra attempts when the model's output fails the schema.", minimum=0, maximum=10),
     Setting("EXTRACT_CHUNK_CHARS", "llm.extract_chunk_chars", "DOCKET_EXTRACT_CHUNK_CHARS", "int", 12000,
             "Longest text sent in one extraction call; longer documents are chunked.", minimum=1000),
+    # A laptop writes some 15 tokens a second, and quoting the source of every
+    # row takes thousands.
+    Setting("LLM_TIMEOUT_S", "llm.timeout_s", "DOCKET_LLM_TIMEOUT_S", "float", 600.0,
+            "Timeout for one text request to a local model, seconds.", minimum=1),
     # A full-page scan through a local vision model is slow: 40 s+ is normal on
     # a laptop, a dense form can take minutes. Too low a timeout turns a slow
     # document into a failed one.
@@ -510,6 +516,7 @@ CONFIG_FILE: Path | None = None
 
 LLM_PROVIDER: str | None
 OLLAMA_HOST: str
+OMLX_HOST: str
 LLM_BASE_URL: str
 LLM_API_KEY: str | None
 TEXT_MODEL: str
@@ -518,6 +525,7 @@ LLM_STRUCTURED_OUTPUT: str
 MAX_EXTRACT_RETRIES: int
 EXTRACT_CHUNK_CHARS: int
 VISION_TIMEOUT_S: float
+LLM_TIMEOUT_S: float
 LLM_HOSTED_TIMEOUT_S: float
 LLM_RETRIES: int
 ENABLE_THINKING: bool

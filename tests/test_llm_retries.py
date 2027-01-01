@@ -55,7 +55,7 @@ def test_a_local_model_keeps_its_timeout_and_is_not_retried_after_one(server):
     fake = server(httpx.ReadTimeout("slow laptop"), 200)
     with pytest.raises(llm_client.LLMError):
         llm_client.chat_json("x")
-    assert fake.timeouts == [120.0]
+    assert fake.timeouts == [config.LLM_TIMEOUT_S]
 
 
 def test_server_errors_are_retried_for_every_model(server):

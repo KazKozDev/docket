@@ -99,12 +99,11 @@ def _validated_call(
     model_cls: type[BaseModel],
     *,
     max_retries: int,
-    schema: dict | None = None,
+    schema: dict,
     complete: Callable[[dict], dict] = dict,
 ) -> tuple[BaseModel | None, int]:
     """Ask until the answer fits the model. `complete` adds what was read
     elsewhere to an answer given in a narrower `schema`."""
-    schema = schema or model_cls.model_json_schema()
     attempt = 0
     while attempt <= max_retries:
         attempt += 1
@@ -171,6 +170,16 @@ The chunk continues a table that began earlier in the document. Extract every
 one of its rows. The table's header line was:
 {header}
 """
+
+
+def _requested_schema(model_cls: type[BaseModel]) -> dict:
+    """The schema a document is asked for in. Its citations are required here,
+    though a document without them is valid: constrained to a schema where they
+    are optional, a local model leaves them all out."""
+    schema = model_cls.model_json_schema()
+    required = schema.get("required", [])
+    asked = [name for name in ("field_locations",) if name in schema.get("properties", {}) and name not in required]
+    return {**schema, "required": [*required, *asked]}
 
 
 def _partial_schema(schema: dict) -> dict:
@@ -254,7 +263,7 @@ def extract_pages(
 ) -> tuple[BaseModel | None, int]:
     """Extract all pages, chunking and merging when the source exceeds context."""
     max_retries = config.MAX_EXTRACT_RETRIES if max_retries is None else max_retries
-    schema = model_cls.model_json_schema()
+    schema = _requested_schema(model_cls)
     chunks = _page_chunks(pages, max(1000, config.EXTRACT_CHUNK_CHARS)) or [""]
 
     if len(chunks) == 1:
@@ -264,7 +273,7 @@ def extract_pages(
             text=full_text,
             date_instruction=_date_instruction_for(full_text),
         )
-        return _validated_call(prompt, full_text, model_cls, max_retries=max_retries)
+        return _validated_call(prompt, full_text, model_cls, max_retries=max_retries, schema=schema)
 
     partial_schema = _partial_schema(schema)
     candidates: list[dict] = []
@@ -295,7 +304,7 @@ def _merge(
     if len(read) < len(candidates):  # some chunk was not read: the model needs its source
         text = json.dumps(candidates, ensure_ascii=False)
         prompt = _MERGE_PROMPT.format(schema=json.dumps(schema, ensure_ascii=False), candidates=text)
-        return _validated_call(prompt, text, model_cls, max_retries=max_retries)
+        return _validated_call(prompt, text, model_cls, max_retries=max_retries, schema=schema)
 
     joined = chunk_merge.join(read, schema)
     if not joined.conflicts:

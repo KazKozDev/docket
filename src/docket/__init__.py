@@ -81,6 +81,7 @@ from .llm_client import (
     LLMError,
     LLMReply,
     OllamaBackend,
+    OMLXBackend,
     OpenAICompatibleBackend,
 )
 from .matching import (
@@ -173,6 +174,7 @@ __all__ = [
     "MatchResult",
     "MatchingStatus",
     "Money",
+    "OMLXBackend",
     "OcrBackend",
     "OcrOptions",
     "OcrSettings",

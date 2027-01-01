@@ -282,6 +282,8 @@ def list_models(*, vision_only: bool = False, timeout: float = 10.0) -> list[str
     Returns an empty list if the server isn't reachable or no provider was
     chosen; callers should treat that as "offer no choices", not as an error worth crashing a UI over.
     """
+    if config.LLM_PROVIDER == "omlx":
+        return _omlx_models(vision_only=vision_only, timeout=timeout)
     if config.LLM_PROVIDER == "openai":
         # /models reports no capabilities, so every model is offered as-is.
         backend = OpenAICompatibleBackend()
@@ -305,6 +307,18 @@ def list_models(*, vision_only: bool = False, timeout: float = 10.0) -> list[str
     return sorted(names)
 
 
+def _omlx_models(*, vision_only: bool, timeout: float) -> list[str]:
+    """oMLX lists embedding and speech models too, and says what each one is."""
+    backend = OMLXBackend()
+    kinds = {"vlm"} if vision_only else {"llm", "vlm"}
+    try:
+        resp = httpx.get(f"{backend.base_url}/models", headers=backend._headers(), timeout=timeout)
+        resp.raise_for_status()
+        return sorted(m["id"] for m in resp.json().get("data", []) if m.get("model_type") in kinds)
+    except (httpx.HTTPError, ValueError, KeyError):
+        return []
+
+
 _VISION_PROMPT = (
     "Transcribe every piece of text visible in this document image, "
     "verbatim, preserving line order. Where the layout shows columns, "
@@ -326,9 +340,11 @@ def default_backend() -> LLMBackend:
         return OpenAICompatibleBackend()
     if config.LLM_PROVIDER == "ollama":
         return OllamaBackend()
+    if config.LLM_PROVIDER == "omlx":
+        return OMLXBackend()
     raise ConfigurationError(
         "no model provider: set DOCKET_LLM_PROVIDER to 'openai' (any OpenAI-compatible server, local "
-        "or hosted) or 'ollama', or pass ProcessOptions(llm=...)"
+        "or hosted), 'ollama' or 'omlx', or pass ProcessOptions(llm=...)"
     )
 
 
@@ -366,7 +382,7 @@ def _call(fn, *args, **kwargs) -> LLMReply:
         return reply
 
 
-def chat_json(prompt: str, *, timeout: float = 120.0, schema: dict | None = None) -> dict:
+def chat_json(prompt: str, *, timeout: float | None = None, schema: dict | None = None) -> dict:
     """Send a prompt, ask for a JSON object back, return it parsed.
 
     `schema` goes to the backend for constrained decoding where the runtime
@@ -374,6 +390,7 @@ def chat_json(prompt: str, *, timeout: float = 120.0, schema: dict | None = None
     """
     backend = current_backend()
     model = backend.text_model
+    timeout = config.LLM_TIMEOUT_S if timeout is None else timeout
     start = time.monotonic()
     reply = _call(backend.generate_json, prompt, schema=schema, timeout=timeout)
     content = reply.content
@@ -566,13 +583,17 @@ class OpenAICompatibleBackend:
         }
         return self._chat(self.vision_model, [message], timeout=timeout)
 
+    def _extra(self) -> dict:
+        """What a server takes beyond the OpenAI API."""
+        return {}
+
     def _headers(self) -> dict:
         return {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
 
     def _chat(
         self, model: str, messages: list[dict], *, timeout: float, response_format: dict | None = None
     ) -> LLMReply:
-        payload: dict = {"model": model, "messages": messages, "temperature": 0}
+        payload: dict = {"model": model, "messages": messages, "temperature": 0, **self._extra()}
         if response_format is not None:
             payload["response_format"] = response_format
         try:
@@ -598,6 +619,38 @@ class OpenAICompatibleBackend:
             raise _request_error("LLM", exc, hosted=self.hosted) from exc
         except (KeyError, IndexError, ValueError) as exc:
             raise LLMError(f"Unexpected LLM response shape: {exc}") from exc
+
+
+class OMLXBackend(OpenAICompatibleBackend):
+    """oMLX, a model server for Apple Silicon. It speaks the OpenAI API and also
+    takes DOCKET_ENABLE_THINKING. Arguments left None come from `config`
+    (DOCKET_OMLX_HOST, DOCKET_LLM_API_KEY, DOCKET_TEXT_MODEL,
+    DOCKET_VISION_MODEL, DOCKET_ENABLE_THINKING) at call time."""
+
+    hosted = False  # a Mac, if perhaps another one: it may need minutes for a page
+
+    def __init__(
+        self,
+        *,
+        host: str | None = None,
+        api_key: str | None = None,
+        text_model: str | None = None,
+        vision_model: str | None = None,
+        think: bool | None = None,
+    ) -> None:
+        super().__init__(api_key=api_key, text_model=text_model, vision_model=vision_model)
+        self._host, self._think = host, think
+
+    @property
+    def base_url(self) -> str:
+        return (self._host or config.OMLX_HOST).rstrip("/").removesuffix("/v1") + "/v1"
+
+    @property
+    def think(self) -> bool:
+        return config.ENABLE_THINKING if self._think is None else self._think
+
+    def _extra(self) -> dict:
+        return {"chat_template_kwargs": {"enable_thinking": self.think}}
 
 
 # A hosted model answers in seconds (p99 ~40 s on the eval corpus), so one
