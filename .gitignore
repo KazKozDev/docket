@@ -35,3 +35,6 @@ tests/fixtures/einvoice/official/peppol/
 eval/zugferd_samples/
 eval/pt_receipts/
 eval/pt_receipts_test/
+
+# Local planning notes
+/мой план.md
