@@ -159,6 +159,14 @@ def _files(*names_and_bodies):
     return [("files", (name, body)) for name, body in names_and_bodies]
 
 
+def _until_gone(folder) -> None:
+    """Uploads are removed right after the job is reported as completed."""
+    deadline = time.monotonic() + 5
+    while folder.exists():
+        assert time.monotonic() < deadline, f"{folder} is still there"
+        time.sleep(0.01)
+
+
 def test_batch_job_upload_status_and_downloads(client, tmp_path):
     files = _files(("a.txt", INVOICE.encode()), ("blank.txt", b"   \n"), ("c.txt", INVOICE.encode()))
     created = client.post("/jobs", files=files, data={"document_type": "invoice"})
@@ -168,7 +176,7 @@ def test_batch_job_upload_status_and_downloads(client, tmp_path):
     assert job["status"] == "completed"
     assert job["counts"] == {"total": 3, "done": 3, "succeeded": 2, "needs_review": 0, "failed": 1}
     assert [d["filename"] for d in job["documents"]] == ["a.txt", "blank.txt", "c.txt"]
-    assert not job_store.uploads_dir(job["job_id"]).exists()  # uploads removed when done
+    _until_gone(job_store.uploads_dir(job["job_id"]))
 
     one = client.get(f"/jobs/{job['job_id']}/results/1").json()
     assert one["source"] == "blank.txt" and one["status"] == "failed" and one["error"]["code"] == "no_text"
