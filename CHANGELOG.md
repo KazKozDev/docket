@@ -82,9 +82,6 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
   `DOCKET_LLM_PROVIDER` to `openai` (any OpenAI-compatible server, local or
   hosted) or `ollama`, or pass `ProcessOptions(llm=...)`. To keep the old
   behaviour, set `DOCKET_LLM_PROVIDER=ollama`.
-- License changed from Apache-2.0 to MIT. Releases up to 0.5.0 stay under
-  Apache-2.0, and the bundled third-party validation files keep their own
-  licenses (see `NOTICE`).
 
 ### Fixed
 
