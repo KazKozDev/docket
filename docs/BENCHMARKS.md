@@ -315,6 +315,20 @@ The check written after that run sends the receipt with the customer's number to
 review: the name taken for the shop's is printed only on the line "Nome:". The
 misread receipt number still passes unless a second engine reads the page.
 
+**The same 17 receipts on a laptop.** `Qwen4-35B-A3B` (4-bit, oMLX, M1 Max with 32 GB)
+read them on 2027-01-01, with the checks of that day for both models:
+
+| | DeepSeek's API | Qwen4-35B-A3B, local |
+|---|---|---|
+| passed without review | 7 | 6 |
+| of those, with a wrong field | 1 | 0 |
+| total right | 16 of 17 | 16 of 17 |
+| taken for an invoice | 0 | 3, all in review |
+| median time | 15 s | 75 s |
+
+The checks were improved on these receipts, and the local run had a newer page
+prompt, so this compares two models and predicts nothing. The model fills about 22 GB.
+
 The receipt that still passes in each of the two earlier sets has a digit misread in its number.
 `DOCKET_OCR_SECOND_READING=paddle` catches both.
 
