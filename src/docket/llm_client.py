@@ -71,6 +71,8 @@ class LLMReply:
     content: str
     input_tokens: int | None = None
     output_tokens: int | None = None
+    # The answer ran into a length limit: its end is missing.
+    cut_off: bool = False
 
 
 @runtime_checkable
@@ -319,12 +321,17 @@ def _omlx_models(*, vision_only: bool, timeout: float) -> list[str]:
         return []
 
 
+# Of a local model's page. The longest of 297 saved pages takes about 1500, and
+# a model that repeats itself would otherwise go on until the time is up.
+MAX_PAGE_TOKENS = 8192
+
 _VISION_PROMPT = (
     "Transcribe every piece of text visible in this document image, "
     "verbatim, preserving line order. Where the layout shows columns, "
     "render them as markdown table rows so cell boundaries survive. "
     "Copy every digit exactly as printed; never recalculate or tidy up "
-    "numbers. Output plain text only, no commentary."
+    "numbers. Shorten a line of dots, dashes or other filler to three "
+    "characters. Output plain text only, no commentary."
 )
 
 
@@ -428,6 +435,10 @@ def vision_transcribe(image: bytes, *, mime: str = "image/png", timeout: float |
     text = reply.content.strip()
     usage.record(_VISION_PROMPT, text, model=model, reply=reply)
     _trace("vision_transcribe", model, "<image>", text, start)
+    if reply.cut_off:
+        error = LLMAnswerError("the page was cut off at the length limit; the model may be repeating itself")
+        usage.note_failure(error)
+        raise error
     return text
 
 
@@ -481,7 +492,7 @@ class OllamaBackend:
             "messages": [{"role": "user", "content": prompt, "images": [base64.b64encode(image).decode()]}],
             "stream": False,
             "think": self.think,
-            "options": {"temperature": 0},
+            "options": {"temperature": 0, **({} if self.think else {"num_predict": MAX_PAGE_TOKENS})},
         }, timeout=timeout)
 
     def _chat(self, payload: dict, *, timeout: float) -> LLMReply:
@@ -491,7 +502,8 @@ class OllamaBackend:
         except httpx.HTTPError as exc:
             raise _request_error("Ollama", exc, hosted=_cloud_model(model)) from exc
         body = resp.json()
-        return LLMReply(body["message"]["content"], body.get("prompt_eval_count"), body.get("eval_count"))
+        return LLMReply(body["message"]["content"], body.get("prompt_eval_count"), body.get("eval_count"),
+                        cut_off=body.get("done_reason") == "length")
 
 
 class _SchemaRejected(Exception):
@@ -583,19 +595,24 @@ class OpenAICompatibleBackend:
                 {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}},
             ],
         }
-        return self._chat(self.vision_model, [message], timeout=timeout)
+        return self._chat(self.vision_model, [message], timeout=timeout, limit=self._page_limit())
 
     def _extra(self) -> dict:
         """What a server takes beyond the OpenAI API."""
+        return {}
+
+    def _page_limit(self) -> dict:
+        """Nothing here: some servers count thinking, or refuse `max_tokens`."""
         return {}
 
     def _headers(self) -> dict:
         return {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
 
     def _chat(
-        self, model: str, messages: list[dict], *, timeout: float, response_format: dict | None = None
+        self, model: str, messages: list[dict], *, timeout: float, response_format: dict | None = None,
+        limit: dict | None = None,
     ) -> LLMReply:
-        payload: dict = {"model": model, "messages": messages, "temperature": 0, **self._extra()}
+        payload: dict = {"model": model, "messages": messages, "temperature": 0, **self._extra(), **(limit or {})}
         if response_format is not None:
             payload["response_format"] = response_format
         try:
@@ -608,10 +625,12 @@ class OpenAICompatibleBackend:
             )
             body = resp.json()
             reported = body.get("usage") or {}
+            choice = body["choices"][0]
             return LLMReply(
-                body["choices"][0]["message"]["content"] or "",
+                choice["message"]["content"] or "",
                 reported.get("prompt_tokens"),
                 reported.get("completion_tokens"),
+                cut_off=choice.get("finish_reason") == "length",
             )
         except httpx.HTTPStatusError as exc:
             if exc.response.status_code in (400, 422) and (response_format or {}).get("type") == "json_schema":
@@ -653,6 +672,9 @@ class OMLXBackend(OpenAICompatibleBackend):
 
     def _extra(self) -> dict:
         return {"chat_template_kwargs": {"enable_thinking": self.think}}
+
+    def _page_limit(self) -> dict:
+        return {} if self.think else {"max_tokens": MAX_PAGE_TOKENS}
 
 
 class DeepSeekBackend(OpenAICompatibleBackend):

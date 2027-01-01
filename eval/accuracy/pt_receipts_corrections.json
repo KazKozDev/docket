@@ -512,5 +512,19 @@
     "AZ DE COMER - ACT. HOT., LDA"
    ]
   }
+ },
+ "pt_20210508_203806": {
+  "corrected": {
+   "receipt_number": {
+    "was": "86706120180033/790",
+    "is": "FAC 36706120180033/390",
+    "why": "misread in the label"
+   }
+  },
+  "also_printed": {
+   "merchant_name": [
+    "IKEA Portugal, Móveis e Decoração Lda"
+   ]
+  }
  }
 }

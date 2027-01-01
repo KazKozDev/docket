@@ -59,7 +59,9 @@ One `vlm` model can do both, and then only one has to fit in memory. Set
 server asks for a key. `openai` with oMLX's address works too, but leaves thinking
 on, which takes several times longer.
 
-Expect minutes for each document from a 27B model on a laptop.
+Expect minutes for each document from a dense 27B model on a laptop. A
+mixture-of-experts model is several times faster: on an M1 Max `Qwen4-35B-A3B` took
+half a minute for an invoice and 75 seconds for a photographed receipt.
 `DOCKET_LLM_TIMEOUT_S` (600 seconds) is how long a local model may take for one
 answer.
 
