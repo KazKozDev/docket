@@ -31,7 +31,17 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
+from fastapi import (
+    BackgroundTasks,
+    Depends,
+    FastAPI,
+    File,
+    Form,
+    Header,
+    Query,
+    Request,
+    UploadFile,
+)
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
@@ -605,10 +615,12 @@ def revalidate_review(document_id: str, release: ReviewRelease,
 
 
 @app.patch("/review-queue/{document_id}", responses=_REVIEW_ERRORS)
-def update_review(document_id: str, update: ReviewUpdate,
+def update_review(document_id: str, update: ReviewUpdate, background: BackgroundTasks,
                   reviewer: str | None = Depends(require_reviewer)) -> dict:
     try:
-        return review_queue.update(document_id, **_signed(update, reviewer))
+        record = review_queue.update(document_id, **_signed(update, reviewer))
+        background.add_task(job_runner.send_reviews)  # after the answer: a slow receiver holds up no reviewer
+        return record
     except KeyError as exc:
         raise ApiError(404, "review_not_found", "review record not found") from exc
     except review_queue.ReviewConflict as exc:

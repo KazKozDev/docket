@@ -8,6 +8,13 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 
 ## [Unreleased]
 
+### Added
+
+- `DOCKET_WEBHOOK_URL` also gets a message when a reviewer approves or rejects a
+  document (`review.approved`, `review.rejected`).
+- The message of a job gives the `document_id` of each document, the one the review
+  queue uses.
+
 ## [0.7.0] - 2027-01-01
 
 ### Added
