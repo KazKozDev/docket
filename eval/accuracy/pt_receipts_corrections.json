@@ -470,5 +470,47 @@
     "why": "two or more VAT rates, the label holds one of them"
    }
   }
+ },
+ "pt_20210430_001831": {
+  "corrected": {
+   "merchant_tax_id": {
+    "was": "502007920",
+    "is": "502607920",
+    "why": "misread in the label"
+   },
+   "receipt_number": {
+    "was": "00240202019100000/095093",
+    "is": "0240202019100000/095093",
+    "why": "misread in the label"
+   }
+  }
+ },
+ "pt_20210507_172257": {
+  "also_printed": {
+   "merchant_name": [
+    "Pingo Doce - Distribuição Alimentar, S.A."
+   ]
+  }
+ },
+ "pt_20210508_144523": {
+  "also_printed": {
+   "merchant_name": [
+    "Pingo Doce - Distribuição Alimentar, S.A."
+   ]
+  }
+ },
+ "pt_20210507_203816": {
+  "also_printed": {
+   "merchant_name": [
+    "TIGER PORTUGAL, SA."
+   ]
+  }
+ },
+ "pt_20210508_205205": {
+  "also_printed": {
+   "merchant_name": [
+    "AZ DE COMER - ACT. HOT., LDA"
+   ]
+  }
  }
 }

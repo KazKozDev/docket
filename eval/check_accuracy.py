@@ -47,7 +47,7 @@ RESULTS = ROOT / "eval" / "results"
 GOLDEN = ROOT / "eval" / "golden_dataset"
 LABELS = ROOT / "eval" / "accuracy" / "labels.json"
 BASELINE = ROOT / "eval" / "accuracy" / "baseline.json"
-RUNS = ("golden", "zugferd_pdf", "zugferd_scan", "pt_receipts_after", "pt_receipts_test")
+RUNS = ("golden", "zugferd_pdf", "zugferd_scan", "pt_receipts_after", "pt_receipts_test", "pt_receipts_new")
 # Tesseract versions read a few words differently; a real loss is larger.
 OCR_TOLERANCE = 0.02
 OCR_LANGUAGES = ["en", "de", "fr", "es"]

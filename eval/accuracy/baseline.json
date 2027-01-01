@@ -252,6 +252,42 @@
      "missed": []
     }
    }
+  },
+  "pt_receipts_new": {
+   "documents": 17,
+   "wrong_but_passed": {
+    "pt_20210430_001831.jpg": [
+     "receipt_number"
+    ]
+   },
+   "right_but_reviewed": [
+    "pt_20210508_153058.jpg",
+    "pt_20210509_001436.jpg"
+   ],
+   "planted_mistakes": {
+    "last row lost": {
+     "planted": 3,
+     "missed": []
+    },
+    "all rows lost": {
+     "planted": 3,
+     "missed": [
+      "pt_20210430_001831.jpg"
+     ]
+    },
+    "total changed": {
+     "planted": 9,
+     "missed": []
+    },
+    "digit of a number misread, second reading on": {
+     "planted": 9,
+     "missed": []
+    },
+    "digit of the total misread, second reading on": {
+     "planted": 9,
+     "missed": []
+    }
+   }
   }
  },
  "ocr": {

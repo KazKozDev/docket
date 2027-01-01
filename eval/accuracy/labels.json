@@ -1077,5 +1077,154 @@
 "subtotal": 624.9,
 "tax_amount": 46.25,
 "total_amount": 671.15
+},
+"pt_20210430_001831": {
+"doc_type": "receipt",
+"merchant_name": "auchan",
+"merchant_tax_id": "502007920",
+"transaction_date": "2019-10-18",
+"receipt_number": "00240202019100000/095093",
+"total_amount": 2.1,
+"tax_amount": 0.39
+},
+"pt_20210507_172257": {
+"doc_type": "receipt",
+"merchant_name": "pingo doce",
+"merchant_tax_id": "500829993",
+"transaction_date": "2019-10-04",
+"receipt_number": "FT 08280041901010617/004780",
+"total_amount": 5.58,
+"tax_amount": 1.04
+},
+"pt_20210507_180408": {
+"doc_type": "receipt",
+"merchant_name": "area infinitas - design de interiores, s.a.",
+"merchant_tax_id": "502560097",
+"transaction_date": "2019-09-10",
+"receipt_number": "VD123706854",
+"total_amount": 206.1,
+"tax_amount": 38.54
+},
+"pt_20210507_192511": {
+"doc_type": "receipt",
+"merchant_tax_id": "500674205",
+"transaction_date": "2017-11-16",
+"receipt_number": "FS 2800A/071758",
+"total_amount": 19.99,
+"tax_amount": 3.74
+},
+"pt_20210507_203816": {
+"doc_type": "receipt",
+"merchant_name": "flying tiger",
+"merchant_tax_id": "510414850",
+"transaction_date": "2017-11-11",
+"receipt_number": "FR 17123/45",
+"total_amount": 4.0,
+"tax_amount": 0.75
+},
+"pt_20210507_214834": {
+"doc_type": "receipt",
+"merchant_name": "brisa - concessão rodoviária s.a.",
+"merchant_tax_id": "502 790 024",
+"transaction_date": "2017-08-15",
+"receipt_number": "FS 12131121702/0044404",
+"total_amount": 9.15
+},
+"pt_20210508_144523": {
+"doc_type": "receipt",
+"merchant_name": "pingo doce",
+"merchant_tax_id": "500829993",
+"transaction_date": "2018-10-06",
+"receipt_number": "FT 04510041801010617/001093",
+"total_amount": 1.41,
+"tax_amount": 0.26
+},
+"pt_20210508_153058": {
+"doc_type": "receipt",
+"merchant_name": "glória nunes pereira, lda",
+"merchant_tax_id": "504239120",
+"transaction_date": "2018-07-30",
+"receipt_number": "004/0004506",
+"total_amount": 5.01,
+"tax_amount": 0.95
+},
+"pt_20210508_174017": {
+"doc_type": "receipt",
+"merchant_name": "botaminuto",
+"merchant_tax_id": "506175502",
+"transaction_date": "2018-11-08",
+"receipt_number": "FTR 6/17402",
+"total_amount": 16.6,
+"tax_amount": 3.1
+},
+"pt_20210508_181759": {
+"doc_type": "receipt",
+"merchant_name": "garagem auto lis",
+"merchant_tax_id": "501 470 492",
+"transaction_date": "2018-06-22",
+"receipt_number": "PO 001/1805081",
+"total_amount": 50.0,
+"tax_amount": 9.35
+},
+"pt_20210508_203806": {
+"doc_type": "receipt",
+"merchant_name": "ikea",
+"merchant_tax_id": "505416654",
+"receipt_number": "86706120180033/790",
+"total_amount": 59.0,
+"tax_amount": 11.03
+},
+"pt_20210508_205205": {
+"doc_type": "receipt",
+"merchant_name": "az de comer",
+"merchant_tax_id": "501692070",
+"transaction_date": "2018-06-17",
+"receipt_number": "FS 002/562373",
+"total_amount": 11.4,
+"tax_amount": 1.72
+},
+"pt_20210508_210653": {
+"doc_type": "receipt",
+"merchant_name": "pingo doce",
+"merchant_tax_id": "500829993",
+"transaction_date": "2018-04-06",
+"receipt_number": "FT 07610021801010621/000574",
+"total_amount": 4.49,
+"tax_amount": 0.84
+},
+"pt_20210508_235840": {
+"doc_type": "receipt",
+"merchant_name": "tozeli - comercio de carnes lda",
+"merchant_tax_id": "506 390 276",
+"receipt_number": "B / 1658",
+"total_amount": 2.88,
+"tax_amount": 0.16
+},
+"pt_20210509_000433": {
+"doc_type": "receipt",
+"merchant_name": "maria da glória cab.",
+"merchant_tax_id": "503513709",
+"transaction_date": "2021-03-19",
+"receipt_number": "FS A / 43252",
+"total_amount": 121.3,
+"tax_amount": 22.68
+},
+"pt_20210509_001436": {
+"doc_type": "receipt",
+"merchant_name": "farmacia sao jose",
+"merchant_tax_id": "503964387",
+"transaction_date": "2020-10-23",
+"receipt_number": "Y Y009 / 24485",
+"total_amount": 1.85,
+"tax_amount": 0.1
+},
+"pt_20210509_002320": {
+"doc_type": "receipt",
+"merchant_name": "farmacia gaspar",
+"merchant_tax_id": "513636870",
+"transaction_date": "2021-04-23",
+"receipt_number": "FR 1001/1771",
+"total_amount": 65.8,
+"tax_amount": 9.45
 }
 }

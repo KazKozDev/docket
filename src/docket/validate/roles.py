@@ -41,6 +41,9 @@ _ID_WORDS = r"(?:vat|tax|nif|nipc|cif|nie|contribuinte|ust|uid|tva|siret|p\.? ?i
 # How far above a name its label may stand: a number and an address between.
 _LABEL_REACH = 6
 
+# "Nome ........: ACME LDA": dots that lead to the value.
+_LEADER_RE = re.compile(r"\.{2,}")
+
 _Roles = tuple[str, str]
 _Labels = dict[str, re.Pattern[str]]
 _Shows = Callable[[str], bool]
@@ -62,6 +65,11 @@ def _label_pattern(words: tuple[str, ...]) -> re.Pattern[str]:
 
 _TRADE: _Labels = {"seller": _label_pattern(_SELLER), "buyer": _label_pattern(_BUYER)}
 _FREIGHT: _Labels = {"shipper": _label_pattern(_SHIPPER), "consignee": _label_pattern(_CONSIGNEE)}
+
+
+# On a till slip the shop stands in the heading without a label; a bare
+# "Nome:" is the customer's line.
+_TILL_SLIP: _Labels = {"buyer": _label_pattern((*_BUYER, "nome"))}
 
 
 def _cells(line: str) -> list[str]:
@@ -174,6 +182,23 @@ def _exchanged_numbers(document: BaseModel, raw_text: str, parties: _Roles) -> l
                                                 f"not of {names[parties[0]]!r}") for path, value in crossed]
 
 
+def _only_as_customer(name: str, raw_text: str) -> bool:
+    """Every place that prints the name is the customer's line: the shop's
+    own heading is torn off, covered or misread."""
+    shows = _shows_name(name)
+    lines = [_cells(_LEADER_RE.sub(" ", line)) for line in raw_text.splitlines()]
+    roles = [_role_of(cell, _TILL_SLIP) or (_role_of(cells[n - 1], _TILL_SLIP) if n else None)
+             for cells in lines for n, cell in enumerate(cells) if shows(cell)]
+    return bool(roles) and all(role == "buyer" for role in roles)
+
+
+def _customer_as_shop(receipt: Receipt, raw_text: str) -> ValidationIssue | None:
+    if not _only_as_customer(receipt.merchant_name, raw_text):
+        return None
+    return ValidationIssue(field="merchant_name", message=(
+        f"{receipt.merchant_name!r} is printed only on the customer's line — the shop's own name was not read"))
+
+
 def check_roles(document: BaseModel, raw_text: str) -> list[ValidationIssue]:
     if isinstance(document, Receipt):
         found = [
@@ -183,6 +208,8 @@ def check_roles(document: BaseModel, raw_text: str) -> list[ValidationIssue]:
             _contradiction("merchant_tax_id", document.merchant_tax_id or "", "seller",
                            _printed_roles(raw_text, _shows_number(document.merchant_tax_id or ""), _TRADE)),
         ]
+        if found[0] is None:
+            found = [_customer_as_shop(document, raw_text), *found[1:]]
         return [issue for issue in found if issue]
     labels = _FREIGHT if isinstance(document, Waybill) else _TRADE
     fields = _party_names(document)
