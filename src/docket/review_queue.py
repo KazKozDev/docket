@@ -6,7 +6,7 @@ import math
 import shutil
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -59,6 +59,14 @@ _REVISIONS = Table(
     Column("document_id", String(80), nullable=False, index=True), Column("at", String(40), nullable=False),
     Column("action", String(40), nullable=False), Column("actor", String(_ACTOR_LENGTH)), Column("note", Text),
     Column("corrections", JSON), Column("validation_issues", JSON), Column("version", Integer, nullable=False),
+)
+# Decisions still to be announced (see webhooks.py). Written with the decision,
+# so neither is there without the other; a row goes once it is sent or given up.
+_MESSAGES = Table(
+    "review_messages", _METADATA,
+    Column("id", String(40), primary_key=True), Column("event", JSON, nullable=False),
+    Column("decided_at", Float, nullable=False), Column("attempts", Integer, nullable=False),
+    Column("next_attempt_at", Float, nullable=False, index=True),
 )
 
 
@@ -350,6 +358,36 @@ def _revalidate(row: Any, corrections: dict | None) -> list[dict]:
     return [i.model_dump(mode="json") for i in validate(document, spec=spec)]
 
 
+def _announce(conn, document_id: str, status: str, version: int, *, corrected: bool) -> None:
+    if not (config.WEBHOOK_URL and config.REVIEW_QUEUE_ENABLED):
+        return
+    event = {"event": f"review.{status}", "document_id": document_id, "status": status, "version": version,
+             "corrected": corrected, "decided_at": _now()}
+    now = time.time()
+    conn.execute(insert(_MESSAGES).values(id=f"review_{uuid4().hex}", event=event, decided_at=now, attempts=0,
+                                          next_attempt_at=now))
+
+
+def take_message(wait: Callable[[int], float], *, database_url: str | None = None) -> dict | None:
+    """The oldest decision to announce now, counted as tried: until `wait`
+    seconds for that attempt are over no other server takes it."""
+    with _writing(database_url) as conn:
+        now = time.time()
+        row = conn.execute(select(_MESSAGES).where(_MESSAGES.c.next_attempt_at <= now).order_by(
+            _MESSAGES.c.decided_at, _MESSAGES.c.id).limit(1).with_for_update(skip_locked=True)).mappings().first()
+        if row is None:
+            return None
+        attempts = row["attempts"] + 1
+        conn.execute(sql_update(_MESSAGES).where(_MESSAGES.c.id == row["id"]).values(
+            attempts=attempts, next_attempt_at=now + wait(attempts)))
+        return {**row, "attempts": attempts}
+
+
+def forget_message(message_id: str, *, database_url: str | None = None) -> None:
+    with _writing(database_url) as conn:
+        conn.execute(delete(_MESSAGES).where(_MESSAGES.c.id == message_id))
+
+
 def update(document_id: str, *, status: str, corrections: dict | None = None, actor: str = "reviewer",
            note: str | None = None, lock_token: str | None = None, expected_version: int | None = None,
            database_url: str | None = None) -> dict:
@@ -373,6 +411,8 @@ def update(document_id: str, *, status: str, corrections: dict | None = None, ac
             lock_expires_at=None if terminal else row["lock_expires_at"]))
         _revision(conn, document_id, status, version, actor=actor, note=note,
                   corrections=corrections, validation_issues=issues)
+        if terminal:
+            _announce(conn, document_id, status, version, corrected=bool(combined))
         return _existing(conn, document_id)
 
 
@@ -387,9 +427,10 @@ def revalidate(document_id: str, *, lock_token: str, actor: str = "reviewer",
 
 def clear(*, database_url: str | None = None) -> None:
     with _writing(database_url) as conn:
+        conn.execute(delete(_MESSAGES))
         conn.execute(delete(_REVISIONS))
         conn.execute(delete(_TASKS))
 
 
-__all__ = ["ReviewConflict", "ReviewValidationError", "claim", "clear", "count_pending", "enqueue", "get",
-           "list_pending", "release", "revalidate", "update"]
+__all__ = ["ReviewConflict", "ReviewValidationError", "claim", "clear", "count_pending", "enqueue",
+           "forget_message", "get", "list_pending", "release", "revalidate", "take_message", "update"]

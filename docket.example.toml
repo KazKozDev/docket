@@ -192,8 +192,8 @@
 # Delete finished HTTP jobs and their results after this many days; 0 keeps them.
 # Env: DOCKET_JOB_RETENTION_DAYS.
 # job_retention_days = 0
-# Address the HTTP server posts to when a job ends: status, counts and file names,
-# no extracted data. Env: DOCKET_WEBHOOK_URL.
+# Address the HTTP server posts to when a job ends or a reviewer decides; no
+# extracted data. Env: DOCKET_WEBHOOK_URL.
 # webhook_url = ""  # unset
 # Signs each webhook: X-Docket-Signature is the HMAC-SHA256 of its timestamp, a dot
 # and its body. Env: DOCKET_WEBHOOK_SECRET.

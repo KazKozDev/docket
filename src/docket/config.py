@@ -235,7 +235,7 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("JOB_RETENTION_DAYS", "api.job_retention_days", "DOCKET_JOB_RETENTION_DAYS", "int", 0,
             "Delete finished HTTP jobs and their results after this many days; 0 keeps them.", minimum=0),
     Setting("WEBHOOK_URL", "api.webhook_url", "DOCKET_WEBHOOK_URL", "secret", None,
-            "Address the HTTP server posts to when a job ends: status, counts and file names, no extracted data.",
+            "Address the HTTP server posts to when a job ends or a reviewer decides; no extracted data.",
             optional=True),
     Setting("WEBHOOK_SECRET", "api.webhook_secret", "DOCKET_WEBHOOK_SECRET", "secret", None,
             "Signs each webhook: X-Docket-Signature is the HMAC-SHA256 of its timestamp, a dot and its body.",

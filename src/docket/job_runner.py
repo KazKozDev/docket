@@ -12,7 +12,7 @@ import contextvars
 import threading
 from collections.abc import AsyncIterator
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from contextlib import asynccontextmanager, suppress
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from starlette.concurrency import run_in_threadpool
@@ -191,6 +191,21 @@ async def _pick_up_jobs() -> None:
         await asyncio.sleep(_RESCAN_S)
 
 
+async def send_reviews() -> None:
+    """Announce every decision that is due."""
+    try:
+        while await run_in_threadpool(webhooks.deliver_review):
+            pass
+    except Exception:  # a database that is down: the decision stays in it for later
+        log.exception("announcing review decisions failed")
+
+
+async def _keep_sending_reviews() -> None:
+    while True:
+        await send_reviews()
+        await asyncio.sleep(_RESCAN_S)
+
+
 @asynccontextmanager
 async def running() -> AsyncIterator[None]:
     global _slots, _work
@@ -202,15 +217,15 @@ async def running() -> AsyncIterator[None]:
         await run_in_threadpool(_work.close)
         raise
     await run_in_threadpool(_remove_expired_jobs)
-    pickup = asyncio.create_task(_pick_up_jobs())
+    background = [asyncio.create_task(loop()) for loop in (_pick_up_jobs, _keep_sending_reviews)]
     try:
         yield
     finally:
-        pickup.cancel()
-        with suppress(asyncio.CancelledError):
-            await pickup
+        for task in background:
+            task.cancel()
+        await asyncio.gather(*background, return_exceptions=True)
         await run_in_threadpool(_work.close)
         await asyncio.gather(*_active.values(), return_exceptions=True)
 
 
-__all__ = ["running", "schedule", "slots", "work"]
+__all__ = ["running", "schedule", "send_reviews", "slots", "work"]

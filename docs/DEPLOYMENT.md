@@ -78,7 +78,8 @@ With `DOCKET_WEBHOOK_URL` set, the server posts there when a job ends:
 {"event": "job.completed", "job_id": "job_…", "status": "completed", "error": null,
  "created_at": "…", "counts": {"total": 3, "done": 3, "succeeded": 1, "needs_review": 1, "failed": 1},
  "errors": {"model_unavailable": 1}, "reviews_open": 12,
- "documents": [{"index": 0, "filename": "invoice.pdf", "sha256": "…", "duplicate_of": null}]}
+ "documents": [{"index": 0, "filename": "invoice.pdf", "sha256": "…", "duplicate_of": null,
+                "document_id": "doc_…"}]}
 ```
 
 `job.completed` means that every document was tried, not that all were read: look
@@ -97,7 +98,18 @@ extracted data; get it from `GET /jobs/{job_id}/results/{index}`.
 - **Signature:** with `DOCKET_WEBHOOK_SECRET` set, `X-Docket-Signature` is `sha256=` and
   the HMAC-SHA256 of `X-Docket-Timestamp`, a dot and the body. Refuse old timestamps.
 
-A reviewer's decision sends no message yet; ask `GET /review-queue/{document_id}`.
+With the review queue on, a reviewer's decision is posted too:
+
+```json
+{"event": "review.approved", "document_id": "doc_…", "status": "approved", "version": 3,
+ "corrected": true, "decided_at": "…", "reviews_open": 11}
+```
+
+The event is `review.approved` or `review.rejected`. `document_id` is the one in the
+message of the job. `corrected` says that the reviewer changed something: get the
+changes from `GET /review-queue/{document_id}`. A task can be opened and decided
+again; the higher `version` counts, whatever order the messages arrive in. Saving
+without deciding sends nothing. Retries and the signature are the same as above.
 
 ## Cost of a document
 
