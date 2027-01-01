@@ -153,14 +153,16 @@ The checks cover arithmetic to the cent, dates, IBAN and VAT check digits, wheth
 
 The same engine runs from the shell with `docket process invoice.pdf`, as an [HTTP API](https://github.com/KazKozDev/docket/blob/master/examples/api_client.sh) with `docket-api` ([on a server](https://github.com/KazKozDev/docket/blob/master/docs/DEPLOYMENT.md)), and in a [macOS app](https://github.com/KazKozDev/docket/blob/master/docs/DESKTOP.md) you build from source.
 
+The server has a review page for flagged documents, spots a document it has read before, and can call your webhook when a job ends.
+
 ## Configuration
 
 There is no default model or provider. Choose them in code, as above, or with environment variables, which the command line and HTTP API also read:
 
 | Variable | Default | What it does |
 |---|---|---|
-| `DOCKET_LLM_PROVIDER` | none, required | `openai` for any OpenAI-compatible server. [Other options](https://github.com/KazKozDev/docket/blob/master/docs/LLM.md) |
-| `DOCKET_LLM_BASE_URL` | `https://api.openai.com/v1` | Address of that server |
+| `DOCKET_LLM_PROVIDER` | none, required | `openai` for any OpenAI-compatible server, `ollama`, `omlx` or `deepseek`. [Details](https://github.com/KazKozDev/docket/blob/master/docs/LLM.md) |
+| `DOCKET_LLM_BASE_URL` | `https://api.openai.com/v1` | Address of the `openai` server |
 | `DOCKET_LLM_API_KEY` | none | Its key, if it needs one |
 | `DOCKET_TEXT_MODEL` | none, required | Model for classification and extraction |
 | `DOCKET_VISION_MODEL` | none | Model that re-reads pages OCR could not |
@@ -176,7 +178,8 @@ All settings, including the TOML file: [docket.example.toml](https://github.com/
 
 - **`succeeded` is not a guarantee.** On 17 photographed Portuguese receipts docket had not seen, 2 of the 8 that passed without review had a wrong field (8 of 14 on an earlier set, before the checks were improved). All 17 totals were right. Of 28 sample European PDFs, none of the 6 that pass is wrong, but the checks were improved on them. A misread name that is copied faithfully from the page passes too. See the [benchmarks](https://github.com/KazKozDev/docket/blob/master/docs/BENCHMARKS.md).
 - **Phone photos of receipts are harder.** On 50 other receipts, 48 totals were right and 38 documents went to review, 12 of them with nothing wrong.
-- **The model has to quote its sources.** On a two-page test invoice, `gemma4:31b-mlx` got the amounts right but returned no quotes, so docket sent the invoice to review. Try your model on your own documents first.
+- **The model has to quote its sources.** Without the quoted lines, docket sends the document to review. Try your model on your own documents first.
+- **A local model is slower.** On an M1 Max with 32 GB, `Qwen4-35B-A3B` took about 75 seconds for a photographed receipt. DeepSeek's API took 15.
 - **Facturae output is not checked** against the official Spanish schema.
 - **Windows is untested.** CI runs on Linux.
 
