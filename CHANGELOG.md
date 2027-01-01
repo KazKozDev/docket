@@ -46,7 +46,17 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
   or the number is labelled NIPC. A label copied along with the number ("NIPC 502
   790 024") no longer makes a right number fail.
 - On a receipt with two Portuguese tax numbers, one of them in the heading, taking
-  the other for the merchant's is reported: it is usually the customer's.
+  the other for the merchant's is reported: it is usually the customer's. So is
+  a number left out though the heading prints it, and a customer's number when the
+  merchant's stands under the shop's name in the footer.
+- More receipt errors are reported: a tax that differs from the sum of the
+  receipt's table of rates, a name cut off inside a word the page prints whole
+  elsewhere, and a Portuguese document number with more than one slash.
+- An invoice without a due date goes to review when the page prints the day on
+  which its payment terms end.
+- Lost rows are also seen when each row takes two lines, when a receipt lists only
+  names and prices, and when a bank statement has no transactions though its
+  balance changed.
 
 ### Changed
 

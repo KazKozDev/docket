@@ -129,6 +129,12 @@ checked as party names, and IBANs are labelled without print spacing.
     column ("Ingmar N. Fo" for "Theodor Est"). The name is printed on the
     page, so no check can object.
   - One French sample had its due date left out.
+- **With today's checks**, replayed on the same extractions: 22 of the 28 PDFs
+  and 22 of the 28 scans go to review, and none of the 6 and 6 that pass has a
+  wrong field. All the errors above are caught: the buyer by its place on the
+  page, the due date because the page prints the day on which the payment terms
+  end. The checks were written with these files at hand, so this is not a
+  measure of new documents.
 - **The vision model on scans:** it read about half of the rendered pages,
   because docket judged the Tesseract text unusable. That is why scans are
   slower.
@@ -277,14 +283,23 @@ The same saved results, with today's checks and the corrected labels:
 | documents | 50 | 33 |
 | every graded field right | 23 | 12 |
 | total right | 48 | 32 |
-| passed without review | 14 | 14 |
-| of those, with a wrong field | 3 | 8 |
+| passed without review | 14 | 7 |
+| of those, with a wrong field | 3 | 1 |
 | right, but sent to review | 12 | 6 |
 
 Only disagreements were looked at, so a label that is wrong in the same way as the
 result stays unnoticed; for taxes this was checked, and none was found. The
-held-out set is no longer fully independent: one check was narrowed after a false
-alarm in it.
+held-out set is no longer independent. Before its errors were read, 8 of its 14
+passed receipts had a wrong field, and that is the better estimate for new
+receipts. The checks that stop 7 of those 8 were written from them: a tax that
+differs from the table of rates, a document number with more than one slash, a
+name cut short, a tax number left out or taken from the customer. The one that
+still passes has a digit misread in its number.
+
+Every line item lost, planted in the documents that pass: golden 10 of 11 caught
+(8 before), ZUGFeRD PDFs 8 of 8 (6 of 9), ZUGFeRD scans 7 of 8 (3 of 8),
+receipts 7 of 14. Most of the receipts where it is
+missed print prices in a way the checks do not recognise as rows.
 
 ## Classification
 

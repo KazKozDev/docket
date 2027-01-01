@@ -1107,6 +1107,16 @@ def test_bank_statement_closing_balance_mismatch_flagged():
     assert any(i.field == "closing_balance" for i in issues)
 
 
+@pytest.mark.parametrize(("closing", "flagged"), [(150.0, True), (100.0, False)])
+def test_bank_statement_without_transactions_keeps_its_balance(closing, flagged):
+    stmt = BankStatement(
+        bank_name="Bank", account_holder="Person", account_iban="DE89370400440532013000", statement_period_start=date(2026, 1, 1),
+        statement_period_end=date(2026, 1, 31), opening_balance=100.0, closing_balance=closing,
+        total_deposits=closing - 100.0,
+    )
+    assert any(i.field == "transactions" for i in validate(stmt)) is flagged
+
+
 def test_bank_statement_bad_iban_flagged():
     stmt = BankStatement(
         bank_name="Bank",

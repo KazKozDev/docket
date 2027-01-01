@@ -21,8 +21,6 @@
     "all rows lost": {
      "planted": 11,
      "missed": [
-      "bank_statement_2p_scan.pdf",
-      "receipt_scan.png",
       "waybill_scan.jpg"
      ]
     },
@@ -56,11 +54,7 @@
   },
   "zugferd_pdf": {
    "documents": 28,
-   "wrong_but_passed": {
-    "zf_Facture_UE_BASICWL.pdf": [
-     "due_date"
-    ]
-   },
+   "wrong_but_passed": {},
    "right_but_reviewed": [
     "zf_EN16931_1_Teilrechnung.pdf",
     "zf_EN16931_2_Teilrechnung.pdf",
@@ -78,42 +72,38 @@
    ],
    "planted_mistakes": {
     "last row lost": {
-     "planted": 9,
+     "planted": 8,
      "missed": []
     },
     "all rows lost": {
-     "planted": 9,
-     "missed": [
-      "zf_EN16931_Elektron.pdf",
-      "zf_EN16931_ElektronischeAdresse.pdf",
-      "zf_EN16931_Physiotherapeut.pdf"
-     ]
+     "planted": 8,
+     "missed": []
     },
     "parties swapped": {
-     "planted": 9,
+     "planted": 8,
      "missed": [
       "zf_MustangGnuaccountingBeispielRE-20190610_507.pdf",
       "zf_MustangGnuaccountingBeispielRE-20201121_508.pdf"
      ]
     },
     "tax numbers swapped": {
-     "planted": 4,
+     "planted": 3,
      "missed": []
     },
     "order number invented": {
-     "planted": 9,
+     "planted": 8,
      "missed": []
     },
     "payment reference invented": {
-     "planted": 9,
+     "planted": 8,
      "missed": []
     },
     "total changed": {
-     "planted": 9,
+     "planted": 8,
      "missed": []
     },
     "digit of a number misread, second reading on": {
-     "planted": 9,
+     "planted": 8,
      "missed": []
     },
     "digit of the total misread, second reading on": {
@@ -151,11 +141,7 @@
     "all rows lost": {
      "planted": 8,
      "missed": [
-      "zf_Avoir_FR_type381_BASIC.pdf",
-      "zf_EN16931_Elektron.pdf",
-      "zf_EN16931_ElektronischeAdresse.pdf",
-      "zf_MustangGnuaccountingBeispielRE-20190610_507.pdf",
-      "zf_MustangGnuaccountingBeispielRE-20201121_508.pdf"
+      "zf_Avoir_FR_type381_BASIC.pdf"
      ]
     },
     "parties swapped": {
@@ -248,30 +234,8 @@
   "pt_receipts_test": {
    "documents": 33,
    "wrong_but_passed": {
-    "pt_20210215_162040.jpg": [
-     "merchant_name"
-    ],
-    "pt_20210318_124044.jpg": [
-     "merchant_tax_id"
-    ],
-    "pt_20210320_172214.jpg": [
-     "receipt_number"
-    ],
-    "pt_20210322_140548.jpg": [
-     "merchant_name",
-     "tax_amount"
-    ],
-    "pt_20210428_182220.jpg": [
-     "merchant_tax_id"
-    ],
     "pt_20210428_193609.jpg": [
      "receipt_number"
-    ],
-    "pt_20210428_235141.jpg": [
-     "receipt_number"
-    ],
-    "pt_20210429_192628.jpg": [
-     "merchant_tax_id"
     ]
    },
    "right_but_reviewed": [
@@ -284,31 +248,29 @@
    ],
    "planted_mistakes": {
     "last row lost": {
-     "planted": 12,
+     "planted": 6,
      "missed": []
     },
     "all rows lost": {
-     "planted": 12,
+     "planted": 6,
      "missed": [
       "pt_20210215_172725.jpg",
       "pt_20210323_175940.jpg",
-      "pt_20210323_183923.jpg",
       "pt_20210324_202134.jpg",
-      "pt_20210428_182220.jpg",
       "pt_20210429_205531.jpg",
       "pt_20210429_220039.jpg"
      ]
     },
     "total changed": {
-     "planted": 21,
+     "planted": 13,
      "missed": []
     },
     "digit of a number misread, second reading on": {
-     "planted": 20,
+     "planted": 12,
      "missed": []
     },
     "digit of the total misread, second reading on": {
-     "planted": 21,
+     "planted": 13,
      "missed": []
     }
    }

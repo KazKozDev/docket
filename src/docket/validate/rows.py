@@ -13,7 +13,7 @@ from functools import cached_property
 
 from pydantic import BaseModel
 
-from ..catalog.models import BankStatement
+from ..catalog.models import BankStatement, Receipt
 from ..catalog.registry import LineItems
 from ..page_evidence import _values
 from ..schemas import ValidationIssue
@@ -186,8 +186,54 @@ def _priced_lines(document: BaseModel, raw_text: str) -> list[_Line]:
     return [line for line, _ in priced] if enough else []
 
 
+def _wrapped_product(text: str, below: str) -> float | None:
+    """The total of a row over two lines; the second one ends with it."""
+    if _line_product(below) is not None:
+        return None  # a row of its own
+    total, last = _line_product(f"{text} | {below}"), _Line(below).numbers[-1:]
+    return total if total and last and last[0] and _isclose(last[0], total) else None
+
+
+def _wrapped_rows(document: BaseModel, raw_text: str) -> list[_Line]:
+    """Rows printed over two lines, the line total under the price or the
+    price under the description. Two lines can agree by chance, so all rows
+    together must make the subtotal or the total."""
+    lines = raw_text.splitlines()
+    rows: list[_Line] = []
+    amount, n = 0.0, 0
+    while n < len(lines):
+        total, used = _line_product(lines[n]), 1
+        if total is None and n + 1 < len(lines):
+            total, used = _wrapped_product(lines[n], lines[n + 1]), 2
+        if total is not None:
+            rows.append(_Line(lines[n]))
+            amount += total
+        n += used if total is not None else 1
+    return rows if rows and _adds_up(document, amount) else []
+
+
+def _price_list(document: BaseModel, raw_text: str) -> list[_Line]:
+    """Lines of a receipt with a name and a price only, which add up to the
+    total. So do net and tax, which are not goods."""
+    if not isinstance(document, Receipt):
+        return []
+    summary = [amount for amount in (document.subtotal, document.tax_amount) if amount]
+    rows: list[_Line] = []
+    for line in map(_Line, raw_text.splitlines()):
+        if line.cells and all(re.fullmatch(r"[\s|:-]*", cell) for cell in line.cells):
+            continue  # the rule under a Markdown header
+        if line.shape == (False, True) and not any(_isclose(line.numbers[1] or 0, s) for s in summary):
+            rows.append(line)
+            continue
+        if len(rows) >= _MIN_ROWS and _adds_up(document, sum(row.numbers[1] or 0 for row in rows)):
+            return rows
+        rows = []
+    return []
+
+
 def _rows_on_page(document: BaseModel, raw_text: str) -> list[_Line]:
-    return _goods_table(document, raw_text) or _priced_lines(document, raw_text)
+    return next((rows for find in (_goods_table, _priced_lines, _wrapped_rows, _price_list)
+                 if (rows := find(document, raw_text))), [])
 
 
 def check_lost_rows(document: BaseModel, items: LineItems | None, raw_text: str) -> list[ValidationIssue]:

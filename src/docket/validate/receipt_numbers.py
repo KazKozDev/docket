@@ -9,6 +9,7 @@ number for the footer has the customer's first, but below that line.
 from __future__ import annotations
 
 import re
+from itertools import pairwise
 
 from .. import checksums
 from ..catalog.models import Receipt
@@ -49,13 +50,34 @@ def _tax_numbers(text: str, raw_text: str) -> list[str]:
             and _printed_roles(raw_text, _shows_number(number), _TRADE) != {"buyer"}]
 
 
+def _under_the_name(receipt: Receipt, raw_text: str) -> set[str]:
+    """Valid numbers on the line after the merchant's name, wherever it is
+    printed: some slips name the shop again in the footer."""
+    lines = raw_text.splitlines()
+    shows_name = _shows_name(receipt.merchant_name)
+    return {number for line, below in pairwise(lines) if shows_name(line)
+            for number in _tax_numbers(below, raw_text)}
+
+
+def _suspect(receipt: Receipt, message: str) -> list[ValidationIssue]:
+    return [ValidationIssue(field="merchant_tax_id", message=f"{receipt.merchant_tax_id!r} {message}")]
+
+
 def check_merchant_number(receipt: Receipt, raw_text: str | None) -> list[ValidationIssue]:
+    if not raw_text:
+        return []
     chosen = _digits(receipt.merchant_tax_id or "")
-    if not chosen or not raw_text:
-        return []
     numbers = _tax_numbers(_heading(receipt, raw_text), raw_text)
-    if not numbers or numbers[0] == chosen or chosen not in _tax_numbers(raw_text, raw_text):
+    if not chosen:
+        return [ValidationIssue(field="merchant_tax_id", message=(
+            f"left out, but the receipt's heading prints the tax number {numbers[0]!r}"))] if numbers else []
+    if chosen not in _tax_numbers(raw_text, raw_text):
         return []
-    return [ValidationIssue(field="merchant_tax_id", message=(
-        f"{receipt.merchant_tax_id!r} is not the first tax number in the receipt's heading, "
-        f"{numbers[0]!r} is — it may be the customer's"))]
+    if numbers and numbers[0] != chosen:
+        return _suspect(receipt, f"is not the first tax number in the receipt's heading, {numbers[0]!r} is — "
+                                 "it may be the customer's")
+    named = _under_the_name(receipt, raw_text)
+    if not numbers and named and chosen not in named:
+        return _suspect(receipt, f"does not stand under the merchant's name, {min(named)!r} does — "
+                                 "it may be the customer's")
+    return []

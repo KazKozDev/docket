@@ -6,7 +6,12 @@ from ..catalog.models import CreditNote
 from ..catalog.registry import ValidationContext
 from ..schemas import ValidationIssue
 from .citations import _check_cited_sources
-from .dates import _check_date_convention, _check_date_range, _check_due_date_on_page
+from .dates import (
+    _check_date_convention,
+    _check_date_range,
+    _check_due_date_left_out,
+    _check_due_date_on_page,
+)
 from .numbers import _isclose, _line_explained, _percents_on_line
 from .tax_ids import _BIC_RE, _check_party_ids
 from .text import _same_entity
@@ -37,6 +42,7 @@ def validate_billing(inv, ctx: ValidationContext) -> list[ValidationIssue]:
     issues.extend(_check_date_range("due_date", inv.due_date, max_years_ahead=10))
     if ctx.raw_text:
         issues.extend(_check_due_date_on_page(inv, ctx.raw_text))
+        issues.extend(_check_due_date_left_out(inv, ctx.raw_text))
 
     issues.extend(_check_party_ids(inv.seller, "seller"))
     issues.extend(_check_party_ids(inv.buyer, "buyer"))

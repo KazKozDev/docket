@@ -110,3 +110,33 @@ def test_a_waybill_quantity_must_match_its_line():
 
 def test_a_unit_price_with_four_decimals_is_a_price():
     assert _lost(_invoice_without_rows("1 | Rental | 25,0000 | 2 days | 50,00\nCover | 50,0000 | 2 | 100,00"))
+
+
+def test_rows_printed_over_two_lines_are_seen():
+    assert _lost(_invoice_without_rows("Widget | 43,20 | 2 h | 19 %\n86,40\nBox | 63,60 | 1 | 19 %\n63,60"))
+    assert _lost(_invoice_without_rows("1.00 | Design: of a sample\ninvoice | 7% | 110.00 | 110.00\n"
+                                       "400.00 | Balls, various\n| 19% | 0.05 | 20.00\n800.00 | Air | 19% | 0.025 | 20.00"))
+
+
+def test_dates_above_a_wrapped_row_are_not_part_of_it():
+    assert _lost(_invoice_without_rows("0 | Therapy | 6,00 | 10 | 0 %\n60,00\n17.10.2018; 22.10.2018; 30.10.2018\n"
+                                       "1 | Visit | 9,00 | 10 | 0 %\n90,00"))
+
+
+def test_lines_over_two_rows_that_miss_the_total_prove_nothing():
+    assert not _lost(_invoice_without_rows("Widget | 43,20 | 2 h | 19 %\n86,40\nBox | 10,00 | 1 | 19 %\n10,00"))
+
+
+def _receipt_without_items(table: str):
+    lines = {"merchant_name": "Corner Cafe", "transaction_date": "2026-03-02", "total_amount": "Total: 7.75 EUR"}
+    document = {"merchant_name": "Corner Cafe", "transaction_date": "2026-03-02", "currency": "EUR", "total_amount": 7.75,
+                "tax_amount": 1.25, "field_locations": {f: {"page": 1, "quote": q} for f, q in lines.items()}}
+    return verify(document, f"Corner Cafe\n2026-03-02\n{table}\nTotal: 7.75 EUR", document_type="receipt")
+
+
+def test_a_receipts_list_of_names_and_prices_is_seen():
+    assert _lost(_receipt_without_items("| Flat white | 4.50 |\n| --- | --- |\n| Croissant | 3.25 |"))
+
+
+def test_net_and_tax_are_not_a_list_of_goods():
+    assert not _lost(_receipt_without_items("Net | 6.50\nTax | 1.25"))
