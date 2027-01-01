@@ -4,7 +4,7 @@ What comes after the [README](../README.md): your own fields, folders, e-invoice
 
 ## Set up a model
 
-The examples below use these `model` and `options`. Any server with an OpenAI-compatible API works; for Ollama, oMLX and DeepSeek see [Language models](LLM.md).
+The examples below use these `model` and `options`. Any server with an OpenAI-compatible API works. For Ollama, oMLX and DeepSeek use [their own backends](LLM.md): through the OpenAI-compatible address a reasoning model may think for minutes before it answers.
 
 ```python
 from docket import OpenAICompatibleBackend, ProcessOptions, process_document

@@ -16,7 +16,7 @@ Works with the AI model you choose · Can run fully on your computer · Open sou
 
 ## Quick start
 
-You need Python 3.10 or newer, [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html) to read scans and photos, and an AI model. This example uses a model in [Ollama](https://ollama.com) on your computer.
+You need Python 3.10 or newer, [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html) to read scans and photos, and an AI model. This example uses a model in [Ollama](https://ollama.com) on your computer. [Other models and providers](https://github.com/KazKozDev/docket/blob/master/docs/LLM.md) work too.
 
 ```bash
 pip install docket-idp
@@ -24,14 +24,9 @@ curl -O https://raw.githubusercontent.com/KazKozDev/docket/master/eval/golden_da
 ```
 
 ```python
-from docket import OpenAICompatibleBackend, ProcessOptions, process_document
+from docket import OllamaBackend, ProcessOptions, process_document
 
-model = OpenAICompatibleBackend(
-    base_url="http://localhost:11434/v1",  # Ollama; or the address of your provider
-    api_key=None,                          # your provider's key
-    text_model="YOUR_MODEL",
-    vision_model="",
-)
+model = OllamaBackend(text_model="YOUR_MODEL", vision_model="")
 result = process_document("invoice_de_scan.jpg", ProcessOptions(llm=model, ocr={"fallbacks": []}))
 
 print(result.status.value)
@@ -64,8 +59,7 @@ Docket read the rest of the invoice too:
 Point docket at the folder and get one CSV file, one line per document:
 
 ```bash
-export DOCKET_LLM_PROVIDER=openai
-export DOCKET_LLM_BASE_URL=http://localhost:11434/v1
+export DOCKET_LLM_PROVIDER=ollama
 export DOCKET_TEXT_MODEL=YOUR_MODEL
 docket batch invoices/ --no-ocr-fallback --format csv --output invoices.csv
 ```
