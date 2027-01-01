@@ -322,7 +322,7 @@ read them on 2027-01-01, with the checks of that day for both models:
 |---|---|---|
 | passed without review | 7 | 6 |
 | of those, with a wrong field | 1 | 0 |
-| total right | 16 of 17 | 16 of 17 |
+| total right, within 2 cents | 17 of 17 | 16 of 17 |
 | taken for an invoice | 0 | 3, all in review |
 | median time | 15 s | 75 s |
 
