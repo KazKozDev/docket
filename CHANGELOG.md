@@ -54,7 +54,12 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
   merchant's stands under the shop's name in the footer.
 - More receipt errors are reported: a tax that differs from the sum of the
   receipt's table of rates, a name cut off inside a word the page prints whole
-  elsewhere, and a Portuguese document number with more than one slash.
+  elsewhere, a Portuguese document number with more than one slash, a number without a document
+  type though the slip prints an invoice number, and a name one letter away from the
+  shop's web address.
+- A waybill without goods goes to review, and so does a name with zeros in its legal
+  form ("Sp. z 0.0."). A second OCR reading that misreads the type of a document
+  number ("F3" for "FS") still checks the number itself.
 - An invoice without a due date goes to review when the page prints the day on
   which its payment terms end.
 - Lost rows are also seen when each row takes two lines, when a receipt lists only

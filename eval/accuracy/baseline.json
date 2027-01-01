@@ -5,9 +5,6 @@
    "wrong_but_passed": {
     "receipt_market_scan.jpg": [
      "card_last_four"
-    ],
-    "waybill_scan.jpg": [
-     "carrier_name"
     ]
    },
    "right_but_reviewed": [
@@ -15,20 +12,16 @@
    ],
    "planted_mistakes": {
     "last row lost": {
-     "planted": 11,
+     "planted": 10,
      "missed": []
     },
     "all rows lost": {
-     "planted": 11,
-     "missed": [
-      "waybill_scan.jpg"
-     ]
+     "planted": 10,
+     "missed": []
     },
     "parties swapped": {
-     "planted": 10,
-     "missed": [
-      "waybill_scan.jpg"
-     ]
+     "planted": 9,
+     "missed": []
     },
     "order number invented": {
      "planted": 9,
@@ -180,14 +173,8 @@
   "pt_receipts_after": {
    "documents": 50,
    "wrong_but_passed": {
-    "pt_20210323_182632.jpg": [
-     "merchant_name"
-    ],
     "pt_20210427_162556.jpg": [
      "merchant_name",
-     "receipt_number"
-    ],
-    "pt_20210507_170316.jpg": [
      "receipt_number"
     ]
    },
@@ -207,26 +194,23 @@
    ],
    "planted_mistakes": {
     "last row lost": {
-     "planted": 8,
+     "planted": 7,
      "missed": []
     },
     "all rows lost": {
-     "planted": 8,
-     "missed": [
-      "pt_20210507_170316.jpg",
-      "pt_20210507_215847.jpg"
-     ]
+     "planted": 7,
+     "missed": []
     },
     "total changed": {
-     "planted": 17,
+     "planted": 15,
      "missed": []
     },
     "digit of a number misread, second reading on": {
-     "planted": 16,
+     "planted": 14,
      "missed": []
     },
     "digit of the total misread, second reading on": {
-     "planted": 17,
+     "planted": 15,
      "missed": []
     }
    }
@@ -253,10 +237,7 @@
     },
     "all rows lost": {
      "planted": 6,
-     "missed": [
-      "pt_20210324_202134.jpg",
-      "pt_20210429_205531.jpg"
-     ]
+     "missed": []
     },
     "total changed": {
      "planted": 13,

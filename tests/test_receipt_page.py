@@ -65,3 +65,17 @@ def test_the_vat_code_marks_a_portuguese_receipt():
 def test_a_name_cut_short_is_seen_when_the_page_prints_it_whole(name, footer, wrong):
     page = f"{name}\nNIF {MERCHANT}\n2026-03-02\n{footer}"
     assert ("merchant_name" in _errors(page, merchant_name=name)) is wrong
+
+
+@pytest.mark.parametrize(("number", "printed", "wrong"), [
+    ("C 8/26181028", "FTR 6/19328", True), ("NC 1/7", "FS 3/22", False), ("FS 3/22", "FT 9/1", False),
+    ("1A1901/2750", "FS 1A1901/2750", False)])
+def test_the_invoice_number_is_the_one_with_the_invoice_code(number, printed, wrong):
+    page = f"Cafe Sol\n1200-636 Lisboa\nNIF {MERCHANT}\n2026-03-02\n{number}\n{printed}"
+    assert ("receipt_number" in _errors(page, receipt_number=number)) is wrong
+
+
+@pytest.mark.parametrize(("name", "wrong"), [("Farmact A", True), ("Farmacia", False), ("Silveira Lda", False)])
+def test_a_name_is_compared_with_the_shops_web_address(name, wrong):
+    page = f"{name}\nNIF {MERCHANT}\n2026-03-02\nalgarve@farmaciasilveira.com"
+    assert ("merchant_name" in _errors(page, merchant_name=name)) is wrong

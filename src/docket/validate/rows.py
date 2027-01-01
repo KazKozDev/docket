@@ -31,6 +31,11 @@ _CELL_GAP_RE = re.compile(r"\s*\|\s*|\t+|\s{3,}")
 _NUMBER_RE = re.compile(r"[^\w]*[\d][\d.,' ]*")
 _DECIMALS_RE = re.compile(r"\d[.,]\d{2,4}(?!\d)")
 _WORD_RE = re.compile(r"[^\W\d_]{3,}")
+_ENDS_WITH_PRICE_RE = re.compile(r"\d[.,]\d{2}\s*(?:€|EUR)?$")
+# "e 3.00": the euro sign as a vision model reads it on a till slip.
+_EURO_AS_E_RE = re.compile(r"^e\s+(?=\d)")
+# The tax rate after the line total: "| 7.80 | 23 |".
+_RATE_CELL_RE = re.compile(r"\|\s*\d{1,2}\s*\|?\s*$")
 _MIN_CELLS = 3
 _MIN_ROWS = 2
 # Lines a wrapped description may take between two rows of one table.
@@ -39,6 +44,7 @@ _WRAPPED_LINES = 2
 
 def _number(text: str) -> float | None:
     """The number a cell starts with: "40", "40 pcs", "1.250,00 EUR"."""
+    text = _EURO_AS_E_RE.sub("", text)
     if not (match := _NUMBER_RE.match(text)):
         return None
     amounts = _amounts_on_line(text)
@@ -169,7 +175,12 @@ def _goods_table(document: BaseModel, raw_text: str) -> list[_Line]:
 
 
 def _line_product(text: str) -> float | None:
-    """The line total where the line prints quantity x price = total."""
+    """The line total where the line prints quantity x price = total, a tax
+    rate after it aside."""
+    return _product(text) or _product(_RATE_CELL_RE.sub("", text))
+
+
+def _product(text: str) -> float | None:
     percent_free = _PERCENT_RE.sub(" ", text)
     quantities = [float(n.replace(",", ".")) for n in _QUANTITY_RE.findall(percent_free)]
     amounts = _amounts_on_line(percent_free)
@@ -213,22 +224,31 @@ def _wrapped_rows(document: BaseModel, raw_text: str) -> list[_Line]:
     return rows if rows and _adds_up(document, amount) else []
 
 
+def _list_price(text: str) -> float | None:
+    """The price of a line with a name and one amount, at its end."""
+    bare = _PERCENT_RE.sub(" ", text).strip(" |")
+    if len(_DECIMALS_RE.findall(bare)) != 1 or not _WORD_RE.search(bare) or not _ENDS_WITH_PRICE_RE.search(bare):
+        return None
+    amounts = _amounts_on_line(bare)
+    return amounts[-1] if amounts else None
+
+
 def _price_list(document: BaseModel, raw_text: str) -> list[_Line]:
-    """Lines of a receipt with a name and a price only, which add up to the
-    total. So do net and tax, which are not goods."""
+    """Neighbouring lines of a receipt with a name and a price only, which add
+    up to the total. So do net and tax, which are not goods."""
     if not isinstance(document, Receipt):
         return []
-    summary = [amount for amount in (document.subtotal, document.tax_amount) if amount]
-    rows: list[_Line] = []
-    for line in map(_Line, raw_text.splitlines()):
-        if line.cells and all(re.fullmatch(r"[\s|:-]*", cell) for cell in line.cells):
-            continue  # the rule under a Markdown header
-        if line.shape == (False, True) and not any(_isclose(line.numbers[1] or 0, s) for s in summary):
-            rows.append(line)
-            continue
-        if len(rows) >= _MIN_ROWS and _adds_up(document, sum(row.numbers[1] or 0 for row in rows)):
-            return rows
-        rows = []
+    tax = document.tax_amount
+    summary = [amount for amount in (document.subtotal, tax, document.total_amount - tax) if amount]
+    priced = [(n, _Line(text), price) for n, text in enumerate(raw_text.splitlines())
+              if (price := _list_price(text)) and not any(_isclose(price, s) for s in summary)]
+    for start, (at, _, amount) in enumerate(priced):
+        for end, (n, _, price) in enumerate(priced[start + 1:], start + 2):
+            if n - at > _WRAPPED_LINES + 1:
+                break
+            at, amount = n, amount + price
+            if _adds_up(document, amount):
+                return [line for _, line, _ in priced[start:end]]
     return []
 
 

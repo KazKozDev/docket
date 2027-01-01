@@ -143,5 +143,23 @@ def test_the_price_column_need_not_be_the_last():
     assert _lost(_receipt_without_items("Item | Qty | Price | VAT\nFlat white | 1 | 4.50 | 6\nCroissant | 1 | 3.25 | 6"))
 
 
+def test_prices_after_a_misread_euro_sign_are_numbers():
+    assert _lost(_receipt_without_items("1 | Flat white | 9 | e 4.50\n1 | Croissant | 9 | e 3.25"))
+
+
+def test_priced_rows_may_end_with_the_tax_rate():
+    assert _lost(_receipt_without_items("69 | | 3.00 | 1.500 | 4.50 | 23\nPOINTS\n14 | | 2.00 | 1.625 | 3.25 | 23"))
+
+
+def test_a_price_list_without_columns_is_seen():
+    assert _lost(_receipt_without_items("DRINKS\nD 13% Flat white 1T0 4,50\nSaved (1,25)\nFOOD\nE 23% Croissant 3,25\nTOTAL 7,75"))
+
+
 def test_net_and_tax_are_not_a_list_of_goods():
     assert not _lost(_receipt_without_items("Net | 6.50\nTax | 1.25"))
+
+
+def test_a_waybill_without_goods_goes_to_review():
+    result = _waybill(HEAD)
+    assert any(i.field == "items" and i.severity == "error" for i in result.validation_issues)
+    assert not [i for i in _waybill(HEAD + TABLE, BOLT, NUT, WASHER).validation_issues if i.field == "items"]
