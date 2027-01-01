@@ -15,6 +15,12 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 - The message of a job gives the `document_id` of each document, the one the review
   queue uses.
 
+### Fixed
+
+- A local model that met a line of dots on a receipt printed dots until the time ran
+  out. The request now asks for such a line in short, and with oMLX and Ollama a page
+  ends at 8192 tokens. A page that was cut off counts as not read, with every provider.
+
 ## [0.7.0] - 2027-01-01
 
 ### Added
