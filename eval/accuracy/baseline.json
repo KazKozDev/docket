@@ -194,10 +194,6 @@
   "pt_receipts_after": {
    "documents": 50,
    "wrong_but_passed": {
-    "pt_20210213_135622.jpg": [
-     "merchant_name",
-     "merchant_tax_id"
-    ],
     "pt_20210215_172948.jpg": [
      "merchant_name",
      "receipt_number"
@@ -240,27 +236,26 @@
    ],
    "planted_mistakes": {
     "last row lost": {
-     "planted": 9,
+     "planted": 8,
      "missed": []
     },
     "all rows lost": {
-     "planted": 9,
+     "planted": 8,
      "missed": [
-      "pt_20210213_135622.jpg",
       "pt_20210507_170316.jpg",
       "pt_20210507_215847.jpg"
      ]
     },
     "total changed": {
-     "planted": 18,
-     "missed": []
-    },
-    "digit of a number misread, second reading on": {
      "planted": 17,
      "missed": []
     },
+    "digit of a number misread, second reading on": {
+     "planted": 16,
+     "missed": []
+    },
     "digit of the total misread, second reading on": {
-     "planted": 18,
+     "planted": 17,
      "missed": []
     }
    }

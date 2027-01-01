@@ -45,6 +45,8 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
   country but the receipt, or that party of an invoice, has a Portuguese address,
   or the number is labelled NIPC. A label copied along with the number ("NIPC 502
   790 024") no longer makes a right number fail.
+- On a receipt with two Portuguese tax numbers, one of them in the heading, taking
+  the other for the merchant's is reported: it is usually the customer's.
 
 ### Changed
 

@@ -92,6 +92,44 @@ def test_a_customers_number_is_not_the_merchants():
     assert "merchant_tax_id" in _swapped(_receipt(page, "Cafe Sol", "510776914"))
 
 
+MERCHANT_NIF, CUSTOMER_NIF = "503513709", "121653897"
+
+
+def _number_errors(page: str, number: str) -> list[str]:
+    return [i.message for i in _receipt(page, "Cafe Sol", number).validation_issues
+            if i.field == "merchant_tax_id" and i.severity == "error"]
+
+
+@pytest.mark.parametrize("first, second", [
+    (f"3004-503 Coimbra - Cont: {MERCHANT_NIF}", f"NIF: {CUSTOMER_NIF}"),
+    ("NIF: PT503 513 709", f"N. Contribuinte: {CUSTOMER_NIF}"),
+])
+def test_the_second_tax_number_of_a_receipt_is_the_customers(first, second):
+    page = f"Cafe Sol\n{first}\n\n{second}\n2026-03-02\nTOTAL 5,00 EUR"
+    assert not _number_errors(page, MERCHANT_NIF)
+    assert any(MERCHANT_NIF in message for message in _number_errors(page, CUSTOMER_NIF))
+
+
+@pytest.mark.parametrize("before", [
+    f"NIF Cliente: {CUSTOMER_NIF}",  # the page says whose it is
+    f"Tel: {CUSTOMER_NIF}",  # not a tax number
+    "NIF: 121653898",  # fails its check digit
+])
+def test_a_number_before_the_merchants_may_be_something_else(before):
+    page = f"Cafe Sol\n{before}\nNIF: {MERCHANT_NIF}\n2026-03-02\nTOTAL 5,00 EUR"
+    assert not _number_errors(page, MERCHANT_NIF)
+
+
+def test_a_shop_that_prints_its_own_number_in_the_footer():
+    page = f"Cafe Sol\nLisboa\n2026-03-02\nContribuinte: {CUSTOMER_NIF}\nTOTAL 5,00 EUR\nNIF: {MERCHANT_NIF}"
+    assert not _number_errors(page, MERCHANT_NIF)
+
+
+def test_a_number_above_the_merchants_name_proves_nothing():
+    page = f"NIF: {CUSTOMER_NIF}\nCafe Sol\nNIF: {MERCHANT_NIF}\n2026-03-02\nTOTAL 5,00 EUR"
+    assert not _number_errors(page, MERCHANT_NIF)
+
+
 def test_the_sender_of_a_waybill_is_not_its_receiver():
     page = "Waybill WB-7\n2026-03-02\nAbsender: Nordlager AB\nEmpfänger: Sur Obra SL"
 
