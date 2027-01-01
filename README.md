@@ -1,8 +1,8 @@
 # docket — Invoice and receipt OCR library for Python
 
-Turn PDF invoices and receipt photos into typed Python objects, with the source line for each key field.
+Turn invoices and receipt photos into Python objects, and know which ones to check by hand.
 
-A model you choose reads the document. Plain Python then checks totals, dates and tax numbers against the page and flags what does not add up.
+A language model can read almost any invoice. Now and then it gets a digit wrong, and the wrong number looks as good as the right one. Docket asks the model to quote the line behind each key field, then compares the answer with the page in plain Python.
 
 <img src="https://raw.githubusercontent.com/KazKozDev/docket/master/docs/assets/docket-demo.gif" alt="Docket compares a parsed receipt total of 18.80 with the printed 18.08 and marks it needs_review, then reads 734.23 from a German invoice and shows the line it came from" width="820">
 
@@ -10,19 +10,13 @@ A model you choose reads the document. Plain Python then checks totals, dates an
 pip install docket-idp
 ```
 
-```python
-result = process_document("invoice.pdf")
-result.document.total_amount                 # 734.23
-result.field_sources["total_amount"].quote   # 'Gesamtbetrag: 734,23 EUR'
-```
-
-Your own model, local or hosted · Checks work without a model · Open source (Apache 2.0)
+Works with local and hosted models · The checks need no model · Open source (Apache 2.0)
 
 ---
 
 ## Quick start
 
-See the checks work before you set up a model. This needs only Python 3.10 or newer. The receipt says 18.08, and the first pass swaps the last two digits:
+Catch a wrong total in a minute. You need Python 3.10 or newer, and no model or key. The receipt says 18.08, the parser says 18.80:
 
 ```bash
 pip install docket-idp
@@ -30,81 +24,93 @@ python - <<'PYTHON'
 from docket import verify
 
 page = "Corner Cafe\n2026-01-15\nTotal 18.08 EUR"
-fields = ["merchant_name", "transaction_date", "total_amount"]
+
 receipt = {
     "merchant_name": "Corner Cafe",
     "transaction_date": "2026-01-15",
+    "total_amount": 18.80,
     "currency": "EUR",
     "field_locations": {
-        field: {"page": 1, "quote": line}
-        for field, line in zip(fields, page.splitlines())
+        "merchant_name": {"page": 1, "quote": "Corner Cafe"},
+        "transaction_date": {"page": 1, "quote": "2026-01-15"},
+        "total_amount": {"page": 1, "quote": "Total 18.08 EUR"},
     },
 }
-for total in (18.80, 18.08):
-    result = verify({**receipt, "total_amount": total}, page, document_type="receipt")
-    print(f"{total:.2f}", result.status.value, *result.review_reasons)
+
+result = verify(receipt, page, document_type="receipt")
+print(result.status.value)
+print(result.review_reasons[0])
 PYTHON
 ```
 
 ```text
-18.80 needs_review validation error: total_amount — cited line 'Total 18.08 EUR' states 18.08, but total_amount=18.80
-18.08 succeeded
+needs_review
+validation error: total_amount — cited line 'Total 18.08 EUR' states 18.08, but total_amount=18.80
 ```
 
-`verify()` works on the output of any parser you already have: pass its fields, the quoted lines and the page text.
+Change `18.80` to `18.08` and the status becomes `succeeded`. `verify()` takes the output of any parser, so you can add it to one you already have.
 
-## Extract data from an invoice PDF or scan
+## Read an invoice with your own model
 
-Use the model you like, on your machine or at a provider. Scans and photos also need [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html).
+Take this [German invoice scan](https://github.com/KazKozDev/docket/blob/master/eval/golden_dataset/invoice_de_scan.jpg) or a file of yours. You need a model behind an OpenAI-compatible address and, for scans and photos, [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html).
 
 ```python
 from docket import OpenAICompatibleBackend, ProcessOptions, process_document
 
 model = OpenAICompatibleBackend(
-    base_url="http://localhost:8000/v1", api_key=None, text_model="YOUR_MODEL", vision_model=""
+    base_url="http://localhost:8000/v1",  # your server or provider
+    api_key=None,
+    text_model="YOUR_MODEL",
+    vision_model="",
 )
-result = process_document("invoice.pdf", ProcessOptions(llm=model, ocr={"fallbacks": []}))
+result = process_document("invoice_de_scan.jpg", ProcessOptions(llm=model, ocr={"fallbacks": []}))
 
 print(result.status.value)
-print(result.document.seller.name, result.document.total_amount, result.document.currency)
+print(result.document.seller.name)
+print(result.document.total_amount, result.document.currency)
 print(result.field_sources["total_amount"].quote)
 ```
 
-For this [German invoice scan](https://github.com/KazKozDev/docket/blob/master/eval/golden_dataset/invoice_de_scan.jpg), the [saved result](https://github.com/KazKozDev/docket/blob/master/eval/results/golden_results/invoice_de_scan.jpg.result.json) gives:
-
 ```text
 succeeded
-Nordlicht Bürobedarf GmbH 734.23 EUR
+Nordlicht Bürobedarf GmbH
+734.23 EUR
 Gesamtbetrag: 734,23 EUR
 ```
 
-Docket recognises invoices, credit notes, receipts, purchase orders, bank statements, waybills and contracts.
+The last line is the proof: the words on the page that the total came from. Credit notes, purchase orders, bank statements, waybills and contracts work the same way.
 
-## What else it does
+## What it catches
 
-- **[Your own fields](https://github.com/KazKozDev/docket/blob/master/docs/GUIDE.md#extract-your-own-fields-with-a-pydantic-model).** Describe them with a Pydantic model.
-- **[Whole folders](https://github.com/KazKozDev/docket/blob/master/docs/GUIDE.md#process-a-folder-of-receipts).** Stop and continue where you left off.
-- **[E-invoices](https://github.com/KazKozDev/docket/blob/master/docs/GUIDE.md#create-and-validate-xrechnung-peppol-and-factur-x).** Create and check XRechnung, Peppol and Factur-X.
-- **[Your own server](https://github.com/KazKozDev/docket/blob/master/docs/DEPLOYMENT.md).** An HTTP API with a page where a person checks the flagged documents.
-- **[A macOS app](https://github.com/KazKozDev/docket/blob/master/docs/DESKTOP.md).** You build it from source.
+- A total that differs from the line it was read from, or sums that do not add up
+- Day and month swapped
+- A company name that is not on the page
+- An IBAN or VAT number with a wrong check digit
+- A quoted line that the model made up
 
-Setup and settings are in the [guide](https://github.com/KazKozDev/docket/blob/master/docs/GUIDE.md).
-
-## How it works
-
-```text
-PDF, photo → text → model: fields + quoted lines → checks → succeeded / needs_review
-```
-
-The checks compare the answer with the page: sums to the cent, dates, bank and tax numbers, currency, and whether each quoted line is really there and says that.
-
-**Where your documents go:** to the model you choose. With a model running on your machine, they stay there. A hosted one receives the document text and, if you use a vision model, page images.
+When docket finds one, the document becomes `needs_review`, with the reason in words.
 
 ## Limitations
 
-- **`succeeded` is not a guarantee.** On 17 photographed receipts docket had not seen, every total was right to within 2 cents, but 2 of the 8 that passed without review had another field wrong. All measurements are in the [benchmarks](https://github.com/KazKozDev/docket/blob/master/docs/BENCHMARKS.md).
-- **Phone photos often need a person.** On 50 other receipts, 48 totals were right and 38 documents went to review.
+- **Some errors get through.** Of 17 receipts docket had never seen, 8 passed without review, and 2 of those had a wrong receipt or tax number. Every total was right to within 2 cents.
+- **Photos often need a person.** Of another 50 receipt photos, 38 went to review, 12 of them with nothing wrong.
 - **Windows is untested.**
+
+How this was measured is in the [benchmarks](https://github.com/KazKozDev/docket/blob/master/docs/BENCHMARKS.md).
+
+## Where your documents go
+
+To the model you choose. With a model on your computer they stay there. A hosted model gets the text of the document, and the page images if you turn on a vision model.
+
+## Beyond one invoice
+
+- **[Your own fields](https://github.com/KazKozDev/docket/blob/master/docs/GUIDE.md#extract-your-own-fields-with-a-pydantic-model)**: describe them with a Pydantic model.
+- **[A folder of receipts](https://github.com/KazKozDev/docket/blob/master/docs/GUIDE.md#process-a-folder-of-receipts)**: stop any time and continue where you left off.
+- **[E-invoices](https://github.com/KazKozDev/docket/blob/master/docs/GUIDE.md#create-and-validate-xrechnung-peppol-and-factur-x)**: create and check XRechnung, Peppol and Factur-X.
+- **[A server for your team](https://github.com/KazKozDev/docket/blob/master/docs/DEPLOYMENT.md)**: an HTTP API with a page for checking flagged documents.
+- **[A macOS app](https://github.com/KazKozDev/docket/blob/master/docs/DESKTOP.md)**: built from source.
+
+Settings and details are in the [guide](https://github.com/KazKozDev/docket/blob/master/docs/GUIDE.md).
 
 ---
 
