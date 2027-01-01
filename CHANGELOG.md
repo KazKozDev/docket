@@ -18,7 +18,7 @@ exported from `docket`, the `docket` / `docket-api` commands, the HTTP API in
 - `DOCKET_LLM_PRICES` gives the price of each model. Results then state the cost of
   their model calls in `metrics.llm_cost`, and `results.csv` has a column for it.
 - Documents of an HTTP job have a `sha256`, and `duplicate_of` when the same file was
-  sent before.
+  read before.
 - `compose.yaml` and `docs/DEPLOYMENT.md`: running docket on a server, backing it up
   and restoring it. CI goes through all of it.
 - `DOCKET_REVIEWER_KEYS` gives every reviewer an API key of their own. The

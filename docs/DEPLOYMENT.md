@@ -16,13 +16,14 @@ curl http://127.0.0.1:8000/health
 
 In `.env` set `DOCKET_API_KEY` (`openssl rand -hex 32` makes one) and uncomment one
 model block. A model server on the same machine is `http://host.docker.internal:…`
-from inside the container, not `localhost`. Without a vision model, leave
-`DOCKET_OCR_FALLBACKS` empty. `compose.yaml` itself turns the review queue on and
+from inside the container, not `localhost`. Without a vision model, set
+`DOCKET_OCR_FALLBACKS=` with nothing after it. `compose.yaml` itself turns the review queue on and
 keeps everything under `/app/data`.
 
 Send a document:
 
 ```bash
+KEY=the-value-of-DOCKET_API_KEY
 curl -H "X-API-Key: $KEY" -F files=@invoice.pdf http://127.0.0.1:8000/jobs
 ```
 
@@ -47,8 +48,9 @@ OCR needs for a page. **Logs:** `docker compose logs -f`, one JSON object a line
 ## Files sent twice
 
 `POST /jobs` with the same files and options as an earlier job returns that job,
-and nothing is read again. Jobs with a failed document do not count, so sending the files again retries them.
-To read the same files again anyway, send a new `Idempotency-Key`.
+and nothing is read again. A job with a failed document does not count, so sending
+its files again retries them: all are read, and those that succeeded before carry
+`duplicate_of`. To read the same files again anyway, send a new `Idempotency-Key`.
 
 When only some files of a job are known, or the options differ, they are read and
 carry `duplicate_of` with the earlier job and index. Check it before you book or

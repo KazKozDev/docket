@@ -3,6 +3,7 @@ import pytest
 
 from docket import job_store
 from docket.job_store import JobCounts, JobOptions
+from tests.factories import make_result
 
 
 @pytest.fixture(autouse=True)
@@ -51,6 +52,16 @@ def test_a_repeated_file_among_new_ones_is_marked():
     first, _ = _send("a", "b")
     second, created = _send("c", "b", "c")
     assert created and _marks(second) == [None, (first.job_id, 1), (second.job_id, 0)]
+
+
+@pytest.mark.parametrize("status", ["completed", "failed"])
+def test_files_sent_again_after_a_failure_are_marked_where_they_were_read(status):
+    first, _ = _send("a", "b")
+    lines = [make_result(source=f"{n:05d}.txt", status=s).model_dump_json() for n, s in enumerate(("succeeded", "failed"))]
+    job_store.results_path(first.job_id).write_text("\n".join(lines) + "\n")
+    job_store.update(first.job_id, status=status, counts=JobCounts(total=2, done=2, succeeded=1, failed=1))
+    again, created = _send("a", "b")
+    assert created and _marks(again) == [(first.job_id, 0), None]
 
 
 def test_a_known_key_still_returns_its_job():

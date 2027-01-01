@@ -166,13 +166,22 @@ def _same_job(jobs: list[Job], hashes: list[str], options: JobOptions) -> Job | 
     return max(same, key=lambda job: job.created_at, default=None)
 
 
-def _known_documents(jobs: list[Job]) -> dict[str, DocumentRef]:
-    """The earliest document of each content, without jobs that had a failure:
-    which of their documents failed is only in the results."""
-    sound = [job for job in jobs if job.status != "failed" and not job.counts.failed]
+def _read_documents(job: Job) -> list[JobDocument]:
+    """Documents of a job that were read or still will be, without the failed ones."""
+    if job.status != "failed" and not job.counts.failed:
+        return job.documents
+    succeeded = {document.index: result.status != "failed" for document, result in results(job)}
+    ended = job.status in ("completed", "failed")
+    return [d for d in job.documents if succeeded.get(d.index, not ended)]
+
+
+def _known_documents(jobs: list[Job], hashes: list[str]) -> dict[str, DocumentRef]:
+    """The earliest document that was read, for each of these contents."""
+    wanted = set(hashes)
+    sharing = [job for job in jobs if any(d.sha256 in wanted for d in job.documents)]
     return {d.sha256: DocumentRef(job_id=job.job_id, index=d.index)
-            for job in sorted(sound, key=lambda job: job.created_at, reverse=True)
-            for d in reversed(job.documents) if d.sha256}
+            for job in sorted(sharing, key=lambda job: job.created_at, reverse=True)
+            for d in reversed(_read_documents(job)) if d.sha256 in wanted}
 
 
 def _store_documents(job_id: str, files: list[tuple[str, Path]], hashes: list[str],
@@ -209,7 +218,7 @@ def create(
                 staged.unlink(missing_ok=True)
             return existing, False
         job_id = f"job_{uuid4().hex}"
-        documents = _store_documents(job_id, files, hashes, _known_documents(jobs))
+        documents = _store_documents(job_id, files, hashes, _known_documents(jobs, hashes))
         job = Job(
             job_id=job_id,
             created_at=_now(),

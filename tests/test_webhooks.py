@@ -121,6 +121,23 @@ def test_the_server_announces_a_job_it_ran(receiver, client):  # noqa: F811
     assert again["job_id"] == sent["job_id"] and len(receiver.requests) == 1
 
 
+def test_a_message_left_by_a_stopped_server_is_sent_at_the_next_start(receiver, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from docket import api, job_runner
+
+    job = _ended()
+    waiting = job.webhook.model_copy(update={"attempts": 2})
+    job_store.update(job.job_id, webhook=waiting)
+    monkeypatch.setattr(config, "WORKER_PROCESSES", 0)
+    monkeypatch.setattr(job_runner, "_run_batch", lambda job: pytest.fail("read the documents again"))
+    with TestClient(api.app) as started:
+        started.portal.call(_settled, job.job_id)
+    after = job_store.get(job.job_id)
+    assert len(receiver.requests) == 1 and after.webhook.attempts == 3
+    assert (after.status, after.counts) == (job.status, job.counts)
+
+
 async def _settled(job_id: str) -> None:
     import asyncio
 
